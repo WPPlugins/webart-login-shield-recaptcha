@@ -1,0 +1,793 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Web-Art Login Shield with reCAPTCHA 1.0.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2025-12-08 00:00+0000\n"
+"PO-Revision-Date: 2025-12-16 00:00+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"Language: pl_PL\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n==1 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+#: webart-login-shield-recaptcha.php
+msgid "Web-Art Login Shield with reCAPTCHA: missing required file: %s. Plugin initialization has been stopped."
+msgstr "Web-Art Login Shield with reCAPTCHA: brak wymaganego pliku: %s. Inicjalizacja wtyczki została zatrzymana."
+
+#: includes/privacy.php
+msgid "This plugin can protect login forms using Google reCAPTCHA. When reCAPTCHA is active, a challenge response token (g-recaptcha-response) is sent to Google for validation together with your Secret Key, and your server also sends the visitor IP address (remoteip) when available. Google may collect information about users (such as IP address) to provide and improve the service, fight abuse, and maintain security. The plugin also stores security-related data locally in the WordPress database (such as IP addresses, timestamps of failed attempts and lockouts, and recent protection event log entries) to enforce rate limits and display admin diagnostics. If enabled in the plugin settings, this local plugin data can be removed when the plugin is uninstalled. For more information, please see the <a href=\"%1$s\" target=\"_blank\" rel=\"noreferrer noopener\">Google Privacy Policy</a> and <a href=\"%2$s\" target=\"_blank\" rel=\"noreferrer noopener\">Terms of Service</a>."
+msgstr "Ta wtyczka może chronić formularze logowania za pomocą Google reCAPTCHA. Gdy reCAPTCHA jest aktywne, token odpowiedzi na wyzwanie (g-recaptcha-response) jest wysyłany do Google w celu weryfikacji wraz z Twoim kluczem tajnym (Secret Key), a Twój serwer wysyła także adres IP odwiedzającego (remoteip), jeśli jest dostępny. Google może zbierać informacje o użytkownikach (takie jak adres IP), aby świadczyć i ulepszać usługę, przeciwdziałać nadużyciom oraz utrzymywać bezpieczeństwo. Wtyczka przechowuje również lokalnie w bazie danych WordPress dane związane z bezpieczeństwem (takie jak adresy IP, znaczniki czasu nieudanych prób i blokad oraz ostatnie wpisy dziennika zdarzeń ochrony), aby egzekwować limity i wyświetlać diagnostykę administratora. Jeśli włączono w ustawieniach wtyczki, te lokalne dane mogą zostać usunięte podczas odinstalowania wtyczki. Więcej informacji znajdziesz w <a href=\"%1$s\" target=\"_blank\" rel=\"noreferrer noopener\">Polityce prywatności Google</a> oraz w <a href=\"%2$s\" target=\"_blank\" rel=\"noreferrer noopener\">Warunkach korzystania z usługi</a>."
+
+#: includes/privacy.php
+msgid "Web-Art Login Shield with reCAPTCHA"
+msgstr "Web-Art Login Shield with reCAPTCHA"
+
+#: includes/helpers.php
+msgid "Too many failed login attempts. Please try again later."
+msgstr "Zbyt wiele nieudanych prób logowania. Spróbuj ponownie później."
+
+#: includes/helpers.php
+msgid "Missing reCAPTCHA token or secret key."
+msgstr "Brak tokenu reCAPTCHA lub klucza tajnego."
+
+#: includes/helpers.php
+msgid "Could not reach reCAPTCHA verification server."
+msgstr "Nie można połączyć się z serwerem weryfikacji reCAPTCHA."
+
+#: includes/helpers.php
+msgid "reCAPTCHA verification returned an unexpected response."
+msgstr "Weryfikacja reCAPTCHA zwróciła nieoczekiwaną odpowiedź."
+
+#: includes/helpers.php
+msgid "Invalid response from reCAPTCHA verification server."
+msgstr "Nieprawidłowa odpowiedź z serwera weryfikacji reCAPTCHA."
+
+#: includes/helpers.php
+msgid "Verification succeeded."
+msgstr "Weryfikacja zakończona powodzeniem."
+
+#: includes/helpers.php
+msgid "Verification failed. Please check your keys, domain configuration, and try again."
+msgstr "Weryfikacja nie powiodła się. Sprawdź klucze, konfigurację domeny i spróbuj ponownie."
+
+#: includes/frontend.php
+msgid "reCAPTCHA configuration error. Site key is missing."
+msgstr "Błąd konfiguracji reCAPTCHA. Brakuje klucza witryny (Site Key)."
+
+#: includes/frontend.php
+msgid "reCAPTCHA configuration error. Secret key is missing."
+msgstr "Błąd konfiguracji reCAPTCHA. Brakuje klucza tajnego (Secret Key)."
+
+#: includes/auth.php
+msgid "reCAPTCHA configuration error. Please check your keys and allowed domains."
+msgstr "Błąd konfiguracji reCAPTCHA. Sprawdź klucze oraz dozwolone domeny."
+
+#: includes/auth.php
+msgid "reCAPTCHA response is missing."
+msgstr "Brakuje odpowiedzi reCAPTCHA."
+
+#: includes/auth.php
+msgid "reCAPTCHA configuration error. Secret key is missing."
+msgstr "Błąd konfiguracji reCAPTCHA. Brakuje klucza tajnego (Secret Key)."
+
+#: includes/auth.php
+msgid "Could not contact the reCAPTCHA verification server."
+msgstr "Nie można skontaktować się z serwerem weryfikacji reCAPTCHA."
+
+#: includes/auth.php
+msgid "Unexpected response from the reCAPTCHA verification server."
+msgstr "Nieoczekiwana odpowiedź z serwera weryfikacji reCAPTCHA."
+
+#: includes/auth.php
+msgid "Invalid response from the reCAPTCHA verification server."
+msgstr "Nieprawidłowa odpowiedź z serwera weryfikacji reCAPTCHA."
+
+#: includes/auth.php
+msgid "reCAPTCHA verification failed. Please try again."
+msgstr "Weryfikacja reCAPTCHA nie powiodła się. Spróbuj ponownie."
+
+#: includes/auth.php
+msgid "reCAPTCHA verification could not be completed. Please try again."
+msgstr "Nie udało się zakończyć weryfikacji reCAPTCHA. Spróbuj ponownie."
+
+#: includes/auth.php
+msgid "Too many failed login attempts. Please try again later."
+msgstr "Zbyt wiele nieudanych prób logowania. Spróbuj ponownie później."
+
+#: includes/auth.php
+msgid "You have %d login attempt(s) remaining."
+msgstr "Pozostało %d prób logowania."
+
+#: includes/auth.php
+msgid "You have 1 login attempt remaining before your IP is temporarily locked."
+msgstr "Pozostała 1 próba logowania, zanim Twój adres IP zostanie tymczasowo zablokowany."
+
+#: includes/advanced-login.php
+msgid "Page not found."
+msgstr "Nie znaleziono strony."
+
+#: includes/admin/settings-register.php
+msgid "Too many failed login attempts. Please try again later."
+msgstr "Zbyt wiele nieudanych prób logowania. Spróbuj ponownie później."
+
+#: includes/admin/settings-page.php
+msgid "Custom login URL is active."
+msgstr "Niestandardowy adres URL logowania jest aktywny."
+
+#: includes/admin/settings-page.php
+msgid "Your current login URL is:"
+msgstr "Aktualny adres URL logowania to:"
+
+#: includes/admin/settings-page.php
+msgid "Copy URL"
+msgstr "Kopiuj URL"
+
+#: includes/admin/settings-page.php
+msgid "Verified"
+msgstr "Zweryfikowane"
+
+#: includes/admin/settings-page.php
+msgid "Not verified"
+msgstr "Niezweryfikowane"
+
+#: includes/admin/settings-page.php
+msgid "Web-Art Login Shield with reCAPTCHA"
+msgstr "Web-Art Login Shield with reCAPTCHA"
+
+#: includes/admin/settings-page.php
+msgid "Protection modes"
+msgstr "Tryby ochrony"
+
+#: includes/admin/settings-page.php
+msgid "MODE 1 – configured reCAPTCHA keys, Login Protect disabled – only reCAPTCHA is active (no IP protection)."
+msgstr "TRYB 1 – skonfigurowane klucze reCAPTCHA, Login Protect wyłączony – aktywne jest tylko reCAPTCHA (bez ochrony IP)."
+
+#: includes/admin/settings-page.php
+msgid "MODE 2 – configured reCAPTCHA keys, Login Protect enabled – both reCAPTCHA and IP protection are active."
+msgstr "TRYB 2 – skonfigurowane klucze reCAPTCHA, Login Protect włączony – aktywne są reCAPTCHA oraz ochrona IP."
+
+#: includes/admin/settings-page.php
+msgid "MODE 3 – no reCAPTCHA keys, Login Protect enabled – only IP-based protection is active (no reCAPTCHA)."
+msgstr "TRYB 3 – brak kluczy reCAPTCHA, Login Protect włączony – aktywna jest tylko ochrona IP (bez reCAPTCHA)."
+
+#: includes/admin/settings-page.php
+msgid "MODE 1 – reCAPTCHA only"
+msgstr "TRYB 1 – tylko reCAPTCHA"
+
+#: includes/admin/settings-page.php
+msgid "MODE 2 – reCAPTCHA + Login Protect"
+msgstr "TRYB 2 – reCAPTCHA + Login Protect"
+
+#: includes/admin/settings-page.php
+msgid "MODE 3 – Login Protect only"
+msgstr "TRYB 3 – tylko Login Protect"
+
+#: includes/admin/settings-page.php
+msgid "Currently active:"
+msgstr "Aktualnie aktywne:"
+
+#: includes/admin/settings-page.php
+msgid "Configuration status"
+msgstr "Status konfiguracji"
+
+#: includes/admin/settings-page.php
+msgid "reCAPTCHA keys are configured and reCAPTCHA is active."
+msgstr "Klucze reCAPTCHA są skonfigurowane, a reCAPTCHA jest aktywne."
+
+#: includes/admin/settings-page.php
+msgid "reCAPTCHA keys are configured, but reCAPTCHA is currently disabled by the toggle."
+msgstr "Klucze reCAPTCHA są skonfigurowane, ale reCAPTCHA jest obecnie wyłączone przełącznikiem."
+
+#: includes/admin/settings-page.php
+msgid "reCAPTCHA keys are not configured – reCAPTCHA is inactive."
+msgstr "Klucze reCAPTCHA nie są skonfigurowane – reCAPTCHA jest nieaktywne."
+
+#: includes/admin/settings-page.php
+msgid "Elementor Login reCAPTCHA is enabled (when reCAPTCHA is active and keys are configured)."
+msgstr "reCAPTCHA dla Elementor Login jest włączone (gdy reCAPTCHA jest aktywne i klucze są skonfigurowane)."
+
+#: includes/admin/settings-page.php
+msgid "Elementor Login reCAPTCHA is disabled."
+msgstr "reCAPTCHA dla Elementor Login jest wyłączone."
+
+#: includes/admin/settings-page.php
+msgid "Elementor Forms reCAPTCHA is enabled (applies to Elementor forms when reCAPTCHA is active)."
+msgstr "reCAPTCHA dla Elementor Forms jest włączone (dotyczy formularzy Elementor, gdy reCAPTCHA jest aktywne)."
+
+#: includes/admin/settings-page.php
+msgid "Elementor Forms reCAPTCHA is disabled."
+msgstr "reCAPTCHA dla Elementor Forms jest wyłączone."
+
+#: includes/admin/settings-page.php
+msgid "Login Protect is enabled, but the number of attempts is set to 0 – Login Protect limits will never be triggered."
+msgstr "Login Protect jest włączony, ale liczba prób jest ustawiona na 0 – limity Login Protect nigdy nie zadziałają."
+
+#: includes/admin/settings-page.php
+msgid "Login Protect is enabled (limit of %1$d attempts within %2$d minutes, lockout %3$d minutes)."
+msgstr "Login Protect jest włączony (limit %1$d prób w ciągu %2$d minut, blokada %3$d minut)."
+
+#: includes/admin/settings-page.php
+msgid "Login Protect is enabled (limit of %1$d attempts with no time window, lockout %2$d minutes)."
+msgstr "Login Protect jest włączony (limit %1$d prób bez okna czasowego, blokada %2$d minut)."
+
+#: includes/admin/settings-page.php
+msgid "Login Protect is disabled."
+msgstr "Login Protect jest wyłączony."
+
+#: includes/admin/settings-page.php
+msgid "Active lockouts: %1$d (%2$s)"
+msgstr "Aktywne blokady: %1$d (%2$s)"
+
+#: includes/admin/settings-page.php
+msgid "Active lockouts: none"
+msgstr "Aktywne blokady: brak"
+
+#: includes/admin/settings-page.php
+msgid "reCAPTCHA Settings"
+msgstr "Ustawienia reCAPTCHA"
+
+#: includes/admin/settings-page.php
+msgid "Step 1:"
+msgstr "Krok 1:"
+
+#: includes/admin/settings-page.php
+msgid "Enter your Site Key and Secret Key."
+msgstr "Wprowadź klucz witryny (Site Key) oraz tajny klucz (Secret Key)."
+
+#: includes/admin/settings-page.php
+msgid "Step 2:"
+msgstr "Krok 2:"
+
+#: includes/admin/settings-page.php
+msgid "Click “Save keys”."
+msgstr "Kliknij „Zapisz klucze”."
+
+#: includes/admin/settings-page.php
+msgid "Step 3:"
+msgstr "Krok 3:"
+
+#: includes/admin/settings-page.php
+msgid "Click “Verify reCAPTCHA”."
+msgstr "Kliknij „Zweryfikuj reCAPTCHA”."
+
+#: includes/admin/settings-page.php
+msgid "Step 4:"
+msgstr "Krok 4:"
+
+#: includes/admin/settings-page.php
+msgid "After a successful verification, reCAPTCHA will be enabled automatically."
+msgstr "Po pomyślnej weryfikacji reCAPTCHA zostanie włączona automatycznie."
+
+#: includes/admin/settings-page.php
+msgid "Enable reCAPTCHA"
+msgstr "Włącz reCAPTCHA"
+
+#: includes/admin/settings-page.php
+msgid "Enables or disables Google reCAPTCHA on login forms. Login Protect can work independently."
+msgstr "Włącza lub wyłącza Google reCAPTCHA w formularzach logowania. Login Protect może działać niezależnie."
+
+#: includes/admin/settings-page.php
+msgid "To enable reCAPTCHA, first complete a successful verification below."
+msgstr "Aby włączyć reCAPTCHA, najpierw wykonaj poniżej pomyślną weryfikację."
+
+#: includes/admin/settings-page.php
+msgid "Site key (reCAPTCHA v2)"
+msgstr "Klucz witryny (reCAPTCHA v2)"
+
+#: includes/admin/settings-page.php
+msgid "Public key — paste your Site Key from Google reCAPTCHA."
+msgstr "Klucz publiczny — wklej klucz witryny (Site Key) z Google reCAPTCHA."
+
+#: includes/admin/settings-page.php
+msgid "Secret key (reCAPTCHA v2)"
+msgstr "Klucz tajny (reCAPTCHA v2)"
+
+#: includes/admin/settings-page.php
+msgid "Private key — paste your Secret Key from Google reCAPTCHA."
+msgstr "Klucz prywatny — wklej klucz tajny (Secret Key) z Google reCAPTCHA."
+
+#: includes/admin/settings-page.php
+msgid "Verification"
+msgstr "Weryfikacja"
+
+#: includes/admin/settings-page.php
+msgid "Verification status:"
+msgstr "Status weryfikacji:"
+
+#: includes/admin/settings-page.php
+msgid "Save keys"
+msgstr "Zapisz klucze"
+
+#: includes/admin/settings-page.php
+msgid "Verify reCAPTCHA"
+msgstr "Zweryfikuj reCAPTCHA"
+
+#: includes/admin/settings-page.php
+msgid "Verification must succeed before reCAPTCHA can be enabled. The “Verify reCAPTCHA” button becomes available after keys have been saved at least once."
+msgstr "Weryfikacja musi zakończyć się powodzeniem, zanim będzie można włączyć reCAPTCHA. Przycisk „Zweryfikuj reCAPTCHA” staje się dostępny po co najmniej jednorazowym zapisaniu kluczy."
+
+#: includes/admin/settings-page.php
+msgid "Complete the reCAPTCHA checkbox to verify your configuration."
+msgstr "Zaznacz pole wyboru reCAPTCHA, aby zweryfikować konfigurację."
+
+#: includes/admin/settings-page.php
+msgid "Close"
+msgstr "Zamknij"
+
+#: includes/admin/settings-page.php
+msgid "Whitelist IPs (reCAPTCHA)"
+msgstr "Biała lista IP (reCAPTCHA)"
+
+#: includes/admin/settings-page.php
+msgid "One IP address per line. Whitelisted IPs do not need to solve reCAPTCHA, but can still be limited or blocked by Login Protect."
+msgstr "Jeden adres IP w wierszu. Adresy z białej listy nie muszą rozwiązywać reCAPTCHA, ale nadal mogą być ograniczane lub blokowane przez Login Protect."
+
+#: includes/admin/settings-page.php
+msgid "Elementor Login reCAPTCHA"
+msgstr "reCAPTCHA dla Elementor Login"
+
+#: includes/admin/settings-page.php
+msgid "Enable Elementor Login reCAPTCHA"
+msgstr "Włącz reCAPTCHA dla Elementor Login"
+
+#: includes/admin/settings-page.php
+msgid "Automatically injects reCAPTCHA into any Elementor Login widget on the site. Requires reCAPTCHA to be enabled and configured above."
+msgstr "Automatycznie dodaje reCAPTCHA do każdego widżetu Elementor Login w serwisie. Wymaga włączenia i skonfigurowania reCAPTCHA powyżej."
+
+#: includes/admin/settings-page.php
+msgid "Logout redirect URL (frontend)"
+msgstr "URL przekierowania po wylogowaniu (frontend)"
+
+#: includes/admin/settings-page.php
+msgid "Optional URL to redirect users to after logging out via the Elementor Login widget."
+msgstr "Opcjonalny adres URL, na który użytkownicy zostaną przekierowani po wylogowaniu przez widżet Elementor Login."
+
+#: includes/admin/settings-page.php
+msgid "Elementor Forms reCAPTCHA"
+msgstr "reCAPTCHA dla Elementor Forms"
+
+#: includes/admin/settings-page.php
+msgid "Enable Elementor Forms reCAPTCHA"
+msgstr "Włącz reCAPTCHA dla Elementor Forms"
+
+#: includes/admin/settings-page.php
+msgid "Adds Google reCAPTCHA v2 protection to Elementor Forms. Recommended if you frequently receive spam submissions."
+msgstr "Dodaje ochronę Google reCAPTCHA v2 do formularzy Elementor. Zalecane, jeśli często otrzymujesz spamowe zgłoszenia."
+
+#: includes/admin/settings-page.php
+msgid "Login Protect"
+msgstr "Login Protect"
+
+#: includes/admin/settings-page.php
+msgid "Enable Login Protect"
+msgstr "Włącz Login Protect"
+
+#: includes/admin/settings-page.php
+msgid "Enables IP-based login protection (Login Protect). Works independently of reCAPTCHA – if reCAPTCHA is configured, it will be used alongside."
+msgstr "Włącza ochronę logowania opartą o adres IP (Login Protect). Działa niezależnie od reCAPTCHA – jeśli reCAPTCHA jest skonfigurowana, będzie używana równolegle."
+
+#: includes/admin/settings-page.php
+msgid "Maximum login attempts"
+msgstr "Maksymalna liczba prób logowania"
+
+#: includes/admin/settings-page.php
+msgid "Number of failed login attempts allowed before blocking the IP. 0 means no limit (no blocking). Default: 5."
+msgstr "Liczba nieudanych prób logowania dozwolonych przed zablokowaniem adresu IP. 0 oznacza brak limitu (bez blokowania). Domyślnie: 5."
+
+#: includes/admin/settings-page.php
+msgid "Time window (minutes)"
+msgstr "Okno czasowe (minuty)"
+
+#: includes/admin/settings-page.php
+msgid "How long to count attempts for (in minutes). 0 means no time window (all attempts are counted). Default: 15."
+msgstr "Jak długo zliczać próby (w minutach). 0 oznacza brak okna czasowego (liczone są wszystkie próby). Domyślnie: 15."
+
+#: includes/admin/settings-page.php
+msgid "Lockout duration (minutes)"
+msgstr "Czas blokady (minuty)"
+
+#: includes/admin/settings-page.php
+msgid "How long (in minutes) to block an IP after exceeding the limit. 0 means no lockout. Default: 30."
+msgstr "Jak długo (w minutach) blokować adres IP po przekroczeniu limitu. 0 oznacza brak blokady. Domyślnie: 30."
+
+#: includes/admin/settings-page.php
+msgid "Block message"
+msgstr "Komunikat blokady"
+
+#: includes/admin/settings-page.php
+msgid "Custom message shown to blocked users. (Uses the system default message when empty.)"
+msgstr "Własny komunikat wyświetlany zablokowanym użytkownikom. (Gdy pusty, używany jest domyślny komunikat systemowy.)"
+
+#: includes/admin/settings-page.php
+msgid "Trusted IPs (Login Protect)"
+msgstr "Zaufane IP (Login Protect)"
+
+#: includes/admin/settings-page.php
+msgid "One IP address per line. Whitelisted IPs bypass Login Protect limits. reCAPTCHA still applies unless also whitelisted."
+msgstr "Jeden adres IP w wierszu. Adresy z białej listy omijają limity Login Protect. reCAPTCHA nadal obowiązuje, chyba że IP jest także na białej liście reCAPTCHA."
+
+#: includes/admin/settings-page.php
+msgid "Protect REST API logins"
+msgstr "Chroń logowania przez REST API"
+
+#: includes/admin/settings-page.php
+msgid "Apply Login Protect limits to REST API login requests"
+msgstr "Zastosuj limity Login Protect do żądań logowania przez REST API"
+
+#: includes/admin/settings-page.php
+msgid "Recommended if you do not use external integrations that log in via the REST API."
+msgstr "Zalecane, jeśli nie używasz zewnętrznych integracji logujących się przez REST API."
+
+#: includes/admin/settings-page.php
+msgid "Protect XML-RPC logins"
+msgstr "Chroń logowania przez XML-RPC"
+
+#: includes/admin/settings-page.php
+msgid "Apply Login Protect limits to XML-RPC login requests"
+msgstr "Zastosuj limity Login Protect do żądań logowania przez XML-RPC"
+
+#: includes/admin/settings-page.php
+msgid "May affect mobile apps or external tools using XML-RPC. Enable only if you know you do not rely on them."
+msgstr "Może wpływać na aplikacje mobilne lub zewnętrzne narzędzia używające XML-RPC. Włączaj tylko, jeśli wiesz, że z nich nie korzystasz."
+
+#: includes/admin/settings-page.php
+msgid "Recent protection events"
+msgstr "Ostatnie zdarzenia ochrony"
+
+#: includes/admin/settings-page.php
+msgid "Blocked IP addresses"
+msgstr "Zablokowane adresy IP"
+
+#: includes/admin/settings-page.php
+msgid "Delete data on uninstall"
+msgstr "Usuń dane podczas odinstalowania"
+
+#: includes/admin/settings-page.php
+msgid "Delete plugin data"
+msgstr "Usuń dane wtyczki"
+
+#: includes/admin/settings-page.php
+msgid "Delete plugin settings when the plugin is uninstalled."
+msgstr "Usuń ustawienia wtyczki podczas odinstalowania."
+
+#: includes/admin/settings-logs.php
+msgid "Elementor Login"
+msgstr "Logowanie Elementor"
+
+#: includes/admin/settings-logs.php
+msgid "Elementor Form"
+msgstr "Formularz Elementor"
+
+#: includes/admin/settings-logs.php
+msgid "WordPress login form"
+msgstr "Formularz logowania WordPress"
+
+#: includes/admin/settings-logs.php
+msgid "REST API"
+msgstr "REST API"
+
+#: includes/admin/settings-logs.php
+msgid "XML-RPC"
+msgstr "XML-RPC"
+
+#: includes/admin/settings-logs.php
+msgid "Other / unknown"
+msgstr "Inne / nieznane"
+
+#: includes/admin/settings-logs.php
+msgid "Failed login"
+msgstr "Nieudane logowanie"
+
+#: includes/admin/settings-logs.php
+msgid "Login blocked (IP locked)"
+msgstr "Logowanie zablokowane (IP zablokowane)"
+
+#: includes/admin/settings-logs.php
+msgid "reCAPTCHA error: response missing"
+msgstr "Błąd reCAPTCHA: brak odpowiedzi"
+
+#: includes/admin/settings-logs.php
+msgid "reCAPTCHA error: verification failed"
+msgstr "Błąd reCAPTCHA: weryfikacja nie powiodła się"
+
+#: includes/admin/settings-logs.php
+msgid "Successful login"
+msgstr "Pomyślne logowanie"
+
+#: includes/admin/settings-logs.php
+msgid "IP address unlocked"
+msgstr "Adres IP odblokowany"
+
+#: includes/admin/settings-logs.php
+msgid "All IP addresses unlocked"
+msgstr "Wszystkie adresy IP odblokowane"
+
+#: includes/admin/settings-logs.php
+msgid "IP address locked (Login Protect)"
+msgstr "Adres IP zablokowany (Login Protect)"
+
+#: includes/admin/settings-logs.php
+msgid "reCAPTCHA skipped (IP allowlisted)"
+msgstr "reCAPTCHA pominięte (IP na liście dozwolonych)"
+
+#: includes/admin/settings-logs.php
+msgid "Login Protect skipped (IP allowlisted)"
+msgstr "Login Protect pominięty (IP na liście dozwolonych)"
+
+#: includes/admin/settings-logs.php
+msgid "Login Protect skipped (non-credential error)"
+msgstr "Login Protect pominięty (błąd niezwiązany z danymi logowania)"
+
+#: includes/admin/settings-logs.php
+msgid "Protection event"
+msgstr "Zdarzenie ochrony"
+
+#: includes/admin/settings-logs.php
+msgid "No events have been logged yet."
+msgstr "Nie zarejestrowano jeszcze żadnych zdarzeń."
+
+#: includes/admin/settings-logs.php
+msgid "Time"
+msgstr "Czas"
+
+#: includes/admin/settings-logs.php
+msgid "IP address"
+msgstr "Adres IP"
+
+#: includes/admin/settings-logs.php
+msgid "Login / email"
+msgstr "Login / e-mail"
+
+#: includes/admin/settings-logs.php
+msgid "Source"
+msgstr "Źródło"
+
+#: includes/admin/settings-logs.php
+msgid "Event"
+msgstr "Zdarzenie"
+
+#: includes/admin/settings-logs.php
+msgid "N/A"
+msgstr "Brak danych"
+
+#: includes/admin/settings-logs.php
+msgid "Number of blocked IP addresses: %d"
+msgstr "Liczba zablokowanych adresów IP: %d"
+
+#: includes/admin/settings-logs.php
+msgid "Your current IP (%1$s) is currently blocked by Login Protect until %2$s."
+msgstr "Twój aktualny adres IP (%1$s) jest obecnie zablokowany przez Login Protect do %2$s."
+
+#: includes/admin/settings-logs.php
+msgid "Your current IP (%s) is currently blocked by Login Protect."
+msgstr "Twój aktualny adres IP (%s) jest obecnie zablokowany przez Login Protect."
+
+#: includes/admin/settings-logs.php
+msgid "Your current IP (%s) is not blocked by Login Protect."
+msgstr "Twój aktualny adres IP (%s) nie jest zablokowany przez Login Protect."
+
+#: includes/admin/settings-logs.php
+msgid "No IP addresses are currently blocked."
+msgstr "Obecnie żadne adresy IP nie są zablokowane."
+
+#: includes/admin/settings-logs.php
+msgid "Last username"
+msgstr "Ostatnia nazwa użytkownika"
+
+#: includes/admin/settings-logs.php
+msgid "Attempts"
+msgstr "Próby"
+
+#: includes/admin/settings-logs.php
+msgid "Locked until"
+msgstr "Zablokowane do"
+
+#: includes/admin/settings-logs.php
+msgid "Actions"
+msgstr "Akcje"
+
+#: includes/admin/settings-logs.php
+msgid "Not locked"
+msgstr "Nie zablokowane"
+
+#: includes/admin/settings-logs.php
+msgid "Unlock"
+msgstr "Odblokuj"
+
+#: includes/admin/settings-logs.php
+msgid "Unlock all"
+msgstr "Odblokuj wszystkie"
+
+#: includes/admin/settings-logs.php
+msgid "Clear events"
+msgstr "Wyczyść zdarzenia"
+
+#: includes/admin/settings-advanced.php
+msgid "Advanced"
+msgstr "Zaawansowane"
+
+#: includes/admin/settings-advanced.php
+msgid "These options change the default WordPress login URL behavior and may conflict with other “hide login” or security plugins."
+msgstr "Te opcje zmieniają domyślne działanie adresu URL logowania WordPress i mogą powodować konflikty z innymi wtyczkami typu „ukryj logowanie” lub wtyczkami bezpieczeństwa."
+
+#: includes/admin/settings-advanced.php
+msgid "Enable advanced login options"
+msgstr "Włącz zaawansowane opcje logowania"
+
+#: includes/admin/settings-advanced.php
+msgid "Enable this only if you need to change how wp-login.php and wp-admin behave for non-authenticated visitors."
+msgstr "Włącz to tylko wtedy, gdy musisz zmienić działanie wp-login.php i wp-admin dla niezalogowanych odwiedzających."
+
+#: includes/admin/settings-advanced.php
+msgid "Change login URL"
+msgstr "Zmień adres URL logowania"
+
+#: includes/admin/settings-advanced.php
+msgid "When enabled, the WordPress login screen is served only under this custom URL. Leave empty to disable."
+msgstr "Po włączeniu ekran logowania WordPress będzie dostępny wyłącznie pod tym niestandardowym adresem URL. Pozostaw puste, aby wyłączyć."
+
+#: includes/admin/settings-advanced.php
+msgid "Protect default login URL"
+msgstr "Chroń domyślny adres URL logowania"
+
+#: includes/admin/settings-advanced.php
+msgid "Do not enable this if you already use plugins that change the login URL (e.g. WPS Hide Login, iThemes Security, All in One WP Security, or similar tools)."
+msgstr "Nie włączaj tego, jeśli używasz już wtyczek zmieniających adres URL logowania (np. WPS Hide Login, iThemes Security, All in One WP Security lub podobnych narzędzi)."
+
+#: includes/admin/settings-page.php
+msgid "Advanced login: active"
+msgstr "Zaawansowane logowanie: aktywne"
+
+#: includes/admin/settings-page.php
+msgid "Advanced login: inactive"
+msgstr "Zaawansowane logowanie: nieaktywne"
+
+#: includes/admin/settings-register.php
+msgid "Both fields are required when Advanced is enabled."
+msgstr "Oba pola są wymagane, gdy Zaawansowane jest włączone."
+
+#: includes/admin/settings-advanced.php
+msgid "When enabled, wp-login.php and wp-admin are protected for non-authenticated visitors. The login screen is served only under the custom URL below."
+msgstr "Gdy włączone, wp-login.php i wp-admin są chronione dla niezalogowanych użytkowników. Ekran logowania jest dostępny wyłącznie pod niestandardowym adresem URL poniżej."
+
+#: includes/admin/settings-page.php
+msgid "Advanced login: active"
+msgstr "Zaawansowane logowanie: aktywne"
+
+#: includes/admin/settings-page.php
+msgid "Advanced login: inactive"
+msgstr "Zaawansowane logowanie: nieaktywne"
+
+#: includes/admin/settings-advanced.php
+msgid "Custom login URL slug. Example: \"secure-login-1234\". When Advanced is enabled, this must not be empty."
+msgstr "Slug niestandardowego adresu logowania. Przykład: \"bezpieczne-logowanie-1234\". Gdy Zaawansowane jest włączone, to pole nie może być puste."
+
+#: includes/admin/settings-advanced.php
+msgid "Default recommended value: \"404\" (redirects to /404/ so your theme can display its 404 template). When Advanced is enabled, this must not be empty."
+msgstr "Zalecana wartość domyślna: \"404\" (przekierowuje do /404/, aby motyw wyświetlił swój szablon 404). Gdy Zaawansowane jest włączone, to pole nie może być puste."
+
+#: includes/admin/settings-register.php
+msgid "Both fields are required when Advanced is enabled."
+msgstr "Oba pola są wymagane, gdy Zaawansowane jest włączone."
+
+#: includes/admin/admin-ui.php
+msgid "Web-Art Login Shield with reCAPTCHA"
+msgstr "Web-Art Login Shield with reCAPTCHA"
+
+#: includes/admin/admin-ui.php
+msgid "Login Shield"
+msgstr "Ochrona logowania"
+
+#: includes/admin/admin-ui.php
+msgid "Settings"
+msgstr "Ustawienia"
+
+#: includes/admin/admin-ui.php
+msgid "Login URL copied to clipboard."
+msgstr "Adres URL logowania skopiowano do schowka."
+
+#: includes/admin/admin-ui.php
+msgid "Could not copy the login URL. Please copy it manually."
+msgstr "Nie udało się skopiować adresu URL logowania. Skopiuj go ręcznie."
+
+#: includes/admin/admin-ui.php
+msgid "Verify reCAPTCHA"
+msgstr "Zweryfikuj reCAPTCHA"
+
+#: includes/admin/admin-ui.php
+msgid "Verifying…"
+msgstr "Trwa weryfikacja…"
+
+#: includes/admin/admin-ui.php
+msgid "Close"
+msgstr "Zamknij"
+
+#: includes/admin/admin-ui.php
+msgid "Verification succeeded."
+msgstr "Weryfikacja zakończona powodzeniem."
+
+#: includes/admin/admin-ui.php
+msgid "Verification failed. Please try again."
+msgstr "Weryfikacja nie powiodła się. Spróbuj ponownie."
+
+#: includes/admin/admin-ui.php
+msgid "Please enter both Site Key and Secret Key."
+msgstr "Wprowadź zarówno klucz witryny (Site Key), jak i klucz tajny (Secret Key)."
+
+#: includes/admin/admin-ui.php
+msgid "reCAPTCHA script could not be loaded. Please check ad blockers or Content Security Policy."
+msgstr "Nie można załadować skryptu reCAPTCHA. Sprawdź blokery reklam lub politykę bezpieczeństwa treści (CSP)."
+
+#: includes/admin/admin-ui.php
+msgid "Verification is not available due to a configuration error."
+msgstr "Weryfikacja jest niedostępna z powodu błędu konfiguracji."
+
+#: includes/admin/admin-ui.php
+msgid "Verified"
+msgstr "Zweryfikowana"
+
+#: includes/admin/admin-ui.php
+msgid "Not verified"
+msgstr "Niezweryfikowana"
+
+#: includes/admin/admin-setup-notice.php
+msgid "Web-Art Login Shield with reCAPTCHA is installed, but not configured yet."
+msgstr "Web-Art Login Shield with reCAPTCHA jest zainstalowana, ale nie została jeszcze skonfigurowana."
+
+#: includes/admin/admin-setup-notice.php
+msgid "Open the plugin settings to enable reCAPTCHA and/or Login Protect. All protections are opt-in and disabled by default."
+msgstr "Otwórz ustawienia wtyczki, aby włączyć reCAPTCHA i/lub Login Protect. Wszystkie mechanizmy ochrony są opcjonalne i domyślnie wyłączone."
+
+#: includes/admin/admin-setup-notice.php
+msgid "Open plugin settings"
+msgstr "Otwórz ustawienia wtyczki"
+
+#: includes/admin/admin-setup-notice.php
+msgid "Dismiss this notice"
+msgstr "Ukryj to powiadomienie"
+
+#: includes/admin/admin-recaptcha-verification.php
+msgid "Verification failed. Missing token or secret key."
+msgstr "Weryfikacja nie powiodła się. Brakuje tokenu lub klucza tajnego."
+
+#: includes/admin/admin-recaptcha-verification.php
+msgid "Could not contact the reCAPTCHA verification server."
+msgstr "Nie udało się połączyć z serwerem weryfikacji reCAPTCHA."
+
+#: includes/admin/admin-recaptcha-verification.php
+msgid "Unexpected response from the reCAPTCHA verification server."
+msgstr "Nieoczekiwana odpowiedź z serwera weryfikacji reCAPTCHA."
+
+#: includes/admin/admin-recaptcha-verification.php
+msgid "Invalid response from the reCAPTCHA verification server."
+msgstr "Nieprawidłowa odpowiedź z serwera weryfikacji reCAPTCHA."
+
+#: includes/admin/admin-recaptcha-verification.php
+msgid "Verification failed. Please check your keys and allowed domains in Google reCAPTCHA settings."
+msgstr "Weryfikacja nie powiodła się. Sprawdź klucze i dozwolone domeny w ustawieniach Google reCAPTCHA."
+
+#: includes/admin/admin-recaptcha-verification.php
+msgid "Access denied."
+msgstr "Brak dostępu."
+
+#: includes/admin/admin-recaptcha-verification.php
+msgid "Verification is not available due to a configuration error."
+msgstr "Weryfikacja jest niedostępna z powodu błędu konfiguracji."
+
+#: includes/admin/admin-recaptcha-verification.php
+msgid "Please enter both Site Key and Secret Key."
+msgstr "Wprowadź zarówno klucz witryny (Site Key), jak i klucz tajny (Secret Key)."
+
+#: includes/admin/admin-recaptcha-verification.php
+msgid "reCAPTCHA response is missing. Please complete the verification checkbox."
+msgstr "Brak odpowiedzi reCAPTCHA. Zaznacz pole weryfikacji."
+
+#: includes/admin/admin-recaptcha-verification.php
+msgid "Verification succeeded. reCAPTCHA has been enabled."
+msgstr "Weryfikacja zakończona powodzeniem. reCAPTCHA została włączona."
+
+#: includes/admin/admin-recaptcha-verification.php
+msgid "Verification succeeded. reCAPTCHA has been enabled."
+msgstr "Weryfikacja zakończona powodzeniem. reCAPTCHA została włączona."

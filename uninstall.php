@@ -1,0 +1,295 @@
+<?php
+/**
+ * Uninstall handler for Web-Art Login Shield with reCAPTCHA.
+ *
+ * Runs when the plugin is deleted from WordPress admin.
+ * Deletes plugin data only when the user explicitly opted in via
+ * the "lgre_delete_data_on_uninstall" option.
+ *
+ * Notes:
+ * - This file must be standalone (no plugin constants/includes).
+ * - Option names are hardcoded to match WordPress uninstall loading behavior.
+ * - The plugin does not create custom database tables.
+ */
+
+if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
+	exit;
+}
+
+/**
+ * Delete all plugin options for the current site.
+ *
+ * @param string[] $option_names List of option names to delete.
+ * @return void
+ */
+if ( ! function_exists( 'lgre_uninstall_delete_site_options' ) ) {
+	function lgre_uninstall_delete_site_options( $option_names ) {
+		if ( ! is_array( $option_names ) ) {
+			return;
+		}
+
+		foreach ( $option_names as $option_name ) {
+			$option_name = is_string( $option_name ) ? $option_name : '';
+			if ( '' === $option_name ) {
+				continue;
+			}
+			delete_option( $option_name );
+		}
+	}
+}
+
+/**
+ * Delete all plugin network options (site options).
+ *
+ * @param string[] $option_names List of site option names to delete.
+ * @return void
+ */
+if ( ! function_exists( 'lgre_uninstall_delete_network_options' ) ) {
+	function lgre_uninstall_delete_network_options( $option_names ) {
+		if ( ! is_multisite() || ! is_array( $option_names ) ) {
+			return;
+		}
+
+		foreach ( $option_names as $option_name ) {
+			$option_name = is_string( $option_name ) ? $option_name : '';
+			if ( '' === $option_name ) {
+				continue;
+			}
+			delete_site_option( $option_name );
+		}
+	}
+}
+
+/**
+ * Delete plugin transients for the current site using prefix cleanup.
+ *
+ * Note:
+ * - WordPress stores transients as options: "_transient_{$key}" and "_transient_timeout_{$key}".
+ * - Plugin transient keys start with "lgre_", so DB rows start with "_transient_lgre_".
+ *
+ * @return void
+ */
+if ( ! function_exists( 'lgre_uninstall_delete_site_transients' ) ) {
+	function lgre_uninstall_delete_site_transients() {
+
+		global $wpdb;
+		if ( ! isset( $wpdb ) || ! is_object( $wpdb ) || empty( $wpdb->options ) ) {
+			return;
+		}
+
+		$prefix_transient         = $wpdb->esc_like( '_transient_lgre_' ) . '%';
+		$prefix_transient_timeout = $wpdb->esc_like( '_transient_timeout_lgre_' ) . '%';
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$wpdb->query(
+			$wpdb->prepare(
+				"DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s",
+				$prefix_transient,
+				$prefix_transient_timeout
+			)
+		);
+	}
+}
+
+/**
+ * Delete plugin network transients (multisite) using prefix cleanup.
+ *
+ * Note:
+ * - Network transients are stored in sitemeta as "_site_transient_{$key}" and "_site_transient_timeout_{$key}".
+ * - Plugin transient keys start with "lgre_", so DB rows start with "_site_transient_lgre_".
+ *
+ * @return void
+ */
+if ( ! function_exists( 'lgre_uninstall_delete_network_transients' ) ) {
+	function lgre_uninstall_delete_network_transients() {
+
+		if ( ! is_multisite() ) {
+			return;
+		}
+
+		global $wpdb;
+		if ( ! isset( $wpdb ) || ! is_object( $wpdb ) || empty( $wpdb->sitemeta ) ) {
+			return;
+		}
+
+		$prefix_site_transient         = $wpdb->esc_like( '_site_transient_lgre_' ) . '%';
+		$prefix_site_transient_timeout = $wpdb->esc_like( '_site_transient_timeout_lgre_' ) . '%';
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$wpdb->query(
+			$wpdb->prepare(
+				"DELETE FROM {$wpdb->sitemeta} WHERE meta_key LIKE %s OR meta_key LIKE %s",
+				$prefix_site_transient,
+				$prefix_site_transient_timeout
+			)
+		);
+	}
+}
+
+/**
+ * Delete plugin user meta (admin notice state).
+ *
+ * Note: The conflict notice key is not under the "lgre_admin_" prefix.
+ *
+ * @return void
+ */
+if ( ! function_exists( 'lgre_uninstall_delete_user_meta' ) ) {
+	function lgre_uninstall_delete_user_meta() {
+
+		if ( ! function_exists( 'delete_metadata' ) ) {
+			return;
+		}
+
+		global $wpdb;
+
+		delete_metadata( 'user', 0, 'lgre_admin_conflict_notice_seen_v2', '', true );
+
+		if ( ! isset( $wpdb ) || ! is_object( $wpdb ) || empty( $wpdb->usermeta ) ) {
+			delete_metadata( 'user', 0, 'lgre_admin_setup_notice_dismissed', '', true );
+			return;
+		}
+
+		$prefix = $wpdb->esc_like( 'lgre_admin_' ) . '%';
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$wpdb->query(
+			$wpdb->prepare(
+				"DELETE FROM {$wpdb->usermeta} WHERE meta_key LIKE %s",
+				$prefix
+			)
+		);
+	}
+}
+
+/**
+ * Run uninstall routine for Web-Art Login Shield with reCAPTCHA.
+ *
+ * Deletes plugin data only if the user opted in via "lgre_delete_data_on_uninstall".
+ * On multisite, the preference is evaluated per site.
+ *
+ * @return void
+ */
+if ( ! function_exists( 'lgre_uninstall_plugin' ) ) {
+	function lgre_uninstall_plugin() {
+
+		$lgre_options = array(
+			'lgre_autoload_fix_done',
+
+			// Core reCAPTCHA options.
+			'lgre_recaptcha_site_key',
+			'lgre_recaptcha_secret_key',
+			'lgre_recaptcha_enabled',
+
+			// reCAPTCHA verification state.
+			'lgre_recaptcha_verified',
+			'lgre_recaptcha_verified_fingerprint',
+
+			// Elementor options.
+			'lgre_elementor_login_recaptcha_enabled',
+			'lgre_elementor_forms_recaptcha_enabled',
+			'lgre_login_page_url',        // legacy cleanup
+			'lgre_logout_redirect_url',
+
+			// Login Protect options.
+			'lgre_login_protect_enabled',
+			'lgre_login_protect_max_attempts',
+			'lgre_login_protect_time_window',
+			'lgre_login_protect_lockout_time',
+			'lgre_login_protect_message',
+			'lgre_login_protect_whitelist',
+			'lgre_login_protect_state',
+			'lgre_protect_rest',
+			'lgre_protect_xmlrpc',
+			'lgre_recaptcha_whitelist',
+
+			// Advanced login options.
+			'lgre_advanced_section_enabled',
+			'lgre_adv_login_url_enabled',        // legacy cleanup
+			'lgre_adv_login_url_slug',
+			'lgre_adv_protect_default_enabled',  // legacy cleanup
+			'lgre_adv_protect_default_slug',
+
+			// Event log and last reCAPTCHA issue.
+			'lgre_event_log',
+			'lgre_last_recaptcha_issue',
+
+			// Delete flag (always removed when cleaning).
+			'lgre_delete_data_on_uninstall',
+		);
+
+		$lgre_network_options = array();
+
+		if ( is_multisite() && function_exists( 'get_sites' ) && function_exists( 'switch_to_blog' ) ) {
+
+			$number       = 200;
+			$offset       = 0;
+			$any_opted_in = false;
+
+			while ( true ) {
+				$sites = get_sites(
+					array(
+						'fields' => 'ids',
+						'number' => $number,
+						'offset' => $offset,
+					)
+				);
+
+				if ( empty( $sites ) || ! is_array( $sites ) ) {
+					break;
+				}
+
+				foreach ( $sites as $site_id ) {
+					$site_id = (int) $site_id;
+					if ( $site_id <= 0 ) {
+						continue;
+					}
+
+					switch_to_blog( $site_id );
+
+					$delete_flag = (string) get_option( 'lgre_delete_data_on_uninstall', '0' );
+
+					if ( '1' !== $delete_flag ) {
+						delete_option( 'lgre_delete_data_on_uninstall' );
+						restore_current_blog();
+						continue;
+					}
+
+					$any_opted_in = true;
+
+					lgre_uninstall_delete_site_options( $lgre_options );
+					lgre_uninstall_delete_site_transients();
+
+					restore_current_blog();
+				}
+
+				if ( count( $sites ) < $number ) {
+					break;
+				}
+
+				$offset += $number;
+			}
+
+			if ( $any_opted_in ) {
+				lgre_uninstall_delete_network_transients();
+				lgre_uninstall_delete_user_meta();
+				lgre_uninstall_delete_network_options( $lgre_network_options );
+			}
+
+			return;
+		}
+
+		$delete_flag = (string) get_option( 'lgre_delete_data_on_uninstall', '0' );
+
+		if ( '1' !== $delete_flag ) {
+			delete_option( 'lgre_delete_data_on_uninstall' );
+			return;
+		}
+
+		lgre_uninstall_delete_site_options( $lgre_options );
+		lgre_uninstall_delete_site_transients();
+		lgre_uninstall_delete_user_meta();
+		lgre_uninstall_delete_network_options( $lgre_network_options );
+	}
+}
+
+lgre_uninstall_plugin();

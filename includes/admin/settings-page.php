@@ -1,0 +1,820 @@
+<?php
+/**
+ * Settings page renderer for Web-Art Login Shield with reCAPTCHA.
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+if ( ! defined( 'LGRE_TEXT_DOMAIN' ) ) {
+	define( 'LGRE_TEXT_DOMAIN', 'webart-login-shield-recaptcha' );
+}
+
+require_once LGRE_PLUGIN_DIR . 'includes/admin/settings-logs.php';
+require_once LGRE_PLUGIN_DIR . 'includes/admin/settings-advanced.php';
+
+if ( ! function_exists( 'lgre_get_advanced_login_notice_data' ) ) {
+	/**
+	 * Get admin notice data for Advanced Login URL.
+	 *
+	 * @return array{show_notice:bool, url:string}
+	 */
+	function lgre_get_advanced_login_notice_data() {
+
+		$adv_enabled = ( '1' === (string) get_option( LGRE_OPTION_ADVANCED_SECTION_ENABLED, '0' ) );
+
+		$login_slug = get_option( LGRE_OPTION_ADV_LOGIN_URL_SLUG, '' );
+		$login_slug = is_string( $login_slug ) ? trim( $login_slug ) : '';
+		$login_slug = sanitize_title( $login_slug );
+
+		$protect_slug = get_option( LGRE_OPTION_ADV_PROTECT_DEFAULT_SLUG, '' );
+		$protect_slug = is_string( $protect_slug ) ? trim( $protect_slug ) : '';
+		$protect_slug = sanitize_title( $protect_slug );
+
+		// Determine "active" state safely.
+		$active = false;
+
+		// Prefer runtime truth if available.
+		if ( function_exists( 'lgre_is_advanced_login_active' ) ) {
+			$active = (bool) lgre_is_advanced_login_active();
+		} else {
+			// Fallback: Advanced is considered active when toggle is ON and both slugs are non-empty.
+			$active = ( $adv_enabled && '' !== $login_slug && '' !== $protect_slug );
+		}
+
+		if ( $active && '' !== $login_slug ) {
+			$url = trailingslashit( home_url( '/' . ltrim( $login_slug, '/' ) ) );
+
+			return array(
+				'show_notice' => true,
+				'url'         => $url,
+			);
+		}
+
+		return array(
+			'show_notice' => false,
+			'url'         => '',
+		);
+	}
+}
+
+if ( ! function_exists( 'lgre_render_settings_page' ) ) {
+	/**
+	 * Render plugin settings page.
+	 *
+	 * @return void
+	 */
+	function lgre_render_settings_page() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+
+		lgre_handle_unblock_ip_request();
+		lgre_handle_unblock_all_request();
+
+		$notice_data = lgre_get_advanced_login_notice_data();
+
+		if ( ! empty( $notice_data['show_notice'] ) && ! empty( $notice_data['url'] ) ) {
+			?>
+			<div class="notice notice-info is-dismissible lgre-advanced-login-notice">
+				<p>
+					<strong><?php esc_html_e( 'Custom login URL is active.', 'webart-login-shield-recaptcha' ); ?></strong><br />
+					<?php esc_html_e( 'Your current login URL is:', 'webart-login-shield-recaptcha' ); ?>
+					<code><?php echo esc_html( $notice_data['url'] ); ?></code>
+					<button type="button" class="button lgre-copy-login-url" data-login-url="<?php echo esc_attr( $notice_data['url'] ); ?>">
+						<?php esc_html_e( 'Copy URL', 'webart-login-shield-recaptcha' ); ?>
+					</button>
+				</p>
+			</div>
+			<?php
+		}
+
+		$site_key          = lgre_get_site_key();
+		$secret_key        = lgre_get_secret_key();
+		$recaptcha_enabled = lgre_is_recaptcha_enabled();
+		$logout_redirect   = lgre_get_logout_redirect_url();
+		$delete_data       = lgre_get_delete_data_flag();
+
+		$elementor_login_recaptcha_enabled = get_option( LGRE_OPTION_ELEMENTOR_LOGIN_RECAPTCHA_ENABLED, '0' );
+		$elementor_forms_recaptcha_enabled = get_option( LGRE_OPTION_ELEMENTOR_FORMS_RECAPTCHA_ENABLED, '0' );
+
+		$elementor_login_recaptcha_enabled = (string) $elementor_login_recaptcha_enabled;
+		$elementor_forms_recaptcha_enabled = (string) $elementor_forms_recaptcha_enabled;
+
+		$has_recaptcha_keys = ( ! empty( $site_key ) && ! empty( $secret_key ) );
+		if ( ! $has_recaptcha_keys ) {
+			$elementor_login_recaptcha_enabled = '0';
+			$elementor_forms_recaptcha_enabled = '0';
+		}
+
+		$login_protect_enabled   = lgre_login_protect_enabled();
+		$protect_rest            = lgre_is_rest_protection_enabled();
+		$protect_xmlrpc          = lgre_is_xmlrpc_protection_enabled();
+		$max_attempts            = lgre_get_login_protect_max_attempts();
+		$time_window             = lgre_get_login_protect_time_window();
+		$lockout_time            = lgre_get_login_protect_lockout_time();
+		$block_message           = lgre_get_login_protect_message();
+		$whitelist_raw           = lgre_get_login_protect_whitelist_raw();
+		$recaptcha_whitelist_raw = lgre_get_recaptcha_whitelist_raw();
+
+		$adv_login_url_slug       = get_option( LGRE_OPTION_ADV_LOGIN_URL_SLUG, '' );
+		$adv_protect_default_slug = get_option( LGRE_OPTION_ADV_PROTECT_DEFAULT_SLUG, '' );
+		$advanced_section_enabled = get_option( LGRE_OPTION_ADVANCED_SECTION_ENABLED, '0' );
+
+		$advanced_section_enabled = (string) $advanced_section_enabled;
+		$adv_login_url_slug       = is_string( $adv_login_url_slug ) ? $adv_login_url_slug : '';
+		$adv_protect_default_slug = is_string( $adv_protect_default_slug ) ? $adv_protect_default_slug : '';
+
+		$state = lgre_get_login_protect_state();
+		$ips   = is_array( $state ) ? $state : array();
+
+		$now          = current_time( 'timestamp' );
+		$blocked_list = array();
+
+		foreach ( $ips as $ip_addr => $entry ) {
+			if ( ! empty( $entry['lockout_until'] ) && (int) $entry['lockout_until'] > $now ) {
+				$blocked_list[ $ip_addr ] = $entry;
+			}
+		}
+
+		$event_log = get_option( LGRE_OPTION_EVENT_LOG, array() );
+		if ( ! is_array( $event_log ) ) {
+			$event_log = array();
+		}
+
+		$verified_flag = ( '1' === (string) get_option( LGRE_OPTION_RECAPTCHA_VERIFIED, '0' ) );
+
+		$verification_status_label = $verified_flag
+			? __( 'Verified', 'webart-login-shield-recaptcha' )
+			: __( 'Not verified', 'webart-login-shield-recaptcha' );
+
+		$verify_button_disabled    = ( ! $has_recaptcha_keys );
+		$recaptcha_toggle_disabled = ( ! $verified_flag );
+		?>
+		<div class="wrap">
+			<h1>
+				<span class="dashicons dashicons-shield-alt lgre-heading-icon"></span>
+				<?php esc_html_e( 'Web-Art Login Shield with reCAPTCHA', 'webart-login-shield-recaptcha' ); ?>
+			</h1>
+
+			<hr class="lgre-top-separator" />
+
+			<h2><?php esc_html_e( 'Protection modes', 'webart-login-shield-recaptcha' ); ?></h2>
+
+			<p class="description">
+				<?php
+				echo wp_kses_post(
+					sprintf(
+						'%1$s<br />%2$s<br />%3$s',
+						esc_html__( 'MODE 1 – configured reCAPTCHA keys, Login Protect disabled – only reCAPTCHA is active (no IP protection).', 'webart-login-shield-recaptcha' ),
+						esc_html__( 'MODE 2 – configured reCAPTCHA keys, Login Protect enabled – both reCAPTCHA and IP protection are active.', 'webart-login-shield-recaptcha' ),
+						esc_html__( 'MODE 3 – no reCAPTCHA keys, Login Protect enabled – only IP-based protection is active (no reCAPTCHA).', 'webart-login-shield-recaptcha' )
+					)
+				);
+				?>
+			</p>
+
+			<?php
+			$has_recaptcha     = ( $recaptcha_enabled && $has_recaptcha_keys );
+			$active_mode_label = '';
+
+			if ( $has_recaptcha && ! $login_protect_enabled ) {
+				$active_mode_label = __( 'MODE 1 – reCAPTCHA only', 'webart-login-shield-recaptcha' );
+			} elseif ( $has_recaptcha && $login_protect_enabled ) {
+				$active_mode_label = __( 'MODE 2 – reCAPTCHA + Login Protect', 'webart-login-shield-recaptcha' );
+			} elseif ( ! $has_recaptcha && $login_protect_enabled ) {
+				$active_mode_label = __( 'MODE 3 – Login Protect only', 'webart-login-shield-recaptcha' );
+			}
+			?>
+
+			<?php if ( $active_mode_label ) : ?>
+				<div class="lgre-active-mode-box">
+					<span class="lgre-active-mode-text">
+						<strong><?php esc_html_e( 'Currently active:', 'webart-login-shield-recaptcha' ); ?></strong>
+						<?php echo esc_html( $active_mode_label ); ?>
+					</span>
+				</div>
+			<?php endif; ?>
+
+			<h2><?php esc_html_e( 'Configuration status', 'webart-login-shield-recaptcha' ); ?></h2>
+
+			<?php
+			$status_items = array();
+
+			if ( $has_recaptcha_keys ) {
+				if ( $recaptcha_enabled ) {
+					$status_items[] = array(
+						'icon' => 'dashicons-shield-alt',
+						'text' => __( 'reCAPTCHA keys are configured and reCAPTCHA is active.', 'webart-login-shield-recaptcha' ),
+					);
+				} else {
+					$status_items[] = array(
+						'icon' => 'dashicons-shield-alt',
+						'text' => __( 'reCAPTCHA keys are configured, but reCAPTCHA is currently disabled by the toggle.', 'webart-login-shield-recaptcha' ),
+					);
+				}
+			} else {
+				$status_items[] = array(
+					'icon' => 'dashicons-shield-alt',
+					'text' => __( 'reCAPTCHA keys are not configured – reCAPTCHA is inactive.', 'webart-login-shield-recaptcha' ),
+				);
+			}
+
+			if ( '1' === (string) $elementor_login_recaptcha_enabled ) {
+				$status_items[] = array(
+					'icon' => 'dashicons-admin-users',
+					'text' => __( 'Elementor Login reCAPTCHA is enabled (when reCAPTCHA is active and keys are configured).', 'webart-login-shield-recaptcha' ),
+				);
+			} else {
+				$status_items[] = array(
+					'icon' => 'dashicons-admin-users',
+					'text' => __( 'Elementor Login reCAPTCHA is disabled.', 'webart-login-shield-recaptcha' ),
+				);
+			}
+
+			if ( '1' === (string) $elementor_forms_recaptcha_enabled ) {
+				$status_items[] = array(
+					'icon' => 'dashicons-feedback',
+					'text' => __( 'Elementor Forms reCAPTCHA is enabled (applies to Elementor forms when reCAPTCHA is active).', 'webart-login-shield-recaptcha' ),
+				);
+			} else {
+				$status_items[] = array(
+					'icon' => 'dashicons-feedback',
+					'text' => __( 'Elementor Forms reCAPTCHA is disabled.', 'webart-login-shield-recaptcha' ),
+				);
+			}
+
+			if ( $login_protect_enabled ) {
+				if ( $max_attempts <= 0 ) {
+					$status_items[] = array(
+						'icon' => 'dashicons-admin-network',
+						'text' => __( 'Login Protect is enabled, but the number of attempts is set to 0 – Login Protect limits will never be triggered.', 'webart-login-shield-recaptcha' ),
+					);
+				} else {
+					if ( $time_window > 0 ) {
+						$status_items[] = array(
+							'icon' => 'dashicons-admin-network',
+							'text' => sprintf(
+								/* translators: 1: max attempts, 2: time window in minutes, 3: lockout time in minutes. */
+								__( 'Login Protect is enabled (limit of %1$d attempts within %2$d minutes, lockout %3$d minutes).', 'webart-login-shield-recaptcha' ),
+								(int) $max_attempts,
+								(int) $time_window,
+								(int) $lockout_time
+							),
+						);
+					} else {
+						$status_items[] = array(
+							'icon' => 'dashicons-admin-network',
+							'text' => sprintf(
+								/* translators: 1: max attempts, 2: lockout time in minutes. */
+								__( 'Login Protect is enabled (limit of %1$d attempts with no time window, lockout %2$d minutes).', 'webart-login-shield-recaptcha' ),
+								(int) $max_attempts,
+								(int) $lockout_time
+							),
+						);
+					}
+				}
+			} else {
+				$status_items[] = array(
+					'icon' => 'dashicons-admin-network',
+					'text' => __( 'Login Protect is disabled.', 'webart-login-shield-recaptcha' ),
+				);
+			}
+
+			// Advanced login status (simplified: active / inactive).
+			$advanced_active = false;
+
+			// Prefer runtime truth from advanced routing layer.
+			// "Active" means the custom login URL is actually in effect.
+			if ( function_exists( 'lgre_is_advanced_login_active' ) ) {
+				$advanced_active = (bool) lgre_is_advanced_login_active();
+			} else {
+				// Fallback: Advanced is considered active when toggle is ON and both slugs are non-empty.
+				$tmp_login_slug   = sanitize_title( (string) $adv_login_url_slug );
+				$tmp_protect_slug = sanitize_title( (string) $adv_protect_default_slug );
+				$advanced_active  = ( '1' === (string) $advanced_section_enabled && '' !== $tmp_login_slug && '' !== $tmp_protect_slug );
+			}
+
+			$advanced_text = $advanced_active
+				? __( 'Advanced login: active', 'webart-login-shield-recaptcha' )
+				: __( 'Advanced login: inactive', 'webart-login-shield-recaptcha' );
+
+			$status_items[] = array(
+				'icon' => 'dashicons-admin-tools',
+				'text' => $advanced_text,
+			);
+
+			$blocked_count = is_array( $blocked_list ) ? count( $blocked_list ) : 0;
+
+			if ( $blocked_count > 0 ) {
+				$ips_only     = array_keys( $blocked_list );
+				$preview_ips  = array_slice( $ips_only, 0, 10 );
+				$preview_ips  = array_map( 'sanitize_text_field', $preview_ips );
+				$preview_text = implode( ', ', $preview_ips );
+
+				if ( $blocked_count > 10 ) {
+					$preview_text .= ', …';
+				}
+
+				$blocked_text = sprintf(
+					/* translators: 1: number of blocked IPs, 2: preview list of IPs. */
+					__( 'Active lockouts: %1$d (%2$s)', 'webart-login-shield-recaptcha' ),
+					(int) $blocked_count,
+					$preview_text
+				);
+			} else {
+				$blocked_text = __( 'Active lockouts: none', 'webart-login-shield-recaptcha' );
+			}
+
+			$status_items[] = array(
+				'icon' => 'dashicons-lock',
+				'text' => $blocked_text,
+			);
+			?>
+
+			<?php if ( ! empty( $status_items ) ) : ?>
+				<ul class="lgre-status-messages">
+					<?php foreach ( $status_items as $item ) : ?>
+						<li>
+							<?php if ( ! empty( $item['icon'] ) ) : ?>
+								<span class="lgre-status-icon dashicons <?php echo esc_attr( $item['icon'] ); ?>"></span>
+							<?php endif; ?>
+							<?php echo esc_html( $item['text'] ); ?>
+						</li>
+					<?php endforeach; ?>
+				</ul>
+			<?php endif; ?>
+
+			<hr />
+
+			<form id="lgre-settings-form" method="post" action="options.php">
+				<?php settings_fields( 'lgre_recaptcha_group' ); ?>
+
+				<h2><?php esc_html_e( 'reCAPTCHA Settings', 'webart-login-shield-recaptcha' ); ?></h2>
+
+				<p class="description">
+					<?php
+					printf(
+						wp_kses_post(
+							'<strong>%1$s</strong> %2$s<br />' .
+							'<strong>%3$s</strong> %4$s<br />' .
+							'<strong>%5$s</strong> %6$s<br />' .
+							'<strong>%7$s</strong> %8$s'
+						),
+						esc_html__( 'Step 1:', 'webart-login-shield-recaptcha' ),
+						esc_html__( 'Enter your Site Key and Secret Key.', 'webart-login-shield-recaptcha' ),
+						esc_html__( 'Step 2:', 'webart-login-shield-recaptcha' ),
+						esc_html__( 'Click “Save keys”.', 'webart-login-shield-recaptcha' ),
+						esc_html__( 'Step 3:', 'webart-login-shield-recaptcha' ),
+						esc_html__( 'Click “Verify reCAPTCHA”.', 'webart-login-shield-recaptcha' ),
+						esc_html__( 'Step 4:', 'webart-login-shield-recaptcha' ),
+						esc_html__( 'After a successful verification, reCAPTCHA will be enabled automatically.', 'webart-login-shield-recaptcha' )
+					);
+					?>
+				</p>
+
+				<table class="form-table" role="presentation">
+					<tr>
+						<th scope="row">
+							<label for="lgre_recaptcha_enabled"><?php esc_html_e( 'Enable reCAPTCHA', 'webart-login-shield-recaptcha' ); ?></label>
+						</th>
+						<td>
+							<label class="lgre-switch">
+								<input type="hidden" name="<?php echo esc_attr( LGRE_OPTION_RECAPTCHA_ENABLED ); ?>" value="0" />
+								<input
+									type="checkbox"
+									id="lgre_recaptcha_enabled"
+									name="<?php echo esc_attr( LGRE_OPTION_RECAPTCHA_ENABLED ); ?>"
+									value="1"
+									<?php checked( $recaptcha_enabled ); ?>
+									<?php disabled( $recaptcha_toggle_disabled ); ?> />
+								<span class="lgre-slider"></span>
+							</label>
+
+							<p class="description">
+								<?php esc_html_e( 'Enables or disables Google reCAPTCHA on login forms. Login Protect can work independently.', 'webart-login-shield-recaptcha' ); ?>
+							</p>
+
+							<?php if ( $recaptcha_toggle_disabled ) : ?>
+								<p class="description">
+									<strong><?php esc_html_e( 'To enable reCAPTCHA, first complete a successful verification below.', 'webart-login-shield-recaptcha' ); ?></strong>
+								</p>
+							<?php endif; ?>
+						</td>
+					</tr>
+
+					<tr class="lgre-recaptcha-row">
+						<th scope="row">
+							<label for="lgre_recaptcha_site_key"><?php esc_html_e( 'Site key (reCAPTCHA v2)', 'webart-login-shield-recaptcha' ); ?></label>
+						</th>
+						<td>
+							<input
+								type="text"
+								id="lgre_recaptcha_site_key"
+								name="<?php echo esc_attr( LGRE_OPTION_SITE_KEY ); ?>"
+								value="<?php echo esc_attr( $site_key ); ?>"
+								class="regular-text lgre-recaptcha-key-field" />
+							<p class="description">
+								<?php esc_html_e( 'Public key — paste your Site Key from Google reCAPTCHA.', 'webart-login-shield-recaptcha' ); ?>
+							</p>
+						</td>
+					</tr>
+
+					<tr class="lgre-recaptcha-row">
+						<th scope="row">
+							<label for="lgre_recaptcha_secret_key"><?php esc_html_e( 'Secret key (reCAPTCHA v2)', 'webart-login-shield-recaptcha' ); ?></label>
+						</th>
+						<td>
+							<input
+								type="text"
+								id="lgre_recaptcha_secret_key"
+								name="<?php echo esc_attr( LGRE_OPTION_SECRET_KEY ); ?>"
+								value="<?php echo esc_attr( $secret_key ); ?>"
+								class="regular-text lgre-recaptcha-key-field" />
+							<p class="description">
+								<?php esc_html_e( 'Private key — paste your Secret Key from Google reCAPTCHA.', 'webart-login-shield-recaptcha' ); ?>
+							</p>
+						</td>
+					</tr>
+
+					<tr class="lgre-recaptcha-row">
+						<th scope="row">
+							<?php esc_html_e( 'Verification', 'webart-login-shield-recaptcha' ); ?>
+						</th>
+						<td>
+							<p style="margin:0;">
+								<strong><?php esc_html_e( 'Verification status:', 'webart-login-shield-recaptcha' ); ?></strong>
+								<?php $verification_badge_class = $verified_flag ? 'lgre-badge--success' : 'lgre-badge--danger'; ?>
+								<span
+									class="lgre-badge <?php echo esc_attr( $verification_badge_class ); ?>"
+									id="lgre-recaptcha-verification-status"
+									role="status"
+									aria-live="polite"
+								>
+									<?php echo esc_html( $verification_status_label ); ?>
+								</span>
+							</p>
+
+							<div style="height:30px;"></div>
+
+							<p style="margin:0;">
+								<button
+									type="submit"
+									class="button button-primary"
+									name="submit"
+									value="1"
+									id="lgre-recaptcha-save-keys"
+								>
+									<?php esc_html_e( 'Save keys', 'webart-login-shield-recaptcha' ); ?>
+								</button>
+
+								<span style="display:inline-block;width:10px;"></span>
+
+								<button
+									type="button"
+									class="button"
+									id="lgre-recaptcha-verify-button"
+									<?php disabled( $verify_button_disabled ); ?>
+								>
+									<?php esc_html_e( 'Verify reCAPTCHA', 'webart-login-shield-recaptcha' ); ?>
+								</button>
+							</p>
+
+							<p class="description" style="margin-top:10px;">
+								<?php esc_html_e( 'Verification must succeed before reCAPTCHA can be enabled. The “Verify reCAPTCHA” button becomes available after keys have been saved at least once.', 'webart-login-shield-recaptcha' ); ?>
+							</p>
+
+							<div id="lgre-recaptcha-verify-modal" style="display:none;">
+								<div class="lgre-tb-verify">
+									<p class="lgre-tb-verify__title">
+										<strong><?php esc_html_e( 'Complete the reCAPTCHA checkbox to verify your configuration.', 'webart-login-shield-recaptcha' ); ?></strong>
+									</p>
+
+									<div id="lgre-recaptcha-verify-widget" class="lgre-tb-verify__widget"></div>
+
+									<p id="lgre-recaptcha-verify-message" class="lgre-tb-verify__message"></p>
+
+									<p class="lgre-tb-verify__actions">
+										<a href="#" class="button" id="lgre-recaptcha-verify-close">
+											<?php esc_html_e( 'Close', 'webart-login-shield-recaptcha' ); ?>
+										</a>
+									</p>
+								</div>
+							</div>
+						</td>
+					</tr>
+
+					<tr class="lgre-recaptcha-row">
+						<th scope="row">
+							<label for="lgre_recaptcha_whitelist"><?php esc_html_e( 'Whitelist IPs (reCAPTCHA)', 'webart-login-shield-recaptcha' ); ?></label>
+						</th>
+						<td>
+							<textarea
+								id="lgre_recaptcha_whitelist"
+								name="<?php echo esc_attr( LGRE_OPTION_RECAPTCHA_WHITELIST ); ?>"
+								rows="3"
+								class="large-text"><?php echo esc_textarea( $recaptcha_whitelist_raw ); ?></textarea>
+							<p class="description">
+								<?php esc_html_e( 'One IP address per line. Whitelisted IPs do not need to solve reCAPTCHA, but can still be limited or blocked by Login Protect.', 'webart-login-shield-recaptcha' ); ?>
+							</p>
+						</td>
+					</tr>
+				</table>
+
+				<hr />
+
+				<h2><?php esc_html_e( 'Elementor Login reCAPTCHA', 'webart-login-shield-recaptcha' ); ?></h2>
+
+				<table class="form-table" role="presentation">
+					<tr>
+						<th scope="row">
+							<label for="lgre_elementor_login_recaptcha_enabled">
+								<?php esc_html_e( 'Enable Elementor Login reCAPTCHA', 'webart-login-shield-recaptcha' ); ?>
+							</label>
+						</th>
+						<td>
+							<label class="lgre-switch">
+								<input type="hidden" name="<?php echo esc_attr( LGRE_OPTION_ELEMENTOR_LOGIN_RECAPTCHA_ENABLED ); ?>" value="0" />
+								<input
+									type="checkbox"
+									id="lgre_elementor_login_recaptcha_enabled"
+									name="<?php echo esc_attr( LGRE_OPTION_ELEMENTOR_LOGIN_RECAPTCHA_ENABLED ); ?>"
+									value="1"
+									<?php checked( '1', $elementor_login_recaptcha_enabled ); ?> />
+								<span class="lgre-slider"></span>
+							</label>
+							<p class="description">
+								<?php esc_html_e( 'Automatically injects reCAPTCHA into any Elementor Login widget on the site. Requires reCAPTCHA to be enabled and configured above.', 'webart-login-shield-recaptcha' ); ?>
+							</p>
+						</td>
+					</tr>
+
+					<tr>
+						<th scope="row">
+							<label for="lgre_logout_redirect_url">
+								<?php esc_html_e( 'Logout redirect URL (frontend)', 'webart-login-shield-recaptcha' ); ?>
+							</label>
+						</th>
+						<td>
+							<?php $login_toggle_raw = get_option( LGRE_OPTION_ELEMENTOR_LOGIN_RECAPTCHA_ENABLED, '0' ); ?>
+							<input
+								type="url"
+								id="lgre_logout_redirect_url"
+								name="<?php echo esc_attr( LGRE_OPTION_LOGOUT_REDIRECT ); ?>"
+								value="<?php echo esc_attr( $logout_redirect ); ?>"
+								class="regular-text"
+								<?php disabled( '1' !== (string) $login_toggle_raw ); ?> />
+							<p class="description">
+								<?php esc_html_e( 'Optional URL to redirect users to after logging out via the Elementor Login widget.', 'webart-login-shield-recaptcha' ); ?>
+							</p>
+						</td>
+					</tr>
+				</table>
+
+				<hr />
+
+				<h2><?php esc_html_e( 'Elementor Forms reCAPTCHA', 'webart-login-shield-recaptcha' ); ?></h2>
+
+				<table class="form-table" role="presentation">
+					<tr>
+						<th scope="row">
+							<label for="lgre_elementor_forms_recaptcha_enabled">
+								<?php esc_html_e( 'Enable Elementor Forms reCAPTCHA', 'webart-login-shield-recaptcha' ); ?>
+							</label>
+						</th>
+						<td>
+							<label class="lgre-switch">
+								<input type="hidden" name="<?php echo esc_attr( LGRE_OPTION_ELEMENTOR_FORMS_RECAPTCHA_ENABLED ); ?>" value="0" />
+								<input
+									type="checkbox"
+									id="lgre_elementor_forms_recaptcha_enabled"
+									name="<?php echo esc_attr( LGRE_OPTION_ELEMENTOR_FORMS_RECAPTCHA_ENABLED ); ?>"
+									value="1"
+									<?php checked( '1', $elementor_forms_recaptcha_enabled ); ?> />
+								<span class="lgre-slider"></span>
+							</label>
+							<p class="description">
+								<?php esc_html_e( 'Adds Google reCAPTCHA v2 protection to Elementor Forms. Recommended if you frequently receive spam submissions.', 'webart-login-shield-recaptcha' ); ?>
+							</p>
+						</td>
+					</tr>
+				</table>
+
+				<hr />
+
+				<h2><?php esc_html_e( 'Login Protect', 'webart-login-shield-recaptcha' ); ?></h2>
+
+				<table class="form-table" role="presentation">
+					<tr>
+						<th scope="row">
+							<label for="lgre_login_protect_enabled"><?php esc_html_e( 'Enable Login Protect', 'webart-login-shield-recaptcha' ); ?></label>
+						</th>
+						<td>
+							<label class="lgre-switch">
+								<input type="hidden" name="<?php echo esc_attr( LGRE_OPTION_LOGIN_PROTECT_ENABLED ); ?>" value="0" />
+								<input
+									type="checkbox"
+									id="lgre_login_protect_enabled"
+									name="<?php echo esc_attr( LGRE_OPTION_LOGIN_PROTECT_ENABLED ); ?>"
+									value="1" <?php checked( $login_protect_enabled ); ?> />
+								<span class="lgre-slider"></span>
+							</label>
+							<p class="description">
+								<?php esc_html_e( 'Enables IP-based login protection (Login Protect). Works independently of reCAPTCHA – if reCAPTCHA is configured, it will be used alongside.', 'webart-login-shield-recaptcha' ); ?>
+							</p>
+						</td>
+					</tr>
+
+					<tr class="lgre-login-protect-row <?php echo esc_attr( $login_protect_enabled ? '' : 'lgre-login-protect-disabled' ); ?>">
+						<th scope="row">
+							<label for="lgre_login_protect_max_attempts"><?php esc_html_e( 'Maximum login attempts', 'webart-login-shield-recaptcha' ); ?></label>
+						</th>
+						<td>
+							<input
+								type="number"
+								id="lgre_login_protect_max_attempts"
+								name="<?php echo esc_attr( LGRE_OPTION_LOGIN_PROTECT_MAX_ATTEMPTS ); ?>"
+								min="0"
+								max="99"
+								class="lgre-login-protect-field"
+								value="<?php echo esc_attr( $max_attempts ); ?>"
+								<?php disabled( ! $login_protect_enabled ); ?> />
+							<p class="description">
+								<?php esc_html_e( 'Number of failed login attempts allowed before blocking the IP. 0 means no limit (no blocking). Default: 5.', 'webart-login-shield-recaptcha' ); ?>
+							</p>
+						</td>
+					</tr>
+
+					<tr class="lgre-login-protect-row <?php echo esc_attr( $login_protect_enabled ? '' : 'lgre-login-protect-disabled' ); ?>">
+						<th scope="row">
+							<label for="lgre_login_protect_time_window"><?php esc_html_e( 'Time window (minutes)', 'webart-login-shield-recaptcha' ); ?></label>
+						</th>
+						<td>
+							<input
+								type="number"
+								id="lgre_login_protect_time_window"
+								name="<?php echo esc_attr( LGRE_OPTION_LOGIN_PROTECT_TIME_WINDOW ); ?>"
+								min="0"
+								max="60"
+								class="lgre-login-protect-field"
+								value="<?php echo esc_attr( $time_window ); ?>"
+								<?php disabled( ! $login_protect_enabled ); ?> />
+							<p class="description">
+								<?php esc_html_e( 'How long to count attempts for (in minutes). 0 means no time window (all attempts are counted). Default: 15.', 'webart-login-shield-recaptcha' ); ?>
+							</p>
+						</td>
+					</tr>
+
+					<tr class="lgre-login-protect-row <?php echo esc_attr( $login_protect_enabled ? '' : 'lgre-login-protect-disabled' ); ?>">
+						<th scope="row">
+							<label for="lgre_login_protect_lockout_time"><?php esc_html_e( 'Lockout duration (minutes)', 'webart-login-shield-recaptcha' ); ?></label>
+						</th>
+						<td>
+							<input
+								type="number"
+								id="lgre_login_protect_lockout_time"
+								name="<?php echo esc_attr( LGRE_OPTION_LOGIN_PROTECT_LOCKOUT_TIME ); ?>"
+								min="0"
+								max="60"
+								class="lgre-login-protect-field"
+								value="<?php echo esc_attr( $lockout_time ); ?>"
+								<?php disabled( ! $login_protect_enabled ); ?> />
+							<p class="description">
+								<?php esc_html_e( 'How long (in minutes) to block an IP after exceeding the limit. 0 means no lockout. Default: 30.', 'webart-login-shield-recaptcha' ); ?>
+							</p>
+						</td>
+					</tr>
+
+					<tr class="lgre-login-protect-row <?php echo esc_attr( $login_protect_enabled ? '' : 'lgre-login-protect-disabled' ); ?>">
+						<th scope="row">
+							<label for="lgre_login_protect_message"><?php esc_html_e( 'Block message', 'webart-login-shield-recaptcha' ); ?></label>
+						</th>
+						<td>
+							<textarea
+								id="lgre_login_protect_message"
+								name="<?php echo esc_attr( LGRE_OPTION_LOGIN_PROTECT_MESSAGE ); ?>"
+								rows="3"
+								class="large-text lgre-login-protect-field"
+								<?php disabled( ! $login_protect_enabled ); ?>><?php echo esc_textarea( $block_message ); ?></textarea>
+							<p class="description">
+								<?php esc_html_e( 'Custom message shown to blocked users. (Uses the system default message when empty.)', 'webart-login-shield-recaptcha' ); ?>
+							</p>
+						</td>
+					</tr>
+
+					<tr class="lgre-login-protect-row <?php echo esc_attr( $login_protect_enabled ? '' : 'lgre-login-protect-disabled' ); ?>">
+						<th scope="row">
+							<label for="lgre_login_protect_whitelist"><?php esc_html_e( 'Trusted IPs (Login Protect)', 'webart-login-shield-recaptcha' ); ?></label>
+						</th>
+						<td>
+							<textarea
+								id="lgre_login_protect_whitelist"
+								name="<?php echo esc_attr( LGRE_OPTION_LOGIN_PROTECT_WHITELIST ); ?>"
+								rows="3"
+								class="large-text lgre-login-protect-field"
+								<?php disabled( ! $login_protect_enabled ); ?>><?php echo esc_textarea( $whitelist_raw ); ?></textarea>
+							<p class="description">
+								<?php esc_html_e( 'One IP address per line. Whitelisted IPs bypass Login Protect limits. reCAPTCHA still applies unless also whitelisted.', 'webart-login-shield-recaptcha' ); ?>
+							</p>
+						</td>
+					</tr>
+
+					<tr class="lgre-login-protect-row <?php echo esc_attr( $login_protect_enabled ? '' : 'lgre-login-protect-disabled' ); ?>">
+						<th scope="row">
+							<label for="lgre_protect_rest"><?php esc_html_e( 'Protect REST API logins', 'webart-login-shield-recaptcha' ); ?></label>
+						</th>
+						<td>
+							<label>
+								<input type="hidden" name="<?php echo esc_attr( LGRE_OPTION_PROTECT_REST ); ?>" value="0" />
+								<input
+									type="checkbox"
+									id="lgre_protect_rest"
+									name="<?php echo esc_attr( LGRE_OPTION_PROTECT_REST ); ?>"
+									value="1"
+									class="lgre-login-protect-field"
+									<?php checked( $protect_rest ); ?>
+									<?php disabled( ! $login_protect_enabled ); ?> />
+								<?php esc_html_e( 'Apply Login Protect limits to REST API login requests', 'webart-login-shield-recaptcha' ); ?>
+							</label>
+							<p class="description">
+								<?php esc_html_e( 'Recommended if you do not use external integrations that log in via the REST API.', 'webart-login-shield-recaptcha' ); ?>
+							</p>
+						</td>
+					</tr>
+
+					<tr class="lgre-login-protect-row <?php echo esc_attr( $login_protect_enabled ? '' : 'lgre-login-protect-disabled' ); ?>">
+						<th scope="row">
+							<label for="lgre_protect_xmlrpc"><?php esc_html_e( 'Protect XML-RPC logins', 'webart-login-shield-recaptcha' ); ?></label>
+						</th>
+						<td>
+							<label>
+								<input type="hidden" name="<?php echo esc_attr( LGRE_OPTION_PROTECT_XMLRPC ); ?>" value="0" />
+								<input
+									type="checkbox"
+									id="lgre_protect_xmlrpc"
+									name="<?php echo esc_attr( LGRE_OPTION_PROTECT_XMLRPC ); ?>"
+									value="1"
+									class="lgre-login-protect-field"
+									<?php checked( $protect_xmlrpc ); ?>
+									<?php disabled( ! $login_protect_enabled ); ?> />
+								<?php esc_html_e( 'Apply Login Protect limits to XML-RPC login requests', 'webart-login-shield-recaptcha' ); ?>
+							</label>
+							<p class="description">
+								<?php esc_html_e( 'May affect mobile apps or external tools using XML-RPC. Enable only if you know you do not rely on them.', 'webart-login-shield-recaptcha' ); ?>
+							</p>
+						</td>
+					</tr>
+				</table>
+
+				<hr />
+
+				<?php
+				// Advanced (single toggle + 2 slug fields).
+				lgre_render_advanced_section(
+					$advanced_section_enabled,
+					$adv_login_url_slug,
+					$adv_protect_default_slug
+				);
+				?>
+			</form>
+
+			<hr />
+			<h2><?php esc_html_e( 'Recent protection events', 'webart-login-shield-recaptcha' ); ?></h2>
+
+			<?php lgre_render_event_log_table( $event_log ); ?>
+
+			<h2><?php esc_html_e( 'Blocked IP addresses', 'webart-login-shield-recaptcha' ); ?></h2>
+
+			<?php lgre_render_blocked_ips_table( $blocked_list ); ?>
+
+			<hr />
+			<h2><?php esc_html_e( 'Delete data on uninstall', 'webart-login-shield-recaptcha' ); ?></h2>
+
+			<table class="form-table" role="presentation">
+				<tr>
+					<th scope="row">
+						<label for="lgre_delete_data_on_uninstall"><?php esc_html_e( 'Delete plugin data', 'webart-login-shield-recaptcha' ); ?></label>
+					</th>
+					<td>
+						<label>
+							<input form="lgre-settings-form" type="hidden" name="<?php echo esc_attr( LGRE_OPTION_DELETE_DATA ); ?>" value="0" />
+							<input
+								form="lgre-settings-form"
+								type="checkbox"
+								id="lgre_delete_data_on_uninstall"
+								name="<?php echo esc_attr( LGRE_OPTION_DELETE_DATA ); ?>"
+								value="1" <?php checked( '1', $delete_data ); ?> />
+							<?php esc_html_e( 'Delete plugin settings when the plugin is uninstalled.', 'webart-login-shield-recaptcha' ); ?>
+						</label>
+					</td>
+				</tr>
+			</table>
+
+			<?php submit_button( null, 'primary', 'submit', true, array( 'form' => 'lgre-settings-form' ) ); ?>
+
+			<hr />
+		</div>
+		<?php
+	}
+}
