@@ -106,7 +106,7 @@ function lgre_admin_enqueue_assets( $hook_suffix ) {
 		'lgre-admin',
 		'lgreAdmin',
 		array(
-			'ajaxUrl'             => admin_url( 'admin-ajax.php' ),
+			'ajaxUrl'             => esc_url_raw( admin_url( 'admin-ajax.php' ) ),
 			'nonce'               => wp_create_nonce( 'lgre_admin_nonce' ),
 			'loginProtectDefault' => array(
 				'maxAttempts' => 5,

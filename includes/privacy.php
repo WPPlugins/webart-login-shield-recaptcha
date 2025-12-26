@@ -14,6 +14,11 @@ if ( ! function_exists( 'lgre_add_privacy_policy_content' ) ) {
 	 * @return void
 	 */
 	function lgre_add_privacy_policy_content() {
+		// Defense-in-depth: should already be admin-only via admin_init, but keep explicit.
+		if ( ! is_admin() ) {
+			return;
+		}
+
 		if ( ! function_exists( 'wp_add_privacy_policy_content' ) ) {
 			return;
 		}
@@ -24,8 +29,9 @@ if ( ! function_exists( 'lgre_add_privacy_policy_content' ) ) {
 		}
 		$done = true;
 
-		$privacy_url = esc_url( 'https://policies.google.com/privacy' );
-		$terms_url   = esc_url( 'https://policies.google.com/terms' );
+		// Defense-in-depth: enforce https protocol.
+		$privacy_url = esc_url( 'https://policies.google.com/privacy', array( 'https' ) );
+		$terms_url   = esc_url( 'https://policies.google.com/terms', array( 'https' ) );
 
 		$allowed_html = array(
 			'a' => array(
@@ -45,7 +51,7 @@ if ( ! function_exists( 'lgre_add_privacy_policy_content' ) ) {
 		$content = wp_kses( $content, $allowed_html );
 
 		wp_add_privacy_policy_content(
-			__( 'Web-Art Login Shield with reCAPTCHA', 'webart-login-shield-recaptcha' ),
+			esc_html__( 'Web-Art Login Shield with reCAPTCHA', 'webart-login-shield-recaptcha' ),
 			wpautop( $content )
 		);
 	}

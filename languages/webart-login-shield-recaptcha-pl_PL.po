@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: Web-Art Login Shield with reCAPTCHA 1.0.0\n"
+"Project-Id-Version: Web-Art Login Shield with reCAPTCHA 1.0.1\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2025-12-08 00:00+0000\n"
 "PO-Revision-Date: 2025-12-16 00:00+0000\n"
@@ -173,56 +173,67 @@ msgid "Configuration status"
 msgstr "Status konfiguracji"
 
 #: includes/admin/settings-page.php
-msgid "reCAPTCHA keys are configured and reCAPTCHA is active."
-msgstr "Klucze reCAPTCHA są skonfigurowane, a reCAPTCHA jest aktywne."
+msgid "reCAPTCHA Protection: Active"
+msgstr "Ochrona reCAPTCHA: Aktywna"
 
 #: includes/admin/settings-page.php
-msgid "reCAPTCHA keys are configured, but reCAPTCHA is currently disabled by the toggle."
-msgstr "Klucze reCAPTCHA są skonfigurowane, ale reCAPTCHA jest obecnie wyłączone przełącznikiem."
+msgid "reCAPTCHA Protection: Inactive (manually disabled)"
+msgstr "Ochrona reCAPTCHA: Nieaktywna (wyłączona ręcznie)"
 
 #: includes/admin/settings-page.php
-msgid "reCAPTCHA keys are not configured – reCAPTCHA is inactive."
-msgstr "Klucze reCAPTCHA nie są skonfigurowane – reCAPTCHA jest nieaktywne."
+msgid "reCAPTCHA Protection: Inactive (missing API keys)"
+msgstr "Ochrona reCAPTCHA: Nieaktywna (brak kluczy API)"
 
 #: includes/admin/settings-page.php
-msgid "Elementor Login reCAPTCHA is enabled (when reCAPTCHA is active and keys are configured)."
-msgstr "reCAPTCHA dla Elementor Login jest włączone (gdy reCAPTCHA jest aktywne i klucze są skonfigurowane)."
+msgid "Elementor Login: Active"
+msgstr "Elementor Login: Aktywny"
 
 #: includes/admin/settings-page.php
-msgid "Elementor Login reCAPTCHA is disabled."
-msgstr "reCAPTCHA dla Elementor Login jest wyłączone."
+msgid "Elementor Login: Inactive"
+msgstr "Elementor Login: Nieaktywny"
 
 #: includes/admin/settings-page.php
-msgid "Elementor Forms reCAPTCHA is enabled (applies to Elementor forms when reCAPTCHA is active)."
-msgstr "reCAPTCHA dla Elementor Forms jest włączone (dotyczy formularzy Elementor, gdy reCAPTCHA jest aktywne)."
+msgid "Elementor Forms: Active"
+msgstr "Elementor Forms: Aktywny"
 
 #: includes/admin/settings-page.php
-msgid "Elementor Forms reCAPTCHA is disabled."
-msgstr "reCAPTCHA dla Elementor Forms jest wyłączone."
+msgid "Elementor Forms: Inactive"
+msgstr "Elementor Forms: Nieaktywny"
 
 #: includes/admin/settings-page.php
-msgid "Login Protect is enabled, but the number of attempts is set to 0 – Login Protect limits will never be triggered."
-msgstr "Login Protect jest włączony, ale liczba prób jest ustawiona na 0 – limity Login Protect nigdy nie zadziałają."
+# translators: 1: max attempts, 2: time window in minutes.
+msgid "Login Protect: Active (limit: %1$d attempts / %2$d min)"
+msgstr "Login Protect: Aktywny (limit: %1$d próby / %2$d min)"
 
 #: includes/admin/settings-page.php
-msgid "Login Protect is enabled (limit of %1$d attempts within %2$d minutes, lockout %3$d minutes)."
-msgstr "Login Protect jest włączony (limit %1$d prób w ciągu %2$d minut, blokada %3$d minut)."
+# translators: 1: max attempts.
+msgid "Login Protect: Active (limit: %1$d attempts / no time limit)"
+msgstr "Login Protect: Aktywny (limit: %1$d próby / bez limitu czasu)"
 
 #: includes/admin/settings-page.php
-msgid "Login Protect is enabled (limit of %1$d attempts with no time window, lockout %2$d minutes)."
-msgstr "Login Protect jest włączony (limit %1$d prób bez okna czasowego, blokada %2$d minut)."
+msgid "Login Protect: Active (no lockouts – limit 0)"
+msgstr "Login Protect: Aktywny (brak blokad – limit 0)"
 
 #: includes/admin/settings-page.php
-msgid "Login Protect is disabled."
-msgstr "Login Protect jest wyłączony."
+msgid "Login Protect: Inactive"
+msgstr "Login Protect: Nieaktywny"
 
 #: includes/admin/settings-page.php
-msgid "Active lockouts: %1$d (%2$s)"
-msgstr "Aktywne blokady: %1$d (%2$s)"
+msgid "Hidden Login: Active"
+msgstr "Ukryty login: Aktywny"
 
 #: includes/admin/settings-page.php
-msgid "Active lockouts: none"
-msgstr "Aktywne blokady: brak"
+msgid "Hidden Login: Inactive"
+msgstr "Ukryty login: Nieaktywny"
+
+#: includes/admin/settings-page.php
+# translators: 1: number of blocked IPs, 2: preview list of IPs.
+msgid "Blocked IPs: %1$d (%2$s)"
+msgstr "Zablokowane IP: %1$d (%2$s)"
+
+#: includes/admin/settings-page.php
+msgid "Blocked IPs: None"
+msgstr "Zablokowane IP: Brak"
 
 #: includes/admin/settings-page.php
 msgid "reCAPTCHA Settings"
@@ -451,6 +462,30 @@ msgstr "Usuń dane wtyczki"
 #: includes/admin/settings-page.php
 msgid "Delete plugin settings when the plugin is uninstalled."
 msgstr "Usuń ustawienia wtyczki podczas odinstalowania."
+
+#: includes/admin/settings-page.php
+msgid "reCAPTCHA Alignment"
+msgstr "Wyrównanie reCAPTCHA"
+
+#: includes/admin/settings-page.php
+msgid "Left"
+msgstr "Do lewej"
+
+#: includes/admin/settings-page.php
+msgid "Center"
+msgstr "Do środka"
+
+#: includes/admin/settings-page.php
+msgid "Right"
+msgstr "Do prawej"
+
+#: includes/admin/settings-page.php
+msgid "Choose the visual alignment of the reCAPTCHA widget relative to the login form."
+msgstr "Wybierz wizualne wyrównanie widżetu reCAPTCHA względem formularza logowania."
+
+#: includes/admin/settings-page.php
+msgid "Choose the visual alignment of the reCAPTCHA widget relative to the form."
+msgstr "Wybierz wizualne wyrównanie widżetu reCAPTCHA względem formularza."
 
 #: includes/admin/settings-logs.php
 msgid "Elementor Login"

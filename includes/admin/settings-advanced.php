@@ -14,6 +14,10 @@ function lgre_render_advanced_section(
 	$adv_login_url_slug       = is_string( $adv_login_url_slug ) ? $adv_login_url_slug : (string) $adv_login_url_slug;
 	$adv_protect_default_slug = is_string( $adv_protect_default_slug ) ? $adv_protect_default_slug : (string) $adv_protect_default_slug;
 
+	// HARDENING: Bound string lengths to mitigate long-string / UI/DOM DoS.
+	$adv_login_url_slug       = substr( $adv_login_url_slug, 0, 100 );
+	$adv_protect_default_slug = substr( $adv_protect_default_slug, 0, 100 );
+
 	$is_advanced_enabled = ( '1' === $advanced_section_enabled );
 	?>
 	<h2><?php esc_html_e( 'Advanced', 'webart-login-shield-recaptcha' ); ?></h2>

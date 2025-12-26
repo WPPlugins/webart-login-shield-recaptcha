@@ -17,6 +17,34 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 }
 
 /**
+ * HARDENING (defense-in-depth):
+ * Validate option/meta keys before deleting to avoid edge cases if arrays are ever modified.
+ *
+ * @param mixed $key Key candidate.
+ * @return string Sanitized key or empty string if invalid.
+ */
+if ( ! function_exists( 'lgre_uninstall_normalize_storage_key' ) ) {
+	function lgre_uninstall_normalize_storage_key( $key ) {
+		$key = is_string( $key ) ? trim( $key ) : '';
+		if ( '' === $key ) {
+			return '';
+		}
+
+		// Safety bound: WP option/meta keys are short; 191 is a common indexed length in WP.
+		if ( strlen( $key ) > 191 ) {
+			return '';
+		}
+
+		// Allow only standard characters for option/meta keys.
+		if ( ! preg_match( '/^[A-Za-z0-9_]+$/', $key ) ) {
+			return '';
+		}
+
+		return $key;
+	}
+}
+
+/**
  * Delete all plugin options for the current site.
  *
  * @param string[] $option_names List of option names to delete.
@@ -29,7 +57,7 @@ if ( ! function_exists( 'lgre_uninstall_delete_site_options' ) ) {
 		}
 
 		foreach ( $option_names as $option_name ) {
-			$option_name = is_string( $option_name ) ? $option_name : '';
+			$option_name = lgre_uninstall_normalize_storage_key( $option_name );
 			if ( '' === $option_name ) {
 				continue;
 			}
@@ -51,7 +79,7 @@ if ( ! function_exists( 'lgre_uninstall_delete_network_options' ) ) {
 		}
 
 		foreach ( $option_names as $option_name ) {
-			$option_name = is_string( $option_name ) ? $option_name : '';
+			$option_name = lgre_uninstall_normalize_storage_key( $option_name );
 			if ( '' === $option_name ) {
 				continue;
 			}
@@ -217,7 +245,19 @@ if ( ! function_exists( 'lgre_uninstall_plugin' ) ) {
 			'lgre_delete_data_on_uninstall',
 		);
 
+		// HARDENING: normalize list just in case it ever changes.
+		$lgre_options = array_values(
+			array_filter(
+				array_map( 'lgre_uninstall_normalize_storage_key', $lgre_options )
+			)
+		);
+
 		$lgre_network_options = array();
+
+		// HARDENING: normalize list just in case it ever changes.
+		$lgre_network_options = is_array( $lgre_network_options )
+			? array_values( array_filter( array_map( 'lgre_uninstall_normalize_storage_key', $lgre_network_options ) ) )
+			: array();
 
 		if ( is_multisite() && function_exists( 'get_sites' ) && function_exists( 'switch_to_blog' ) ) {
 

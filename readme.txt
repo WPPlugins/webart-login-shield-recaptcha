@@ -1,10 +1,11 @@
 === Web-Art Login Shield with reCAPTCHA ===
 Contributors: webartdesigning
+Donate link: https://www.paypal.me/webartcreativedesign
 Tags: security, login, recaptcha, elementor, brute-force
 Requires at least: 5.8
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.0.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -74,7 +75,9 @@ This reduces abuse without disabling XML-RPC entirely.
 
 = Elementor compatibility =
 - Elementor Login: reCAPTCHA widget is injected on the frontend and verified during WordPress authentication.
+- Elementor Login: Smart logout handling that prioritizes Elementor's native "Redirect After Logout" setting. If Elementor's redirect is not set, the plugin's redirect rule is used.
 - Elementor Forms (Pro): reCAPTCHA token is validated during the Elementor form validation phase. Invalid or missing tokens block submission.
+- Custom Alignment: Ability to set Left, Center, or Right alignment for reCAPTCHA in both Elementor Login and Elementor Forms directly from plugin settings.
 
 == Technical Design Principles ==
 
@@ -188,6 +191,14 @@ No. The Advanced login URL uses a single configured slug value. If you run a mul
 6. Elementor Form (Elementor Pro)
 
 == Changelog ==
+
+= 1.0.1 =
+* Feature: Added visual alignment options (Left, Center, Right) for reCAPTCHA in Elementor Login and Elementor Forms.
+* Security: Enhanced input sanitization standards for better FastCGI/Nginx compatibility.
+* Performance: Disabled reCAPTCHA rendering in the Elementor Editor backend to improve editor performance.
+* Fix: Stabilized Elementor Forms reCAPTCHA alignment in multi-column layouts when column gaps are used.
+* UX: Simplified and unified configuration status labels in the admin settings.
+* Tweak: General code hardening and strict type enforcement.
 
 = 1.0.0 =
 * Initial release
