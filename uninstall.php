@@ -215,6 +215,8 @@ if ( ! function_exists( 'lgre_uninstall_plugin' ) ) {
 			// Elementor options.
 			'lgre_elementor_login_recaptcha_enabled',
 			'lgre_elementor_forms_recaptcha_enabled',
+			'lgre_elementor_login_align',
+			'lgre_elementor_forms_align',
 			'lgre_login_page_url',        // legacy cleanup
 			'lgre_logout_redirect_url',
 
@@ -236,6 +238,10 @@ if ( ! function_exists( 'lgre_uninstall_plugin' ) ) {
 			'lgre_adv_login_url_slug',
 			'lgre_adv_protect_default_enabled',  // legacy cleanup
 			'lgre_adv_protect_default_slug',
+
+			// IP Blocklist (site-wide).
+			'lgre_ip_blocklist_enabled',
+			'lgre_ip_blocklist',
 
 			// Event log and last reCAPTCHA issue.
 			'lgre_event_log',

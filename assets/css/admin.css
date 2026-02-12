@@ -61,20 +61,24 @@
     }
 }
 
-/* Disabled rows & Opacity Handling */
-/* Scaliliśmy tu wszystkie sekcje, w tym brakującą .lgre-advanced-disabled */
+/* Disabled rows & opacity handling (reCAPTCHA / Login Protect / Advanced / IP Blocklist) */
 .lgre-login-protect-row.lgre-login-protect-disabled th,
 .lgre-login-protect-row.lgre-login-protect-disabled td,
 .lgre-recaptcha-row.lgre-recaptcha-disabled th,
 .lgre-recaptcha-row.lgre-recaptcha-disabled td,
 .lgre-advanced-row.lgre-advanced-disabled th,
-.lgre-advanced-row.lgre-advanced-disabled td {
+.lgre-advanced-row.lgre-advanced-disabled td,
+.lgre-ip-blocklist-row.lgre-ip-blocklist-disabled th,
+.lgre-ip-blocklist-row.lgre-ip-blocklist-disabled td {
     opacity: 0.6;
 }
 
+/* Disabled fields cursor */
 .lgre-login-protect-field[disabled],
-.lgre-recaptcha-field[disabled],
-.lgre-advanced-inline input[disabled] {
+.lgre-advanced-inline input[disabled],
+.lgre-ip-blocklist-field[disabled],
+.lgre-recaptcha-key-field[disabled],
+#lgre_recaptcha_whitelist[disabled] {
     cursor: not-allowed;
 }
 
@@ -139,11 +143,6 @@
     display: flex;
     align-items: center;
     font-size: 14px;
-}
-
-.lgre-active-mode-icon {
-    font-size: 20px;
-    margin-right: 7px;
 }
 
 .lgre-active-mode-text {

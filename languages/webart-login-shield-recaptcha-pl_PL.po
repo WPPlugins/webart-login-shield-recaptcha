@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: Web-Art Login Shield with reCAPTCHA 1.0.1\n"
+"Project-Id-Version: Web-Art Login Shield with reCAPTCHA 1.1.0\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2025-12-08 00:00+0000\n"
 "PO-Revision-Date: 2025-12-16 00:00+0000\n"
@@ -15,6 +15,22 @@ msgstr ""
 #: webart-login-shield-recaptcha.php
 msgid "Web-Art Login Shield with reCAPTCHA: missing required file: %s. Plugin initialization has been stopped."
 msgstr "Web-Art Login Shield with reCAPTCHA: brak wymaganego pliku: %s. Inicjalizacja wtyczki została zatrzymana."
+
+#: webart-login-shield-recaptcha.php
+msgid "IP Blocking is disabled via wp-config.php (%s)."
+msgstr "Blokowanie IP jest wyłączone przez wp-config.php (%s)."
+
+#: webart-login-shield-recaptcha.php
+msgid "Advanced Login URL protection is disabled via wp-config.php (%s)."
+msgstr "Ochrona zaawansowanego adresu logowania jest wyłączona przez wp-config.php (%s)."
+
+#: webart-login-shield-recaptcha.php
+msgid "Web-Art Login Shield: emergency override active."
+msgstr "Web-Art Login Shield: aktywny tryb awaryjny."
+
+#: webart-login-shield-recaptcha.php
+msgid "Remove the corresponding wp-config.php constant(s) to restore protection."
+msgstr "Usuń odpowiednie stałe z wp-config.php, aby przywrócić ochronę."
 
 #: includes/privacy.php
 msgid "This plugin can protect login forms using Google reCAPTCHA. When reCAPTCHA is active, a challenge response token (g-recaptcha-response) is sent to Google for validation together with your Secret Key, and your server also sends the visitor IP address (remoteip) when available. Google may collect information about users (such as IP address) to provide and improve the service, fight abuse, and maintain security. The plugin also stores security-related data locally in the WordPress database (such as IP addresses, timestamps of failed attempts and lockouts, and recent protection event log entries) to enforce rate limits and display admin diagnostics. If enabled in the plugin settings, this local plugin data can be removed when the plugin is uninstalled. For more information, please see the <a href=\"%1$s\" target=\"_blank\" rel=\"noreferrer noopener\">Google Privacy Policy</a> and <a href=\"%2$s\" target=\"_blank\" rel=\"noreferrer noopener\">Terms of Service</a>."
@@ -59,6 +75,10 @@ msgstr "Błąd konfiguracji reCAPTCHA. Brakuje klucza witryny (Site Key)."
 #: includes/frontend.php
 msgid "reCAPTCHA configuration error. Secret key is missing."
 msgstr "Błąd konfiguracji reCAPTCHA. Brakuje klucza tajnego (Secret Key)."
+
+#: includes/frontend.php
+msgid "Try again in:"
+msgstr "Spróbuj ponownie za"
 
 #: includes/auth.php
 msgid "reCAPTCHA configuration error. Please check your keys and allowed domains."
@@ -227,13 +247,20 @@ msgid "Hidden Login: Inactive"
 msgstr "Ukryty login: Nieaktywny"
 
 #: includes/admin/settings-page.php
-# translators: 1: number of blocked IPs, 2: preview list of IPs.
-msgid "Blocked IPs: %1$d (%2$s)"
-msgstr "Zablokowane IP: %1$d (%2$s)"
+msgid "Blocked IPs (Permanent): %d"
+msgstr "Zablokowane IP (na stałe): %d"
 
 #: includes/admin/settings-page.php
-msgid "Blocked IPs: None"
-msgstr "Zablokowane IP: Brak"
+msgid "Blocked IPs (Permanent): Inactive"
+msgstr "Zablokowane IP (na stałe): Nieaktywne"
+
+#: includes/admin/settings-page.php
+msgid "Blocked IPs (Temporary): %d"
+msgstr "Zablokowane IP (tymczasowo): %d"
+
+#: includes/admin/settings-page.php
+msgid "Blocked IPs (Temporary): Inactive"
+msgstr "Zablokowane IP (tymczasowo): Nieaktywne"
 
 #: includes/admin/settings-page.php
 msgid "reCAPTCHA Settings"
@@ -332,8 +359,8 @@ msgid "Whitelist IPs (reCAPTCHA)"
 msgstr "Biała lista IP (reCAPTCHA)"
 
 #: includes/admin/settings-page.php
-msgid "One IP address per line. Whitelisted IPs do not need to solve reCAPTCHA, but can still be limited or blocked by Login Protect."
-msgstr "Jeden adres IP w wierszu. Adresy z białej listy nie muszą rozwiązywać reCAPTCHA, ale nadal mogą być ograniczane lub blokowane przez Login Protect."
+msgid "One IP address per line. Optional note format: IP | reason. Whitelisted IPs do not need to solve reCAPTCHA, but can still be limited or blocked by Login Protect."
+msgstr "Jeden adres IP na linię. Opcjonalny format notatki: IP | powód. Adresy IP na białej liście nie muszą rozwiązywać reCAPTCHA, ale nadal mogą podlegać limitom lub zostać zablokowane przez Login Protect."
 
 #: includes/admin/settings-page.php
 msgid "Elementor Login reCAPTCHA"
@@ -416,8 +443,8 @@ msgid "Trusted IPs (Login Protect)"
 msgstr "Zaufane IP (Login Protect)"
 
 #: includes/admin/settings-page.php
-msgid "One IP address per line. Whitelisted IPs bypass Login Protect limits. reCAPTCHA still applies unless also whitelisted."
-msgstr "Jeden adres IP w wierszu. Adresy z białej listy omijają limity Login Protect. reCAPTCHA nadal obowiązuje, chyba że IP jest także na białej liście reCAPTCHA."
+msgid "One IP address per line. Optional note format: IP | reason. Whitelisted IPs bypass Login Protect limits. reCAPTCHA still applies unless also whitelisted."
+msgstr "Jeden adres IP na linię. Opcjonalny format notatki: IP | powód. Adresy IP na białej liście omijają limity Login Protect. reCAPTCHA nadal obowiązuje, chyba że adres IP jest również na białej liście reCAPTCHA."
 
 #: includes/admin/settings-page.php
 msgid "Protect REST API logins"
@@ -694,6 +721,34 @@ msgstr "Zaawansowane logowanie: aktywne"
 #: includes/admin/settings-page.php
 msgid "Advanced login: inactive"
 msgstr "Zaawansowane logowanie: nieaktywne"
+
+#: includes/admin/settings-page.php
+msgid "IP Blocklist (Site-wide)"
+msgstr "Blokada IP (globalnie)"
+
+#: includes/admin/settings-page.php
+msgid "Block IP addresses from accessing your WordPress site."
+msgstr "Zablokuj adresy IP przed dostępem do Twojej witryny WordPress."
+
+#: includes/admin/settings-page.php
+msgid "Enable IP blocking"
+msgstr "Włącz blokowanie IP"
+
+#: includes/admin/settings-page.php
+msgid "When enabled, blocked IPs receive an access denied response (403) across the site."
+msgstr "Gdy włączone, zablokowane adresy IP otrzymują odmowę dostępu (403) w całej witrynie."
+
+#: includes/admin/settings-page.php
+msgid "Permanent IP blocklist"
+msgstr "Stała lista blokowanych IP"
+
+#: includes/admin/settings-page.php
+msgid "One IP address per line. Optional note format: IP | reason."
+msgstr "Jeden adres IP na linię. Opcjonalny format notatki: IP | powód."
+
+#: includes/admin/settings-page.php
+msgid "Do not add your own IP address unless you have alternative access (e.g. FTP) to disable the plugin."
+msgstr "Nie dodawaj własnego adresu IP, chyba że masz alternatywny dostęp (np. FTP), aby wyłączyć wtyczkę."
 
 #: includes/admin/settings-advanced.php
 msgid "Custom login URL slug. Example: \"secure-login-1234\". When Advanced is enabled, this must not be empty."

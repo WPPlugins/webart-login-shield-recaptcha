@@ -22,3 +22,12 @@
 	outline: 2px solid #2271b1;
 	outline-offset: 3px;
 }
+
+/* Login Protect lockout countdown message */
+#login .lgre-login-protect-lockout-message p {
+	margin: 0;
+}
+
+#login #lgre-login-protect-countdown {
+	font-variant-numeric: tabular-nums;
+}

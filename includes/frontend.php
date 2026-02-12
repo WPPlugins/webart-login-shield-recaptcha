@@ -215,6 +215,142 @@ function lgre_enqueue_wp_login_assets() {
 }
 add_action( 'login_enqueue_scripts', 'lgre_enqueue_wp_login_assets' );
 
+if ( ! function_exists( 'lgre_get_login_protect_lockout_data_for_current_ip' ) ) {
+    /**
+     * Get Login Protect lockout data for the current IP (login screen only).
+     *
+     * @return array{lockout_until:int,server_now:int,remaining_seconds:int}
+     */
+    function lgre_get_login_protect_lockout_data_for_current_ip() {
+        if ( ! function_exists( 'lgre_login_protect_enabled' ) || ! lgre_login_protect_enabled() ) {
+            return array();
+        }
+
+        // Do not show lockout UI on non-login wp-login actions (lostpassword/resetpass/register, etc.).
+        $action = '';
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended
+        // Reading wp-login.php routing parameter only to decide whether to display lockout UI; no state change occurs here.
+        if ( isset( $_GET['action'] ) ) {
+            $action = sanitize_key( wp_unslash( $_GET['action'] ) );
+            if ( strlen( $action ) > 40 ) {
+                $action = substr( $action, 0, 40 );
+            }
+        }
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
+        if ( '' !== $action && in_array( $action, array( 'lostpassword', 'retrievepassword', 'resetpass', 'rp', 'register' ), true ) ) {
+            return array();
+        }
+
+        if ( ! function_exists( 'lgre_get_client_ip' ) ) {
+            return array();
+        }
+
+        $ip = lgre_get_client_ip();
+        if ( '' === (string) $ip ) {
+            return array();
+        }
+
+        if ( function_exists( 'lgre_is_ip_whitelisted_for_login_protect' ) && lgre_is_ip_whitelisted_for_login_protect( $ip ) ) {
+            return array();
+        }
+
+        if ( ! function_exists( 'lgre_get_raw_login_protect_state' ) || ! function_exists( 'lgre_is_ip_currently_locked' ) ) {
+            return array();
+        }
+
+        $state = lgre_get_raw_login_protect_state();
+        if ( ! is_array( $state ) ) {
+            return array();
+        }
+
+        if ( ! lgre_is_ip_currently_locked( $ip, $state ) ) {
+            return array();
+        }
+
+        $lockout_until = ( isset( $state[ $ip ] ) && is_array( $state[ $ip ] ) && isset( $state[ $ip ]['lockout_until'] ) ) ? (int) $state[ $ip ]['lockout_until'] : 0;
+        $server_now    = (int) current_time( 'timestamp' );
+
+        if ( $lockout_until <= $server_now ) {
+            return array();
+        }
+
+        $remaining_seconds = max( 0, (int) ( $lockout_until - $server_now ) );
+
+        return array(
+            'lockout_until'     => $lockout_until,
+            'server_now'        => $server_now,
+            'remaining_seconds' => (int) $remaining_seconds,
+        );
+    }
+}
+
+/**
+ * Enqueue Login Protect lockout UI assets on wp-login (independent of reCAPTCHA).
+ *
+ * @return void
+ */
+function lgre_enqueue_login_protect_lockout_assets() {
+    $lockout = lgre_get_login_protect_lockout_data_for_current_ip();
+    if ( empty( $lockout ) ) {
+        return;
+    }
+
+    if ( ! wp_script_is( 'lgre-wp-login', 'enqueued' ) ) {
+        wp_enqueue_script(
+            'lgre-wp-login',
+            LGRE_PLUGIN_URL . 'assets/js/wp-login.js',
+            array(),
+            LGRE_VERSION,
+            true
+        );
+    }
+
+    wp_localize_script(
+        'lgre-wp-login',
+        'LGRELoginProtectLockout',
+        array(
+            'lockoutUntil' => (int) $lockout['lockout_until'],
+            'serverNow'    => (int) $lockout['server_now'],
+            'label'        => __( 'Try again in:', 'webart-login-shield-recaptcha' ),
+        )
+    );
+
+    if ( ! wp_style_is( 'lgre-wp-login', 'enqueued' ) ) {
+        wp_enqueue_style(
+            'lgre-wp-login',
+            LGRE_PLUGIN_URL . 'assets/css/wp-login.css',
+            array(),
+            LGRE_VERSION
+        );
+    }
+}
+add_action( 'login_enqueue_scripts', 'lgre_enqueue_login_protect_lockout_assets', 11 );
+
+/**
+ * Add Login Protect lockout countdown notice on the login screen.
+ *
+ * @param string $message Existing login message HTML.
+ * @return string
+ */
+function lgre_login_protect_lockout_login_message( $message ) {
+    $lockout = lgre_get_login_protect_lockout_data_for_current_ip();
+    if ( empty( $lockout ) ) {
+        return $message;
+    }
+
+    $remaining = isset( $lockout['remaining_seconds'] ) ? absint( $lockout['remaining_seconds'] ) : 0;
+    $minutes   = (int) floor( $remaining / 60 );
+    $seconds   = (int) ( $remaining % 60 );
+    $mmss      = sprintf( '%02d:%02d', $minutes, $seconds );
+
+    $label = __( 'Try again in:', 'webart-login-shield-recaptcha' );
+
+    $message .= '<div class="message lgre-login-protect-lockout-message"><p>' . esc_html( $label ) . ' <strong><span id="lgre-login-protect-countdown" data-lockout-until="' . esc_attr( (string) (int) $lockout['lockout_until'] ) . '" data-server-now="' . esc_attr( (string) (int) $lockout['server_now'] ) . '">' . esc_html( $mmss ) . '</span></strong></p></div>';
+
+    return $message;
+}
+add_filter( 'login_message', 'lgre_login_protect_lockout_login_message', 20, 1 );
+
 /**
  * Server-side reCAPTCHA validation for Elementor Forms.
  *

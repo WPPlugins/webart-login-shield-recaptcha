@@ -128,11 +128,6 @@ if ( ! function_exists( 'lgre_is_wp_login_post_attempt' ) ) {
             return false;
         }
 
-        /**
-         * HARDENING (v1.2):
-         * Only treat as wp-login attempt on wp-login.php OR when serving our login proxy.
-         * This prevents reading $_POST in unrelated contexts.
-         */
         global $pagenow;
 
         $serving_proxy = ( defined( 'LGRE_SERVING_LOGIN_PROXY' ) && LGRE_SERVING_LOGIN_PROXY );
@@ -144,22 +139,13 @@ if ( ! function_exists( 'lgre_is_wp_login_post_attempt' ) ) {
 
         $method = '';
         if ( isset( $_SERVER['REQUEST_METHOD'] ) ) {
-            $method = strtoupper( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) );
-        }
-
-        $allowed_methods = array( 'GET', 'POST', 'HEAD', 'PUT', 'DELETE', 'OPTIONS', 'PATCH' );
-        if ( ! in_array( $method, $allowed_methods, true ) ) {
-            $method = '';
+            $method = strtoupper( sanitize_key( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) );
         }
 
         if ( 'POST' !== $method ) {
             return false;
         }
 
-        /**
-         * wp-login.php does not provide a plugin-specific nonce for the login POST.
-         * We only READ POST values to decide whether to apply captcha/rate-limits.
-         */
         // phpcs:disable WordPress.Security.NonceVerification.Missing
         $action   = isset( $_POST['action'] ) ? sanitize_key( wp_unslash( $_POST['action'] ) ) : '';
         $has_user = isset( $_POST['log'] );
@@ -236,7 +222,7 @@ if ( ! function_exists( 'lgre_verify_recaptcha_response' ) ) {
                 'user-agent'         => 'Web-Art Login Shield with reCAPTCHA (WordPress)',
                 'body'               => $body,
                 'sslverify'          => true,
-                'reject_unsafe_urls' => true, // HARDENING (v1.2)
+                'reject_unsafe_urls' => true,
                 'headers'            => array(
                     'Accept' => 'application/json',
                 ),
@@ -450,11 +436,6 @@ if ( ! function_exists( 'lgre_register_failed_login_attempt' ) ) {
         $max_attempts = (int) lgre_get_login_protect_max_attempts();
         $lockout_time = (int) lgre_get_login_protect_lockout_time();
 
-        /**
-         * HARDENING (v1.2):
-         * If lockout is effectively disabled, do not write/update the state option
-         * (reduces DB churn and attack surface).
-         */
         if ( $max_attempts <= 0 || $lockout_time <= 0 ) {
             return;
         }
@@ -472,10 +453,15 @@ if ( ! function_exists( 'lgre_register_failed_login_attempt' ) ) {
             );
         }
 
-        $entry = $state[ $ip ];
-
-        $time_window = (int) lgre_get_login_protect_time_window();
+        $entry       = $state[ $ip ];
         $now         = current_time( 'timestamp' );
+        $time_window = (int) lgre_get_login_protect_time_window();
+
+        $lockout_until = isset( $entry['lockout_until'] ) ? (int) $entry['lockout_until'] : 0;
+        if ( $lockout_until > 0 && $lockout_until <= $now ) {
+            $entry['attempts']      = 0;
+            $entry['lockout_until'] = 0;
+        }
 
         if ( $time_window > 0 && ! empty( $entry['last_attempt'] ) ) {
             $diff = $now - (int) $entry['last_attempt'];
@@ -588,6 +574,38 @@ if ( ! function_exists( 'lgre_authenticate_security_layer' ) ) {
         $is_xml        = ( 'xmlrpc' === $source );
         $username_safe = sanitize_text_field( substr( (string) $username, 0, 100 ) );
 
+        $login_protect_applies = lgre_login_protect_enabled()
+            && lgre_login_protect_applies_for_source( $source )
+            && ! lgre_is_ip_whitelisted_for_login_protect( $ip );
+
+        $state                     = null;
+        $lockout_triggered_request  = false;
+
+        if ( $login_protect_applies && ! $is_rest && ! $is_xml && lgre_is_wp_login_post_attempt() ) {
+            $state = lgre_get_raw_login_protect_state();
+
+            if ( lgre_is_ip_currently_locked( $ip, $state ) ) {
+                $lockout_until     = ( isset( $state[ $ip ] ) && is_array( $state[ $ip ] ) && isset( $state[ $ip ]['lockout_until'] ) ) ? (int) $state[ $ip ]['lockout_until'] : 0;
+                $remaining_seconds = max( 0, (int) ( $lockout_until - current_time( 'timestamp' ) ) );
+
+                if ( ! headers_sent() ) {
+                    status_header( 429 );
+                    header( 'Retry-After: ' . absint( $remaining_seconds ) );
+                    nocache_headers();
+                }
+
+                $message = lgre_get_login_protect_message();
+                if ( '' === trim( (string) $message ) ) {
+                    $message = __( 'Too many failed login attempts. Please try again later.', 'webart-login-shield-recaptcha' );
+                }
+
+                return new WP_Error(
+                    'lgre_ip_locked',
+                    $message
+                );
+            }
+        }
+
         if (
             lgre_is_recaptcha_enabled() &&
             ! lgre_is_ip_whitelisted_for_recaptcha( $ip ) &&
@@ -595,10 +613,6 @@ if ( ! function_exists( 'lgre_authenticate_security_layer' ) ) {
             ! $is_xml &&
             lgre_is_wp_login_post_attempt()
         ) {
-            /**
-             * wp-login.php does not provide a plugin-specific nonce for the login POST.
-             * We only READ POST values to enforce captcha.
-             */
             // phpcs:disable WordPress.Security.NonceVerification.Missing
             $status        = isset( $_POST['lgre_recaptcha_status'] ) ? sanitize_text_field( wp_unslash( $_POST['lgre_recaptcha_status'] ) ) : '';
             $token_present = isset( $_POST['g-recaptcha-response'] );
@@ -687,23 +701,12 @@ if ( ! function_exists( 'lgre_authenticate_security_layer' ) ) {
             }
         }
 
-        $login_protect_applies = lgre_login_protect_enabled()
-            && lgre_login_protect_applies_for_source( $source )
-            && ! lgre_is_ip_whitelisted_for_login_protect( $ip );
-
         if ( $login_protect_applies ) {
-            $state = lgre_get_raw_login_protect_state();
+            if ( null === $state ) {
+                $state = lgre_get_raw_login_protect_state();
+            }
 
             if ( lgre_is_ip_currently_locked( $ip, $state ) ) {
-                lgre_log_event(
-                    'blocked_login',
-                    array(
-                        'ip'       => $ip,
-                        'username' => $username_safe,
-                        'source'   => $source,
-                    )
-                );
-
                 $message = lgre_get_login_protect_message();
                 if ( '' === trim( (string) $message ) ) {
                     $message = __( 'Too many failed login attempts. Please try again later.', 'webart-login-shield-recaptcha' );
@@ -722,9 +725,22 @@ if ( ! function_exists( 'lgre_authenticate_security_layer' ) ) {
 
                         if ( $max_attempts > 0 ) {
                             $attempts_before = 0;
+                            $now             = current_time( 'timestamp' );
+                            $time_window     = (int) lgre_get_login_protect_time_window();
 
-                            if ( isset( $state[ $ip ] ) && is_array( $state[ $ip ] ) && isset( $state[ $ip ]['attempts'] ) ) {
-                                $attempts_before = (int) $state[ $ip ]['attempts'];
+                            if ( isset( $state[ $ip ] ) && is_array( $state[ $ip ] ) ) {
+                                $entry          = $state[ $ip ];
+                                $attempts_before = isset( $entry['attempts'] ) ? (int) $entry['attempts'] : 0;
+
+                                $lockout_until = isset( $entry['lockout_until'] ) ? (int) $entry['lockout_until'] : 0;
+                                if ( $lockout_until > 0 && $lockout_until <= $now ) {
+                                    $attempts_before = 0;
+                                } elseif ( $time_window > 0 && ! empty( $entry['last_attempt'] ) ) {
+                                    $diff = $now - (int) $entry['last_attempt'];
+                                    if ( $diff > ( $time_window * 60 ) ) {
+                                        $attempts_before = 0;
+                                    }
+                                }
                             }
 
                             $attempts_after  = $attempts_before + 1;
@@ -754,6 +770,29 @@ if ( ! function_exists( 'lgre_authenticate_security_layer' ) ) {
                         }
 
                         lgre_register_failed_login_attempt( $ip, $username_safe, $source );
+
+                        $state = lgre_get_raw_login_protect_state();
+
+                        if ( ! $is_rest && ! $is_xml && lgre_is_wp_login_post_attempt() && lgre_is_ip_currently_locked( $ip, $state ) ) {
+                            $lockout_until     = ( isset( $state[ $ip ] ) && is_array( $state[ $ip ] ) && isset( $state[ $ip ]['lockout_until'] ) ) ? (int) $state[ $ip ]['lockout_until'] : 0;
+                            $remaining_seconds = max( 0, (int) ( $lockout_until - current_time( 'timestamp' ) ) );
+
+                            if ( ! headers_sent() ) {
+                                status_header( 429 );
+                                header( 'Retry-After: ' . absint( $remaining_seconds ) );
+                                nocache_headers();
+                            }
+
+                            $lockout_message = lgre_get_login_protect_message();
+                            if ( '' === trim( (string) $lockout_message ) ) {
+                                $lockout_message = __( 'Too many failed login attempts. Please try again later.', 'webart-login-shield-recaptcha' );
+                            }
+
+                            $lockout_triggered_request = true;
+
+                            $user->remove( $primary_code );
+                            $user->add( 'lgre_ip_locked', $lockout_message );
+                        }
                     } else {
                         if ( '' !== $username || '' !== $password ) {
                             lgre_log_event(
@@ -775,7 +814,7 @@ if ( ! function_exists( 'lgre_authenticate_security_layer' ) ) {
         if ( is_wp_error( $user ) ) {
             $error_code = $user->get_error_code();
 
-            if ( in_array( $error_code, $credential_error_codes, true ) ) {
+            if ( in_array( $error_code, $credential_error_codes, true ) || ( 'lgre_ip_locked' === $error_code && $lockout_triggered_request ) ) {
                 lgre_log_event(
                     'failed_login',
                     array(

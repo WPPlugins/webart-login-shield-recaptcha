@@ -15,6 +15,14 @@ if ( ! defined( 'LGRE_OPTION_PROTECT_XMLRPC' ) ) {
     define( 'LGRE_OPTION_PROTECT_XMLRPC', 'lgre_protect_xmlrpc' );
 }
 
+if ( ! defined( 'LGRE_OPTION_IP_BLOCKLIST_ENABLED' ) ) {
+    define( 'LGRE_OPTION_IP_BLOCKLIST_ENABLED', 'lgre_ip_blocklist_enabled' );
+}
+
+if ( ! defined( 'LGRE_OPTION_IP_BLOCKLIST' ) ) {
+    define( 'LGRE_OPTION_IP_BLOCKLIST', 'lgre_ip_blocklist' );
+}
+
 function lgre_register_settings() {
 
     $normalize_checkbox = static function ( $value ) {
@@ -149,6 +157,97 @@ function lgre_register_settings() {
 
         $current_fp = $compute_fp( $site_key, $secret_key );
         return hash_equals( $stored_fp, $current_fp );
+    };
+
+    /**
+     * Sanitize IP list with optional note format: "IP | reason".
+     *
+     * - Keeps only valid IPs.
+     * - Dedupe by IP.
+     * - Bounds list size and line length (defense-in-depth).
+     *
+     * @param mixed $value Raw input.
+     * @return string
+     */
+    $sanitize_ip_list_with_notes = static function ( $value ) use ( $normalize_textarea_eol, $limit_string, $max_whitelist_len ) {
+        $value = is_string( $value ) ? wp_unslash( $value ) : '';
+        $value = sanitize_textarea_field( $value );
+        $value = $normalize_textarea_eol( $value );
+
+        // HARDENING: Keep the option bounded and stable even if the textarea is polluted.
+        $value = $limit_string( $value, $max_whitelist_len );
+
+        $lines       = explode( "\n", $value );
+        $max_lines   = 500;
+        $max_linelen = 200;
+
+        $out  = array();
+        $seen = array();
+
+        foreach ( $lines as $line ) {
+            $line = is_string( $line ) ? trim( $line ) : '';
+            if ( '' === $line ) {
+                continue;
+            }
+
+            if ( strlen( $line ) > $max_linelen ) {
+                $line = substr( $line, 0, $max_linelen );
+                $line = rtrim( $line );
+            }
+
+            $ip_part     = $line;
+            $reason_part = '';
+
+            if ( false !== strpos( $line, '|' ) ) {
+                $parts       = explode( '|', $line, 2 );
+                $ip_part     = isset( $parts[0] ) ? trim( (string) $parts[0] ) : '';
+                $reason_part = isset( $parts[1] ) ? trim( (string) $parts[1] ) : '';
+            }
+
+            $ip_part = sanitize_text_field( $ip_part );
+            $ip_part = trim( (string) $ip_part );
+            $ip_part = substr( $ip_part, 0, 45 );
+
+            if ( '' === $ip_part || false === filter_var( $ip_part, FILTER_VALIDATE_IP ) ) {
+                continue;
+            }
+
+            // Dedupe by IP to prevent DB bloat and ambiguity.
+            if ( isset( $seen[ $ip_part ] ) ) {
+                continue;
+            }
+            $seen[ $ip_part ] = true;
+
+            if ( '' !== $reason_part ) {
+                // Keep note lightweight and safe; no tags, no newlines.
+                $reason_part = sanitize_text_field( $reason_part );
+                $reason_part = trim( $reason_part );
+
+                if ( '' !== $reason_part ) {
+                    $line = $ip_part . ' | ' . $reason_part;
+                } else {
+                    $line = $ip_part;
+                }
+            } else {
+                $line = $ip_part;
+            }
+
+            if ( strlen( $line ) > $max_linelen ) {
+                $line = substr( $line, 0, $max_linelen );
+                $line = rtrim( $line );
+            }
+
+            $out[] = $line;
+
+            if ( count( $out ) >= $max_lines ) {
+                break;
+            }
+        }
+
+        $value = implode( "\n", $out );
+        $value = trim( $value );
+
+        return $value;
     };
 
     register_setting(
@@ -426,17 +525,13 @@ function lgre_register_settings() {
         LGRE_OPTION_LOGIN_PROTECT_WHITELIST,
         array(
             'type'              => 'string',
-            'sanitize_callback' => function ( $value ) use ( $has_posted, $normalize_textarea_eol, $limit_string, $max_whitelist_len ) {
+            'sanitize_callback' => function ( $value ) use ( $has_posted, $sanitize_ip_list_with_notes ) {
                 if ( ! $has_posted( LGRE_OPTION_LOGIN_PROTECT_WHITELIST ) ) {
                     $existing = get_option( LGRE_OPTION_LOGIN_PROTECT_WHITELIST, '' );
                     return is_string( $existing ) ? $existing : '';
                 }
 
-                $value = is_string( $value ) ? wp_unslash( $value ) : '';
-                $value = sanitize_textarea_field( $value );
-                $value = $normalize_textarea_eol( $value );
-                $value = trim( $value );
-                return $limit_string( $value, $max_whitelist_len );
+                return $sanitize_ip_list_with_notes( $value );
             },
             'default'           => '',
         )
@@ -447,7 +542,7 @@ function lgre_register_settings() {
         LGRE_OPTION_RECAPTCHA_WHITELIST,
         array(
             'type'              => 'string',
-            'sanitize_callback' => function ( $value ) use ( $get_existing_10, $get_existing_string, $has_posted, $normalize_textarea_eol, $limit_string, $max_whitelist_len ) {
+            'sanitize_callback' => function ( $value ) use ( $get_existing_10, $get_existing_string, $has_posted, $sanitize_ip_list_with_notes ) {
 
                 $recaptcha_enabled = $get_existing_10( LGRE_OPTION_RECAPTCHA_ENABLED, '0' );
                 if ( '1' !== $recaptcha_enabled ) {
@@ -458,11 +553,7 @@ function lgre_register_settings() {
                     return $get_existing_string( LGRE_OPTION_RECAPTCHA_WHITELIST, '' );
                 }
 
-                $value = is_string( $value ) ? wp_unslash( $value ) : '';
-                $value = sanitize_textarea_field( $value );
-                $value = $normalize_textarea_eol( $value );
-                $value = trim( $value );
-                return $limit_string( $value, $max_whitelist_len );
+                return $sanitize_ip_list_with_notes( $value );
             },
             'default'           => '',
         )
@@ -577,6 +668,114 @@ function lgre_register_settings() {
                 }
 
                 return $slug;
+            },
+            'default'           => '',
+        )
+    );
+
+    // IP Blocklist (site-wide).
+    register_setting(
+        'lgre_recaptcha_group',
+        LGRE_OPTION_IP_BLOCKLIST_ENABLED,
+        array(
+            'type'              => 'string',
+            'sanitize_callback' => function ( $value ) use ( $normalize_checkbox, $get_existing_10, $has_posted ) {
+                if ( ! $has_posted( LGRE_OPTION_IP_BLOCKLIST_ENABLED ) ) {
+                    return $get_existing_10( LGRE_OPTION_IP_BLOCKLIST_ENABLED, '0' );
+                }
+                return $normalize_checkbox( $value );
+            },
+            'default'           => '0',
+        )
+    );
+
+    register_setting(
+        'lgre_recaptcha_group',
+        LGRE_OPTION_IP_BLOCKLIST,
+        array(
+            'type'              => 'string',
+            'sanitize_callback' => function ( $value ) use ( $get_existing_string, $has_posted, $normalize_textarea_eol, $limit_string, $max_whitelist_len ) {
+
+                if ( ! $has_posted( LGRE_OPTION_IP_BLOCKLIST ) ) {
+                    return $get_existing_string( LGRE_OPTION_IP_BLOCKLIST, '' );
+                }
+
+                $value = is_string( $value ) ? wp_unslash( $value ) : '';
+                $value = sanitize_textarea_field( $value );
+                $value = $normalize_textarea_eol( $value );
+
+                // HARDENING: Keep the option bounded and stable even if the textarea is polluted.
+                $value = $limit_string( $value, $max_whitelist_len );
+
+                $lines       = explode( "\n", $value );
+                $max_lines   = 500;
+                $max_linelen = 200;
+
+                $out  = array();
+                $seen = array();
+
+                foreach ( $lines as $line ) {
+                    $line = is_string( $line ) ? trim( $line ) : '';
+                    if ( '' === $line ) {
+                        continue;
+                    }
+
+                    if ( strlen( $line ) > $max_linelen ) {
+                        $line = substr( $line, 0, $max_linelen );
+                        $line = rtrim( $line );
+                    }
+
+                    $ip_part     = $line;
+                    $reason_part = '';
+
+                    if ( false !== strpos( $line, '|' ) ) {
+                        $parts       = explode( '|', $line, 2 );
+                        $ip_part     = isset( $parts[0] ) ? trim( (string) $parts[0] ) : '';
+                        $reason_part = isset( $parts[1] ) ? trim( (string) $parts[1] ) : '';
+                    }
+
+                    $ip_part = substr( $ip_part, 0, 45 );
+
+                    if ( '' === $ip_part || false === filter_var( $ip_part, FILTER_VALIDATE_IP ) ) {
+                        continue;
+                    }
+
+                    // Dedupe by IP to prevent DB bloat and ambiguity.
+                    if ( isset( $seen[ $ip_part ] ) ) {
+                        continue;
+                    }
+                    $seen[ $ip_part ] = true;
+
+                    if ( '' !== $reason_part ) {
+                        // Keep note lightweight and safe; no tags, no newlines.
+                        $reason_part = sanitize_text_field( $reason_part );
+                        $reason_part = trim( $reason_part );
+
+                        if ( '' !== $reason_part ) {
+                            $line = $ip_part . ' | ' . $reason_part;
+                        } else {
+                            $line = $ip_part;
+                        }
+                    } else {
+                        $line = $ip_part;
+                    }
+
+                    if ( strlen( $line ) > $max_linelen ) {
+                        $line = substr( $line, 0, $max_linelen );
+                        $line = rtrim( $line );
+                    }
+
+                    $out[] = $line;
+
+                    if ( count( $out ) >= $max_lines ) {
+                        break;
+                    }
+                }
+
+                $value = implode( "\n", $out );
+                $value = trim( $value );
+
+                return $value;
             },
             'default'           => '',
         )

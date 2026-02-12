@@ -16,12 +16,11 @@ if ( ! function_exists( 'lgre_require_module' ) || ! is_callable( 'lgre_require_
 }
 
 /**
- * HARDENING: Limit admin bootstrap to intended capability.
- * Reduces attack surface for lower-privileged dashboard users.
+ * UWAGA:
+ * Nie blokujemy bootstrapa capability checkiem.
+ * Capability ma być egzekwowane w add_menu_page() i/lub w rendererze strony.
+ * W przeciwnym razie możesz "ubić" rejestrację menu i stracić ikonę w sidebarze.
  */
-if ( ! current_user_can( 'manage_options' ) ) {
-	return;
-}
 
 /**
  * HARDENING: Allow only expected relative admin module paths.

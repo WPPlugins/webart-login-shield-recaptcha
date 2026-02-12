@@ -155,6 +155,8 @@ if ( ! function_exists( 'lgre_normalize_ip_list' ) ) {
     /**
      * Normalize a newline-separated IP list into valid IPs (exact match only).
      *
+     * Supports optional note format: "IP | reason" (reason is ignored for matching).
+     *
      * @param string $raw Raw textarea input.
      * @return string[]
      */
@@ -175,13 +177,27 @@ if ( ! function_exists( 'lgre_normalize_ip_list' ) ) {
                 break;
             }
 
-            $ip = trim( (string) $line );
+            $line = trim( (string) $line );
+            if ( '' === $line ) {
+                continue;
+            }
+
+            $ip = $line;
+
+            if ( false !== strpos( $ip, '|' ) ) {
+                $parts = explode( '|', $ip, 2 );
+                $ip    = isset( $parts[0] ) ? trim( (string) $parts[0] ) : '';
+            }
+
+            $ip = substr( $ip, 0, 45 );
+
             if ( '' === $ip ) {
                 continue;
             }
             if ( false === filter_var( $ip, FILTER_VALIDATE_IP ) ) {
                 continue;
             }
+
             $ips[] = $ip;
             $count++;
         }

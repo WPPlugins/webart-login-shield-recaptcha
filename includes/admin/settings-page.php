@@ -130,15 +130,15 @@ if ( ! function_exists( 'lgre_render_settings_page' ) ) {
 			$elementor_forms_recaptcha_enabled = '0';
 		}
 
-		$login_protect_enabled = lgre_login_protect_enabled();
-		$protect_rest          = lgre_is_rest_protection_enabled();
-		$protect_xmlrpc        = lgre_is_xmlrpc_protection_enabled();
-		$max_attempts          = lgre_get_login_protect_max_attempts();
-		$time_window           = lgre_get_login_protect_time_window();
-		$lockout_time          = lgre_get_login_protect_lockout_time();
-		$block_message         = lgre_get_login_protect_message();
-		$whitelist_raw         = lgre_get_login_protect_whitelist_raw();
-		$recaptcha_whitelist_raw = lgre_get_recaptcha_whitelist_raw();
+		$login_protect_enabled    = lgre_login_protect_enabled();
+		$protect_rest             = lgre_is_rest_protection_enabled();
+		$protect_xmlrpc           = lgre_is_xmlrpc_protection_enabled();
+		$max_attempts             = lgre_get_login_protect_max_attempts();
+		$time_window              = lgre_get_login_protect_time_window();
+		$lockout_time             = lgre_get_login_protect_lockout_time();
+		$block_message            = lgre_get_login_protect_message();
+		$whitelist_raw            = lgre_get_login_protect_whitelist_raw();
+		$recaptcha_whitelist_raw  = lgre_get_recaptcha_whitelist_raw();
 
 		$adv_login_url_slug       = get_option( LGRE_OPTION_ADV_LOGIN_URL_SLUG, '' );
 		$adv_protect_default_slug = get_option( LGRE_OPTION_ADV_PROTECT_DEFAULT_SLUG, '' );
@@ -182,6 +182,59 @@ if ( ! function_exists( 'lgre_render_settings_page' ) ) {
 
 		$verify_button_disabled    = ( ! $has_recaptcha_keys );
 		$recaptcha_toggle_disabled = ( ! $verified_flag );
+
+		// IP Blocklist (site-wide).
+		$ip_blocklist_enabled_raw = get_option( 'lgre_ip_blocklist_enabled', '0' );
+		$ip_blocklist_enabled     = ( '1' === (string) $ip_blocklist_enabled_raw );
+
+		$ip_blocklist_raw = get_option( 'lgre_ip_blocklist', '' );
+		$ip_blocklist_raw = is_string( $ip_blocklist_raw ) ? $ip_blocklist_raw : '';
+
+		// Count valid permanent blocklist IPs for status display (counted after sanitization).
+		$ip_blocklist_valid_count = 0;
+
+		if ( function_exists( 'lgre_parse_ip_blocklist' ) ) {
+			$parsed = lgre_parse_ip_blocklist( $ip_blocklist_raw );
+			$ip_blocklist_valid_count = is_array( $parsed ) ? count( $parsed ) : 0;
+		} else {
+			$raw_norm = str_replace( array( "\r\n", "\r" ), "\n", $ip_blocklist_raw );
+			$lines    = explode( "\n", $raw_norm );
+
+			$seen     = array();
+			$max_ips  = 500;
+
+			foreach ( $lines as $line ) {
+				$line = is_string( $line ) ? trim( $line ) : '';
+				if ( '' === $line ) {
+					continue;
+				}
+
+				$ip_part = $line;
+
+				if ( false !== strpos( $line, '|' ) ) {
+					$parts   = explode( '|', $line, 2 );
+					$ip_part = isset( $parts[0] ) ? trim( (string) $parts[0] ) : '';
+				}
+
+				$ip_part = sanitize_text_field( $ip_part );
+				$ip_part = substr( $ip_part, 0, 45 );
+
+				if ( '' === $ip_part || false === filter_var( $ip_part, FILTER_VALIDATE_IP ) ) {
+					continue;
+				}
+
+				if ( isset( $seen[ $ip_part ] ) ) {
+					continue;
+				}
+
+				$seen[ $ip_part ] = true;
+				$ip_blocklist_valid_count++;
+
+				if ( $ip_blocklist_valid_count >= $max_ips ) {
+					break;
+				}
+			}
+		}
 		?>
 		<div class="wrap">
 			<h1>
@@ -334,39 +387,34 @@ if ( ! function_exists( 'lgre_render_settings_page' ) ) {
 				'text' => $advanced_text,
 			);
 
+			// Permanent blocklist status (site-wide).
+			$permanent_status_text = $ip_blocklist_enabled
+				? sprintf(
+					/* translators: %d: number of permanently blocked IP addresses. */
+					__( 'Blocked IPs (Permanent): %d', 'webart-login-shield-recaptcha' ),
+					(int) $ip_blocklist_valid_count
+				)
+				: __( 'Blocked IPs (Permanent): Inactive', 'webart-login-shield-recaptcha' );
+
+			$status_items[] = array(
+				'icon' => 'dashicons-shield',
+				'text' => $permanent_status_text,
+			);
+
+			// Temporary lockouts status (Login Protect).
 			$blocked_count = is_array( $blocked_list ) ? count( $blocked_list ) : 0;
 
-			if ( $blocked_count > 0 ) {
-				$ips_only    = array_keys( $blocked_list );
-				$preview_ips = array_slice( $ips_only, 0, 10 );
-
-				$preview_ips = array_map(
-					static function ( $ip ) {
-						$ip = sanitize_text_field( (string) $ip );
-						return substr( $ip, 0, 45 );
-					},
-					$preview_ips
-				);
-
-				$preview_text = implode( ', ', $preview_ips );
-
-				if ( $blocked_count > 10 ) {
-					$preview_text .= ', …';
-				}
-
-				$blocked_text = sprintf(
-					/* translators: 1: number of blocked IPs, 2: preview list of IPs. */
-					__( 'Blocked IPs: %1$d (%2$s)', 'webart-login-shield-recaptcha' ),
-					(int) $blocked_count,
-					esc_html( $preview_text ) // HARDENING: Late escaping here for safety.
-				);
-			} else {
-				$blocked_text = __( 'Blocked IPs: None', 'webart-login-shield-recaptcha' );
-			}
+			$temporary_status_text = $login_protect_enabled
+				? sprintf(
+					/* translators: %d: number of temporarily blocked IP addresses. */
+					__( 'Blocked IPs (Temporary): %d', 'webart-login-shield-recaptcha' ),
+					(int) $blocked_count
+				)
+				: __( 'Blocked IPs (Temporary): Inactive', 'webart-login-shield-recaptcha' );
 
 			$status_items[] = array(
 				'icon' => 'dashicons-lock',
-				'text' => $blocked_text,
+				'text' => $temporary_status_text,
 			);
 			?>
 
@@ -550,10 +598,10 @@ if ( ! function_exists( 'lgre_render_settings_page' ) ) {
 							<textarea
 								id="lgre_recaptcha_whitelist"
 								name="<?php echo esc_attr( LGRE_OPTION_RECAPTCHA_WHITELIST ); ?>"
-								rows="3"
+								rows="6"
 								class="large-text"><?php echo esc_textarea( $recaptcha_whitelist_raw ); ?></textarea>
 							<p class="description">
-								<?php esc_html_e( 'One IP address per line. Whitelisted IPs do not need to solve reCAPTCHA, but can still be limited or blocked by Login Protect.', 'webart-login-shield-recaptcha' ); ?>
+								<?php esc_html_e( 'One IP address per line. Optional note format: IP | reason. Whitelisted IPs do not need to solve reCAPTCHA, but can still be limited or blocked by Login Protect.', 'webart-login-shield-recaptcha' ); ?>
 							</p>
 						</td>
 					</tr>
@@ -763,7 +811,7 @@ if ( ! function_exists( 'lgre_render_settings_page' ) ) {
 							<textarea
 								id="lgre_login_protect_message"
 								name="<?php echo esc_attr( LGRE_OPTION_LOGIN_PROTECT_MESSAGE ); ?>"
-								rows="3"
+								rows="6"
 								class="large-text lgre-login-protect-field"
 								<?php disabled( ! $login_protect_enabled ); ?>><?php echo esc_textarea( $block_message ); ?></textarea>
 							<p class="description">
@@ -780,11 +828,11 @@ if ( ! function_exists( 'lgre_render_settings_page' ) ) {
 							<textarea
 								id="lgre_login_protect_whitelist"
 								name="<?php echo esc_attr( LGRE_OPTION_LOGIN_PROTECT_WHITELIST ); ?>"
-								rows="3"
+								rows="6"
 								class="large-text lgre-login-protect-field"
 								<?php disabled( ! $login_protect_enabled ); ?>><?php echo esc_textarea( $whitelist_raw ); ?></textarea>
 							<p class="description">
-								<?php esc_html_e( 'One IP address per line. Whitelisted IPs bypass Login Protect limits. reCAPTCHA still applies unless also whitelisted.', 'webart-login-shield-recaptcha' ); ?>
+								<?php esc_html_e( 'One IP address per line. Optional note format: IP | reason. Whitelisted IPs bypass Login Protect limits. reCAPTCHA still applies unless also whitelisted.', 'webart-login-shield-recaptcha' ); ?>
 							</p>
 						</td>
 					</tr>
@@ -846,6 +894,60 @@ if ( ! function_exists( 'lgre_render_settings_page' ) ) {
 					$adv_protect_default_slug
 				);
 				?>
+
+				<hr />
+
+				<h2><?php esc_html_e( 'IP Blocklist (Site-wide)', 'webart-login-shield-recaptcha' ); ?></h2>
+
+				<p class="description">
+					<?php esc_html_e( 'Block IP addresses from accessing your WordPress site.', 'webart-login-shield-recaptcha' ); ?>
+				</p>
+
+				<table class="form-table" role="presentation">
+					<tr>
+						<th scope="row">
+							<label for="lgre_ip_blocklist_enabled"><?php esc_html_e( 'Enable IP blocking', 'webart-login-shield-recaptcha' ); ?></label>
+						</th>
+						<td>
+							<label class="lgre-switch">
+								<input type="hidden" name="lgre_ip_blocklist_enabled" value="0" />
+								<input
+									type="checkbox"
+									id="lgre_ip_blocklist_enabled"
+									name="lgre_ip_blocklist_enabled"
+									value="1"
+									<?php checked( $ip_blocklist_enabled ); ?> />
+								<span class="lgre-slider"></span>
+							</label>
+
+							<p class="description">
+								<?php esc_html_e( 'When enabled, blocked IPs receive an access denied response (403) across the site.', 'webart-login-shield-recaptcha' ); ?>
+							</p>
+						</td>
+					</tr>
+
+					<tr class="lgre-ip-blocklist-row <?php echo esc_attr( $ip_blocklist_enabled ? '' : 'lgre-ip-blocklist-disabled' ); ?>">
+						<th scope="row">
+							<label for="lgre_ip_blocklist"><?php esc_html_e( 'Permanent IP blocklist', 'webart-login-shield-recaptcha' ); ?></label>
+						</th>
+						<td>
+							<textarea
+								id="lgre_ip_blocklist"
+								name="lgre_ip_blocklist"
+								rows="6"
+								class="large-text lgre-ip-blocklist-field"
+								<?php disabled( ! $ip_blocklist_enabled ); ?>><?php echo esc_textarea( $ip_blocklist_raw ); ?></textarea>
+
+							<p class="description">
+								<?php esc_html_e( 'One IP address per line. Optional note format: IP | reason.', 'webart-login-shield-recaptcha' ); ?>
+							</p>
+
+							<p class="description">
+								<strong><?php esc_html_e( 'Do not add your own IP address unless you have alternative access (e.g. FTP) to disable the plugin.', 'webart-login-shield-recaptcha' ); ?></strong>
+							</p>
+						</td>
+					</tr>
+				</table>
 			</form>
 
 			<hr />

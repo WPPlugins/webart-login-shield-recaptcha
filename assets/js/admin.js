@@ -20,6 +20,12 @@
         var $advLoginSlugInput   = $('#lgre_adv_login_url_slug');
         var $advProtectSlugInput = $('#lgre_adv_protect_default_slug');
 
+        // IP Blocklist (single toggle + textarea).
+        var $ipBlocklistCheckbox = $('#lgre_ip_blocklist_enabled');
+        var $ipBlocklistRows     = $('.lgre-ip-blocklist-row');
+        var $ipBlocklistFields   = $('.lgre-ip-blocklist-field');
+        var $ipBlocklistTextarea = $('#lgre_ip_blocklist');
+
         var $settingsForm = $('#lgre-settings-form');
 
         var settings = (typeof window.lgreAdmin === 'object' && window.lgreAdmin) ? window.lgreAdmin : {};
@@ -94,6 +100,10 @@
             return $advancedSectionCheckbox.length && $advancedSectionCheckbox.is(':checked');
         }
 
+        function isIpBlocklistEnabled() {
+            return $ipBlocklistCheckbox.length && $ipBlocklistCheckbox.is(':checked');
+        }
+
         function detectAdminLang() {
             var docLang = '';
             if (document && document.documentElement && typeof document.documentElement.lang === 'string') {
@@ -154,6 +164,10 @@
             $('#lgre_adv_protect_default_slug__hidden_clone').remove();
         }
 
+        function removeIpBlocklistHiddenClones() {
+            $('#lgre_ip_blocklist__hidden_clone').remove();
+        }
+
         function ensureHiddenCloneForDisabledInput($input, cloneId) {
             if (!$settingsForm.length || !$input.length) {
                 return;
@@ -203,31 +217,56 @@
             }
         }
 
+        function syncIpBlocklistFields() {
+            var enabled = isIpBlocklistEnabled();
+
+            if ($ipBlocklistRows.length) {
+                $ipBlocklistRows.toggleClass('lgre-ip-blocklist-disabled', !enabled);
+            }
+
+            if ($ipBlocklistFields.length) {
+                $ipBlocklistFields.prop('disabled', !enabled);
+            } else if ($ipBlocklistTextarea.length) {
+                // Fallback if field class isn't present.
+                $ipBlocklistTextarea.prop('disabled', !enabled);
+            }
+
+            if (enabled) {
+                removeIpBlocklistHiddenClones();
+            }
+        }
+
         function validateAdvancedBeforeSubmit(e) {
             // Always remove clones and rebuild them if needed (prevents duplicates).
             removeAdvancedHiddenClones();
+            removeIpBlocklistHiddenClones();
 
             if (!isAdvancedEnabled()) {
                 // Advanced OFF: fields are disabled; ensure values still get posted to avoid “losing settings”.
                 ensureHiddenCloneForDisabledInput($advLoginSlugInput, 'lgre_adv_login_url_slug__hidden_clone');
                 ensureHiddenCloneForDisabledInput($advProtectSlugInput, 'lgre_adv_protect_default_slug__hidden_clone');
-                return;
+            } else {
+                // Advanced ON: enforce both required.
+                var loginSlug = $advLoginSlugInput.length ? $.trim($advLoginSlugInput.val()) : '';
+                var protectSlug = $advProtectSlugInput.length ? $.trim($advProtectSlugInput.val()) : '';
+
+                if (loginSlug === '' || protectSlug === '') {
+                    e.preventDefault();
+
+                    var msg = getText(
+                        advancedLogin,
+                        'validationRequired',
+                        'Both fields are required when Advanced is enabled.'
+                    );
+
+                    window.alert(msg);
+                    return;
+                }
             }
 
-            // Advanced ON: enforce both required.
-            var loginSlug = $advLoginSlugInput.length ? $.trim($advLoginSlugInput.val()) : '';
-            var protectSlug = $advProtectSlugInput.length ? $.trim($advProtectSlugInput.val()) : '';
-
-            if (loginSlug === '' || protectSlug === '') {
-                e.preventDefault();
-
-                var msg = getText(
-                    advancedLogin,
-                    'validationRequired',
-                    'Both fields are required when Advanced is enabled.'
-                );
-
-                window.alert(msg);
+            if (!isIpBlocklistEnabled()) {
+                // IP Blocklist OFF: textarea is disabled; ensure value still gets posted.
+                ensureHiddenCloneForDisabledInput($ipBlocklistTextarea, 'lgre_ip_blocklist__hidden_clone');
             }
         }
 
@@ -301,6 +340,12 @@
         if ($advancedSectionCheckbox.length) {
             syncAdvancedSectionFields();
             $advancedSectionCheckbox.on('change', syncAdvancedSectionFields);
+        }
+
+        // IP Blocklist.
+        if ($ipBlocklistCheckbox.length) {
+            syncIpBlocklistFields();
+            $ipBlocklistCheckbox.on('change', syncIpBlocklistFields);
         }
 
         if ($settingsForm.length) {

@@ -7,6 +7,20 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
+if ( ! function_exists( 'lgre_is_advanced_login_disabled_by_config' ) ) {
+    function lgre_is_advanced_login_disabled_by_config() {
+        if ( function_exists( 'lgre_is_config_flag_enabled' ) ) {
+            return lgre_is_config_flag_enabled( 'LGRE_DISABLE_ADVANCED_LOGIN' );
+        }
+
+        if ( ! defined( 'LGRE_DISABLE_ADVANCED_LOGIN' ) ) {
+            return false;
+        }
+
+        return (bool) constant( 'LGRE_DISABLE_ADVANCED_LOGIN' );
+    }
+}
+
 /**
  * One-time migration/cleanup from legacy checkbox options to the single Advanced toggle.
  *
@@ -101,6 +115,10 @@ function lgre_get_login_action() {
  * @return bool
  */
 function lgre_is_advanced_section_enabled() {
+    if ( lgre_is_advanced_login_disabled_by_config() ) {
+        return false;
+    }
+
     $enabled = get_option( LGRE_OPTION_ADVANCED_SECTION_ENABLED, '0' );
     return ( '1' === (string) $enabled );
 }
@@ -115,7 +133,7 @@ function lgre_get_advanced_login_slug() {
     $slug = is_string( $slug ) ? $slug : '';
     $slug = sanitize_title( $slug );
 
-    // HARDENING (#1): refuse dangerous/kolizyjne slugi.
+    // HARDENING (#1): refuse dangerous/colliding slugs.
     if ( lgre_is_disallowed_advanced_slug( $slug ) ) {
         return '';
     }
@@ -133,7 +151,7 @@ function lgre_get_protect_default_slug() {
     $slug = is_string( $slug ) ? $slug : '';
     $slug = sanitize_title( $slug );
 
-    // HARDENING (#1): refuse dangerous/kolizyjne slugi.
+    // HARDENING (#1): refuse dangerous/colliding slugs.
     if ( lgre_is_disallowed_advanced_slug( $slug ) ) {
         return '';
     }
@@ -279,6 +297,10 @@ function lgre_request_matches_login_slug( $relative_path, $slug ) {
 
 function lgre_handle_advanced_login_routing() {
 
+    if ( lgre_is_advanced_login_disabled_by_config() ) {
+        return;
+    }
+
     if ( defined( 'WP_CLI' ) && WP_CLI ) {
         return;
     }
@@ -415,6 +437,10 @@ add_action( 'init', 'lgre_handle_advanced_login_routing', 0 );
  * @return string
  */
 function lgre_filter_login_url( $login_url, $redirect, $force_reauth ) {
+    if ( lgre_is_advanced_login_disabled_by_config() ) {
+        return $login_url;
+    }
+
     $base = lgre_get_advanced_login_base_url();
 
     if ( ! $base ) {
@@ -443,6 +469,10 @@ add_filter( 'login_url', 'lgre_filter_login_url', 10, 3 );
  * @return string
  */
 function lgre_filter_lostpassword_url( $lostpassword_url, $redirect ) {
+    if ( lgre_is_advanced_login_disabled_by_config() ) {
+        return $lostpassword_url;
+    }
+
     $base = lgre_get_advanced_login_base_url();
 
     if ( ! $base ) {
@@ -466,6 +496,10 @@ add_filter( 'lostpassword_url', 'lgre_filter_lostpassword_url', 10, 2 );
  * @return string
  */
 function lgre_filter_register_url( $register_url ) {
+    if ( lgre_is_advanced_login_disabled_by_config() ) {
+        return $register_url;
+    }
+
     $base = lgre_get_advanced_login_base_url();
 
     if ( ! $base ) {
@@ -491,6 +525,10 @@ add_filter( 'register_url', 'lgre_filter_register_url', 10, 1 );
  * @return string
  */
 function lgre_filter_site_url_for_login( $url, $path, $scheme, $blog_id ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter
+    if ( lgre_is_advanced_login_disabled_by_config() ) {
+        return $url;
+    }
+
     $base = lgre_get_advanced_login_base_url();
 
     if ( ! $base ) {
@@ -522,6 +560,10 @@ add_filter( 'site_url', 'lgre_filter_site_url_for_login', 10, 4 );
  * @return void
  */
 function lgre_redirect_logged_in_from_login_screen() {
+    if ( lgre_is_advanced_login_disabled_by_config() ) {
+        return;
+    }
+
     if ( ! is_user_logged_in() ) {
         return;
     }

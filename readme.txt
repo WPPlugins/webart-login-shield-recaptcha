@@ -5,7 +5,7 @@ Tags: security, login, recaptcha, elementor, brute-force
 Requires at least: 5.8
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.0.1
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -33,25 +33,40 @@ Each module (reCAPTCHA, Login Protect, Advanced login URL) can be enabled indepe
 
 = reCAPTCHA v2 integration =
 - reCAPTCHA v2 checkbox for wp-login.php (when enabled and IP is not allowlisted)
+- server-side token verification for WordPress login and Elementor Forms validation
+- reCAPTCHA must be verified before enabling protection
+
+= Elementor reCAPTCHA options =
 - automatic frontend injection for Elementor Login widgets (when enabled)
 - optional frontend injection for Elementor Forms (Elementor Pro) (when enabled)
-- server-side token verification for WordPress login and Elementor Forms validation
-- reCAPTCHA IP allowlist (allowlisted IPs bypass reCAPTCHA checks on wp-login.php, Elementor Login and Elementor Forms; Login Protect may still apply)
-- Google reCAPTCHA scripts are not loaded for allowlisted IPs
+- Custom Alignment: Ability to set Left, Center, or Right alignment for reCAPTCHA in both Elementor Login and Elementor Forms directly from plugin settings.
 - Elementor frontend scripts inject reCAPTCHA only when they detect relevant widgets/forms in the DOM (supports dynamically loaded content, popups, AJAX, etc.)
-- reCAPTCHA must be verified before enabling protection
+- Google reCAPTCHA scripts are not loaded for allowlisted IPs
+
+= Whitelist IPs (reCAPTCHA) =
+- reCAPTCHA IP allowlist (allowlisted IPs bypass reCAPTCHA checks on wp-login.php, Elementor Login and Elementor Forms; Login Protect may still apply)
+- reCAPTCHA allowlist accepts one entry per line (exact IP match only)
+- optional note format supported: IP | reason (reason is ignored for matching)
 
 = Login Protect (IP-based lockouts) =
 - failed login attempt counting per IP address
 - timed lockouts after a configurable threshold
-- separate allowlists for reCAPTCHA and Login Protect (exact IP match only)
-- recent security event log (stored locally)
 - blocked IP list (lockouts expire automatically after the configured lockout time)
-- optional protection for authentication attempts via XML-RPC and REST API (applies only when the corresponding checkbox is enabled; Login Protect must be enabled)
+- recent security event log (stored locally)
+- wp-login.php lockout UX: countdown notice and temporary submit blocking during an active lockout
+- Login Protect is independent of reCAPTCHA (can be enabled and used without reCAPTCHA enabled)
 - three practical protection modes:
-  - MODE 1 – reCAPTCHA only
-  - MODE 2 – reCAPTCHA + Login Protect
-  - MODE 3 – Login Protect only
+  - MODE 1 - reCAPTCHA only
+  - MODE 2 - reCAPTCHA + Login Protect
+  - MODE 3 - Login Protect only
+
+= Trusted IPs (Login Protect) =
+- separate allowlists for reCAPTCHA and Login Protect (exact IP match only)
+- Login Protect allowlist accepts one entry per line (exact IP match only)
+- optional note format supported: IP | reason (reason is ignored for matching)
+
+= REST API and XML-RPC protection (optional) =
+- optional protection for authentication attempts via XML-RPC and REST API (applies only when the corresponding checkbox is enabled; Login Protect must be enabled)
 
 = XML-RPC hardening (optional) =
 - optionally disables a small set of high-risk XML-RPC methods commonly abused by attackers:
@@ -67,17 +82,19 @@ This reduces abuse without disabling XML-RPC entirely.
 - when Advanced is enabled, wp-login.php and wp-admin are protected for non-authenticated visitors
 - protection behavior is configured via two required fields:
   - Custom login URL slug (example: "secure-login-1234")
-  - Default redirect slug (recommended: "404" to display the active theme’s 404 page)
+  - Default redirect slug (recommended: "404" to display the active theme's 404 page)
 - both fields are required when Advanced is enabled (saving is blocked if any field is empty)
 - if fields are empty when enabling Advanced, the plugin auto-generates a secure random login slug and sets the redirect slug to the recommended default
 - protection applies only to non-authenticated users (logged-in users can still access wp-admin and wp-login.php)
 - safe fallback handling to avoid logout loops (wp-login.php?action=logout remains accessible)
 
-= Elementor compatibility =
-- Elementor Login: reCAPTCHA widget is injected on the frontend and verified during WordPress authentication.
-- Elementor Login: Smart logout handling that prioritizes Elementor's native "Redirect After Logout" setting. If Elementor's redirect is not set, the plugin's redirect rule is used.
-- Elementor Forms (Pro): reCAPTCHA token is validated during the Elementor form validation phase. Invalid or missing tokens block submission.
-- Custom Alignment: Ability to set Left, Center, or Right alignment for reCAPTCHA in both Elementor Login and Elementor Forms directly from plugin settings.
+= IP Blocking (Site-wide) =
+- single toggle enables site-wide IP blocking
+- permanently blocks selected IP addresses from accessing the entire site (returns HTTP 403)
+- blocklist accepts one entry per line (exact IP match only)
+- optional note format supported: IP | reason (reason is ignored for matching)
+- recommended use cases: persistent abuse, scraping, hostile bots, repeated attacks not covered by login-only protection
+- warning: do not add your own IP address unless you have alternative access (hosting panel / WP-CLI / database access) to remove the entry
 
 == Technical Design Principles ==
 
@@ -91,30 +108,33 @@ This reduces abuse without disabling XML-RPC entirely.
 - Conflict awareness
   If another plugin injects reCAPTCHA into login or form flows, it should be disabled to avoid duplicate widgets or verification conflicts.
 
+- Emergency config kill-switches (wp-config.php)
+  For recovery scenarios (e.g. accidental lockouts), selected modules can be force-disabled via wp-config.php constants. This does not bypass security rules; it disables the module logic before it runs. Remove the constant to restore normal behavior.
+
 == External Services ==
 
 This plugin integrates with Google reCAPTCHA v2, an external service provided by Google LLC.
 
-reCAPTCHA features are disabled by default. The plugin does not load reCAPTCHA scripts or send verification requests unless an administrator enables reCAPTCHA protection and/or uses the “Verify reCAPTCHA” test in the plugin settings.
+reCAPTCHA features are disabled by default. The plugin does not load reCAPTCHA scripts or send verification requests unless an administrator enables reCAPTCHA protection and/or uses the "Verify reCAPTCHA" test in the plugin settings.
 
-Google’s reCAPTCHA JavaScript (https://www.google.com/recaptcha/api.js) may be loaded on:
+Google's reCAPTCHA JavaScript (https://www.google.com/recaptcha/api.js) may be loaded on:
 - wp-login.php (when reCAPTCHA is enabled and the visitor IP is not allowlisted)
 - the frontend (when Elementor Login protection is enabled and a non-allowlisted visitor loads the page; injection occurs only if Elementor Login widgets are detected in the DOM)
 - the frontend (when Elementor Forms protection is enabled and a non-allowlisted visitor loads the page; injection occurs only for Elementor Forms)
-- the plugin settings page only when an administrator runs the “Verify reCAPTCHA” test (if provided in the UI)
+- the plugin settings page only when an administrator runs the "Verify reCAPTCHA" test (if provided in the UI)
 
 When a visitor (or admin during verification) completes the reCAPTCHA challenge:
 - a verification token (g-recaptcha-response) is generated in the browser
 - during server-side verification on your website, the token and the configured Secret Key are sent to:
   https://www.google.com/recaptcha/api/siteverify
-- the visitor’s IP address is sent to Google as the remoteip parameter when it is available on the server
+- the visitor's IP address is sent to Google as the remoteip parameter when it is available on the server
 
-The plugin sends the g-recaptcha-response token to Google only when the protected form is submitted (login attempt / form submission) or when an administrator runs the “Verify reCAPTCHA” test.
-The plugin does not send usernames, passwords, email addresses, or any form field contents to Google — only the reCAPTCHA token, the configured Secret Key, and the visitor IP address (remoteip) when available.
+The plugin sends the g-recaptcha-response token to Google only when the protected form is submitted (login attempt / form submission) or when an administrator runs the "Verify reCAPTCHA" test.
+The plugin does not send usernames, passwords, email addresses, or any form field contents to Google - only the reCAPTCHA token, the configured Secret Key, and the visitor IP address (remoteip) when available.
 
 The plugin does not store or process any data returned by Google beyond the verification result, and it does not send any telemetry, analytics, or usage data to the plugin author.
 
-Note: Google reCAPTCHA may set cookies and collect additional device and usage data in the visitor’s browser, as described in Google’s privacy policy and terms. Site owners are responsible for disclosing this in their site privacy policy and obtaining consent where required by applicable law.
+Note: Google reCAPTCHA may set cookies and collect additional device and usage data in the visitor's browser, as described in Google's privacy policy and terms. Site owners are responsible for disclosing this in their site privacy policy and obtaining consent where required by applicable law.
 
 Google privacy policies apply:
 - https://policies.google.com/privacy
@@ -130,10 +150,12 @@ Local data stored by the plugin (for security purposes only):
 - last username associated with a locked IP (Login Protect)
 - recent security event log entries (the plugin stores up to the last 30 events; entries rotate automatically)
 - last reCAPTCHA configuration or HTTP error (for admin diagnostics)
+- permanent site-wide IP blocklist entries (optional notes stored; notes are not used for matching)
 
 Data retention:
 - security event log keeps only the most recent entries (up to 30; automatic rotation)
 - Login Protect state is stored locally and is automatically pruned (e.g. stale non-locked entries are removed over time and the list is capped)
+- permanent site-wide IP blocklist entries are retained until removed by an administrator
 - plugin data can be removed during uninstall if the uninstall cleanup option is enabled
 
 All data is stored locally in the WordPress database and is used solely to enforce security rules and display administrative information.
@@ -157,11 +179,11 @@ To use reCAPTCHA protection, obtain reCAPTCHA v2 Site Key and Secret Key from Go
 = Do I need reCAPTCHA keys? =
 Yes. To use reCAPTCHA protection you must configure a reCAPTCHA v2 Site Key and Secret Key in the plugin settings.
 
-= Why can’t I enable Elementor reCAPTCHA options? =
+= Why can't I enable Elementor reCAPTCHA options? =
 Elementor Login and Elementor Forms reCAPTCHA can be enabled only after reCAPTCHA v2 is configured and successfully verified in the plugin settings.
 
 = Does the reCAPTCHA IP allowlist apply to Elementor too? =
-Yes. IPs added to the reCAPTCHA allowlist bypass reCAPTCHA checks on wp-login.php, Elementor Login and Elementor Forms. This bypass applies only to reCAPTCHA — Login Protect rate limits and lockouts may still apply.
+Yes. IPs added to the reCAPTCHA allowlist bypass reCAPTCHA checks on wp-login.php, Elementor Login and Elementor Forms. This bypass applies only to reCAPTCHA - Login Protect rate limits and lockouts may still apply.
 
 = What happens if Google reCAPTCHA verification is unreachable? =
 If reCAPTCHA protection is enabled for the given login or form and verification cannot be completed, the request is rejected to reduce the risk of automated bypass. Administrators can disable the feature in plugin settings or deactivate the plugin via hosting or FTP.
@@ -176,11 +198,30 @@ No. The XML-RPC endpoint is not disabled. The plugin can optionally disable a sm
 For Elementor Login widgets and Elementor Forms, the plugin avoids injecting a second reCAPTCHA widget if it detects an existing widget or an existing g-recaptcha-response field on the form. If a g-recaptcha-response token is submitted, the plugin will use it for server-side verification.
 To avoid conflicts (duplicate widgets, mixed keys, different versions), it is recommended to keep only one reCAPTCHA integration active for a given login/form flow (including wp-login.php).
 
+= What is IP Blocking (Site-wide) and how is it different from Login Protect? =
+Login Protect applies rate limiting and temporary lockouts mainly to authentication attempts (wp-login.php, and optionally REST/XML-RPC logins). IP Blocking is a separate site-wide deny rule that blocks selected IPs from accessing the entire site (HTTP 403), regardless of login attempts.
+
 = How does Advanced login URL work? =
 When Advanced is enabled, wp-login.php and wp-admin are protected for non-authenticated visitors. The login screen is served only under the configured custom login URL slug. Both slug fields are required when Advanced is enabled, and saving is blocked if any field is empty. The default recommended redirect slug is "404" (redirects to /404/ so your theme can display its 404 template).
 
 = Is the Advanced login URL slug translated per site language? =
 No. The Advanced login URL uses a single configured slug value. If you run a multilingual site, choose a neutral slug that you want to use across languages.
+
+= I forgot my Advanced login URL slug and cannot access the login screen. What can I do? =
+You can temporarily disable Advanced login URL protection via wp-config.php:
+define('LGRE_DISABLE_ADVANCED_LOGIN', true);
+
+Important: add the constant in wp-config.php before WordPress loads plugins. A safe place is between "Add any custom values..." and "That's all, stop editing!".
+
+After you regain access, remove the constant to restore Advanced login URL protection.
+
+= I accidentally blocked my own IP address using IP Blocking (Site-wide). What can I do? =
+You can temporarily disable site-wide IP Blocking via wp-config.php:
+define('LGRE_DISABLE_IP_BLOCKING', true);
+
+Important: add the constant in wp-config.php before WordPress loads plugins. A safe place is between "Add any custom values..." and "That's all, stop editing!".
+
+After you regain access and remove your IP from the blocklist, remove the constant to restore IP Blocking.
 
 == Screenshots ==
 1. reCAPTCHA settings panel
@@ -191,6 +232,16 @@ No. The Advanced login URL uses a single configured slug value. If you run a mul
 6. Elementor Form (Elementor Pro)
 
 == Changelog ==
+
+= 1.1.0 =
+* Feature: Added IP Blocking (Site-wide) with a permanent IP blocklist (HTTP 403 across the site).
+* UX: Separated and standardized admin status labels (permanent vs temporary IP blocks).
+* UX: Documented optional note format support (IP | reason) for reCAPTCHA allowlist and Login Protect trusted IPs.
+* Security: Login Protect lockouts on wp-login.php return HTTP 429 with Retry-After header for active lockouts (POST login attempts only).
+* UX: Added wp-login.php lockout countdown notice ("Try again in:") and client-side submit blocking during lockout.
+* Fix: Improved lockout messaging on the login screen to clearly indicate an active lockout when the lockout is triggered.
+* Hardening: Reduced unnecessary request inspection by narrowing wp-login POST attempt detection to relevant contexts.
+* Recovery: Added wp-config.php kill-switch constants to temporarily disable Advanced login URL and/or IP Blocking in emergency situations.
 
 = 1.0.1 =
 * Feature: Added visual alignment options (Left, Center, Right) for reCAPTCHA in Elementor Login and Elementor Forms.
