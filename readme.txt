@@ -3,9 +3,9 @@ Contributors: webartdesigning
 Donate link: https://www.paypal.me/webartcreativedesign
 Tags: security, login, recaptcha, elementor, brute-force
 Requires at least: 5.8
-Tested up to: 6.9
+Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 1.1.0
+Stable tag: 1.1.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -232,6 +232,10 @@ After you regain access and remove your IP from the blocklist, remove the consta
 6. Elementor Form (Elementor Pro)
 
 == Changelog ==
+
+= 1.1.1 =
+* Compatibility: Tested with WordPress 7.0.
+* Tweak: Updated plugin metadata for WordPress 7.0 compatibility.
 
 = 1.1.0 =
 * Feature: Added IP Blocking (Site-wide) with a permanent IP blocklist (HTTP 403 across the site).
