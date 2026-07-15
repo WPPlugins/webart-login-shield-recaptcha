@@ -23,12 +23,12 @@ if ( ! function_exists( 'lgre_harden_xmlrpc_methods' ) ) {
             return $methods;
         }
 
-        // Defense-in-depth: ensure we only act in XML-RPC context.
+        
         if ( defined( 'XMLRPC_REQUEST' ) && ! XMLRPC_REQUEST ) {
             return $methods;
         }
 
-        // Check if our helper functions exist (safety first) and if protection is enabled.
+        
         if ( ! function_exists( 'lgre_login_protect_enabled' ) || ! lgre_login_protect_enabled() ) {
             return $methods;
         }
@@ -38,7 +38,7 @@ if ( ! function_exists( 'lgre_harden_xmlrpc_methods' ) ) {
         }
 
         /**
-         * HARDENING: Remove the specific methods used for brute force (multicall) and DDoS (pingback).
+         * Remove the specific methods used for brute force (multicall) and DDoS (pingback).
          * Filter allows safe extension without editing this file.
          *
          * @param string[] $blocked_methods
@@ -65,5 +65,5 @@ if ( ! function_exists( 'lgre_harden_xmlrpc_methods' ) ) {
     }
 }
 
-// HARDENING: Priority 1000 to ensure we run LAST and override other plugins' additions.
+// Priority 1000 ensures this runs after other XML-RPC method filters.
 add_filter( 'xmlrpc_methods', 'lgre_harden_xmlrpc_methods', 1000 );

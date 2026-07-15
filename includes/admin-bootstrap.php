@@ -15,15 +15,10 @@ if ( ! function_exists( 'lgre_require_module' ) || ! is_callable( 'lgre_require_
 	return;
 }
 
-/**
- * UWAGA:
- * Nie blokujemy bootstrapa capability checkiem.
- * Capability ma być egzekwowane w add_menu_page() i/lub w rendererze strony.
- * W przeciwnym razie możesz "ubić" rejestrację menu i stracić ikonę w sidebarze.
- */
+/* Capability checks must stay in menu registration/renderers to avoid breaking menu registration. */
 
 /**
- * HARDENING: Allow only expected relative admin module paths.
+ * Allow only expected relative admin module paths.
  *
  * @param string $path Relative plugin path.
  * @return bool
@@ -34,7 +29,6 @@ $lgre_is_allowed_admin_module = static function ( $path ) {
 		return false;
 	}
 
-	// Only allow modules from the admin folder and prevent traversal.
 	if ( 0 !== strpos( $path, 'includes/admin/' ) ) {
 		return false;
 	}

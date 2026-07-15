@@ -1,52 +1,95 @@
-/* Wrapper for Elementor Login reCAPTCHA */
+
 .elementor-widget-login .lgre-recaptcha-wrapper {
-    display: flex; /* Changed from block to flex for alignment control */
+    display: flex;
     width: 100%;
     margin-top: 7px;
     margin-bottom: 5px;
     transform-origin: left top;
-    min-height: 82px; /* safe height for reCAPTCHA v2 */
+    min-height: 82px;
 }
 
-/* Alignment Modifiers */
 .elementor-widget-login .lgre-recaptcha-wrapper.lgre-align-left {
     justify-content: flex-start;
 }
 
 .elementor-widget-login .lgre-recaptcha-wrapper.lgre-align-center {
     justify-content: center;
-    transform-origin: center top; /* Ensure scaling happens from center */
+    transform-origin: center top;
 }
 
 .elementor-widget-login .lgre-recaptcha-wrapper.lgre-align-right {
     justify-content: flex-end;
-    transform-origin: right top; /* Ensure scaling happens from right */
+    transform-origin: right top;
 }
 
-/* RTL support */
 body.rtl .elementor-widget-login .lgre-recaptcha-wrapper {
     transform-origin: right top;
 }
 
-/* Ensure widget stays on its own line */
 .elementor-widget-login .lgre-recaptcha-wrapper .g-recaptcha {
     display: block;
 }
 
-/* Reduce scale on extra small screens */
 @media (max-width: 380px) {
     .elementor-widget-login .lgre-recaptcha-wrapper {
         transform: scale(0.86);
     }
 }
 
-/* Default scale (desktop) */
 .elementor-widget-login .lgre-recaptcha-wrapper {
     transform: scale(0.90);
 }
 
-/* Visible focus for accessibility */
 .elementor-widget-login .lgre-recaptcha-wrapper:focus-visible {
     outline: 2px solid #2271b1;
     outline-offset: 3px;
+}
+
+.elementor-widget-login .lgre-recaptcha-message {
+    width: 100%;
+    margin: 4px 0 10px;
+    color: #b32d2e;
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.elementor-widget-login .lgre-recaptcha-message[hidden] {
+    display: none;
+}
+
+.elementor-widget-login .lgre-login-auth-message {
+    width: 100%;
+    margin: 0 0 14px;
+    padding: 11px 12px;
+    border-left: 4px solid #d63638;
+    background: #fcf0f1;
+    color: #3c434a;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0 4px;
+    min-height: 42px;
+    font-size: 13px;
+    line-height: 1.5;
+    box-sizing: border-box;
+}
+
+.elementor-widget-login .lgre-login-auth-message > * {
+    margin-top: 0;
+    margin-bottom: 0;
+}
+
+.elementor-widget-login .lgre-login-auth-message[hidden] {
+    display: none;
+}
+
+.elementor-widget-login .lgre-login-auth-message a {
+    text-decoration: underline;
+}
+
+.elementor-widget-login .lgre-login-lockout-line {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 0;
 }

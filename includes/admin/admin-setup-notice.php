@@ -35,7 +35,6 @@ if ( ! class_exists( 'LGRE_Admin_Setup_Notice' ) ) {
         }
 
         protected function is_plugin_settings_screen() {
-            // HARDENING: Use $_GET directly
             // phpcs:ignore WordPress.Security.NonceVerification.Recommended
             $page = ( isset( $_GET['page'] ) && is_string( $_GET['page'] ) ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : '';
             $page = substr( $page, 0, 100 );
@@ -62,7 +61,6 @@ if ( ! class_exists( 'LGRE_Admin_Setup_Notice' ) ) {
                 return;
             }
 
-            // HARDENING: Use $_GET directly
             // phpcs:ignore WordPress.Security.NonceVerification.Recommended
             $dismiss = ( isset( $_GET['lgre_setup_notice_dismiss'] ) && is_string( $_GET['lgre_setup_notice_dismiss'] ) ) ? sanitize_key( wp_unslash( $_GET['lgre_setup_notice_dismiss'] ) ) : '';
             $dismiss = substr( $dismiss, 0, 5 );
@@ -115,9 +113,15 @@ if ( ! class_exists( 'LGRE_Admin_Setup_Notice' ) ) {
                 return false;
             }
 
-            $recaptcha_verified = ( defined( 'LGRE_OPTION_RECAPTCHA_VERIFIED' ) )
+            $recaptcha_v2_verified = ( defined( 'LGRE_OPTION_RECAPTCHA_VERIFIED' ) )
                 ? ( '1' === (string) get_option( LGRE_OPTION_RECAPTCHA_VERIFIED, '0' ) )
                 : false;
+
+            $recaptcha_v3_verified = ( defined( 'LGRE_OPTION_RECAPTCHA_V3_VERIFIED' ) )
+                ? ( '1' === (string) get_option( LGRE_OPTION_RECAPTCHA_V3_VERIFIED, '0' ) )
+                : false;
+
+            $recaptcha_verified = ( $recaptcha_v2_verified || $recaptcha_v3_verified );
 
             $login_protect_enabled = ( defined( 'LGRE_OPTION_LOGIN_PROTECT_ENABLED' ) )
                 ? ( '1' === (string) get_option( LGRE_OPTION_LOGIN_PROTECT_ENABLED, '0' ) )

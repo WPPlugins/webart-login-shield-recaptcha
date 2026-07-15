@@ -14,9 +14,12 @@ if ( ! function_exists( 'lgre_render_advanced_section' ) ) {
 
 		$adv_login_url_slug       = is_string( $adv_login_url_slug ) ? $adv_login_url_slug : (string) $adv_login_url_slug;
 		$adv_protect_default_slug = is_string( $adv_protect_default_slug ) ? $adv_protect_default_slug : (string) $adv_protect_default_slug;
+			$login_slug_max_length    = function_exists( 'lgre_get_advanced_login_slug_max_length' )
+				? lgre_get_advanced_login_slug_max_length()
+				: 100;
 
-		// HARDENING: Bound string lengths to mitigate long-string / UI/DOM DoS.
-		$adv_login_url_slug       = substr( $adv_login_url_slug, 0, 100 );
+		
+			$adv_login_url_slug       = substr( $adv_login_url_slug, 0, $login_slug_max_length );
 		$adv_protect_default_slug = substr( $adv_protect_default_slug, 0, 100 );
 
 		$is_advanced_enabled = ( '1' === $advanced_section_enabled );
@@ -67,6 +70,7 @@ if ( ! function_exists( 'lgre_render_advanced_section' ) ) {
 								id="lgre_adv_login_url_slug"
 								name="<?php echo esc_attr( LGRE_OPTION_ADV_LOGIN_URL_SLUG ); ?>"
 								value="<?php echo esc_attr( $adv_login_url_slug ); ?>"
+								maxlength="<?php echo esc_attr( (string) $login_slug_max_length ); ?>"
 								class="regular-text code"
 								<?php disabled( ! $is_advanced_enabled ); ?> />
 						</span>

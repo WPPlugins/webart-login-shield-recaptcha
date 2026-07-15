@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name:  Web-Art Login Shield with reCAPTCHA
- * Description:  Lightweight security plugin that protects WordPress and Elementor login forms with Google reCAPTCHA v2 and optional IP-based Login Protect.
- * Version:      1.1.1
+ * Description:  Lightweight security plugin that protects WordPress and Elementor login forms with Google reCAPTCHA v2/v3 and optional IP-based Login Protect.
+ * Version:      1.2.0
  * Requires at least: 5.8
  * Tested up to: 7.0
  * Requires PHP: 7.4
@@ -32,7 +32,7 @@ if ( ! defined( 'LGRE_PLUGIN_BASENAME' ) ) {
 }
 
 if ( ! defined( 'LGRE_VERSION' ) ) {
-    define( 'LGRE_VERSION', '1.1.1' );
+    define( 'LGRE_VERSION', '1.2.0' );
 }
 
 if ( ! defined( 'LGRE_TEXT_DOMAIN' ) ) {
@@ -42,6 +42,19 @@ if ( ! defined( 'LGRE_TEXT_DOMAIN' ) ) {
 if ( ! defined( 'LGRE_SETTINGS_PAGE_SLUG' ) ) {
     define( 'LGRE_SETTINGS_PAGE_SLUG', 'webart-login-shield-recaptcha' );
 }
+
+if ( ! function_exists( 'lgre_load_plugin_textdomain' ) ) {
+    function lgre_load_plugin_textdomain() {
+        // phpcs:ignore PluginCheck.CodeAnalysis.DiscouragedFunctions.load_plugin_textdomainFound -- Bundled fallback translations are shipped with the plugin.
+        load_plugin_textdomain(
+            'webart-login-shield-recaptcha',
+            false,
+            dirname( LGRE_PLUGIN_BASENAME ) . '/languages'
+        );
+    }
+}
+add_action( 'init', 'lgre_load_plugin_textdomain', 0 );
+
 
 if ( ! function_exists( 'lgre_is_config_flag_enabled' ) ) {
     function lgre_is_config_flag_enabled( $constant_name ) {
@@ -161,12 +174,42 @@ if ( ! defined( 'LGRE_OPTION_SECRET_KEY' ) ) {
 if ( ! defined( 'LGRE_OPTION_RECAPTCHA_ENABLED' ) ) {
     define( 'LGRE_OPTION_RECAPTCHA_ENABLED', 'lgre_recaptcha_enabled' );
 }
+if ( ! defined( 'LGRE_OPTION_RECAPTCHA_TYPE' ) ) {
+    define( 'LGRE_OPTION_RECAPTCHA_TYPE', 'lgre_recaptcha_type' );
+}
+if ( ! defined( 'LGRE_OPTION_RECAPTCHA_CONFIG_TYPE' ) ) {
+    define( 'LGRE_OPTION_RECAPTCHA_CONFIG_TYPE', 'lgre_recaptcha_config_type' );
+}
+if ( ! defined( 'LGRE_RECAPTCHA_TYPE_V2' ) ) {
+    define( 'LGRE_RECAPTCHA_TYPE_V2', 'v2_checkbox' );
+}
+if ( ! defined( 'LGRE_RECAPTCHA_TYPE_V3' ) ) {
+    define( 'LGRE_RECAPTCHA_TYPE_V3', 'v3_score' );
+}
 
 if ( ! defined( 'LGRE_OPTION_RECAPTCHA_VERIFIED' ) ) {
     define( 'LGRE_OPTION_RECAPTCHA_VERIFIED', 'lgre_recaptcha_verified' );
 }
 if ( ! defined( 'LGRE_OPTION_RECAPTCHA_VERIFIED_FINGERPRINT' ) ) {
     define( 'LGRE_OPTION_RECAPTCHA_VERIFIED_FINGERPRINT', 'lgre_recaptcha_verified_fingerprint' );
+}
+if ( ! defined( 'LGRE_OPTION_RECAPTCHA_V3_SITE_KEY' ) ) {
+    define( 'LGRE_OPTION_RECAPTCHA_V3_SITE_KEY', 'lgre_recaptcha_v3_site_key' );
+}
+if ( ! defined( 'LGRE_OPTION_RECAPTCHA_V3_SECRET_KEY' ) ) {
+    define( 'LGRE_OPTION_RECAPTCHA_V3_SECRET_KEY', 'lgre_recaptcha_v3_secret_key' );
+}
+if ( ! defined( 'LGRE_OPTION_RECAPTCHA_V3_VERIFIED' ) ) {
+    define( 'LGRE_OPTION_RECAPTCHA_V3_VERIFIED', 'lgre_recaptcha_v3_verified' );
+}
+if ( ! defined( 'LGRE_OPTION_RECAPTCHA_V3_VERIFIED_FINGERPRINT' ) ) {
+    define( 'LGRE_OPTION_RECAPTCHA_V3_VERIFIED_FINGERPRINT', 'lgre_recaptcha_v3_verified_fingerprint' );
+}
+if ( ! defined( 'LGRE_OPTION_RECAPTCHA_V3_SCORE_THRESHOLD' ) ) {
+    define( 'LGRE_OPTION_RECAPTCHA_V3_SCORE_THRESHOLD', 'lgre_recaptcha_v3_score_threshold' );
+}
+if ( ! defined( 'LGRE_RECAPTCHA_V3_DEFAULT_SCORE_THRESHOLD' ) ) {
+    define( 'LGRE_RECAPTCHA_V3_DEFAULT_SCORE_THRESHOLD', '0.5' );
 }
 
 if ( ! defined( 'LGRE_OPTION_ELEMENTOR_LOGIN_RECAPTCHA_ENABLED' ) ) {
@@ -244,6 +287,19 @@ if ( ! defined( 'LGRE_OPTION_LAST_RECAPTCHA_ISSUE' ) ) {
     define( 'LGRE_OPTION_LAST_RECAPTCHA_ISSUE', 'lgre_last_recaptcha_issue' );
 }
 
+if ( ! defined( 'LGRE_OPTION_LOGIN_PROTECT_LOCK' ) ) {
+    define( 'LGRE_OPTION_LOGIN_PROTECT_LOCK', 'lgre_login_protect_state_lock' );
+}
+if ( ! defined( 'LGRE_OPTION_EVENT_LOG_LOCK' ) ) {
+    define( 'LGRE_OPTION_EVENT_LOG_LOCK', 'lgre_event_log_lock' );
+}
+if ( ! defined( 'LGRE_CRON_CLEANUP_HOOK' ) ) {
+    define( 'LGRE_CRON_CLEANUP_HOOK', 'lgre_cleanup_security_state' );
+}
+if ( ! defined( 'LGRE_OPTION_UTC_TIMESTAMPS_MIGRATED' ) ) {
+    define( 'LGRE_OPTION_UTC_TIMESTAMPS_MIGRATED', 'lgre_utc_timestamps_migrated' );
+}
+
 if ( ! defined( 'LGRE_OPTION_IP_BLOCKLIST_ENABLED' ) ) {
     define( 'LGRE_OPTION_IP_BLOCKLIST_ENABLED', 'lgre_ip_blocklist_enabled' );
 }
@@ -252,39 +308,116 @@ if ( ! defined( 'LGRE_OPTION_IP_BLOCKLIST' ) ) {
 }
 
 /**
+ * Extract the first valid IP address from a comma-separated header value.
+ *
+ * @param string $value Header value.
+ * @return string Validated IP or empty string.
+ */
+if ( ! function_exists( 'lgre_extract_first_valid_ip_from_list' ) ) {
+    function lgre_extract_first_valid_ip_from_list( $value ) {
+        $value = is_string( $value ) ? trim( $value ) : '';
+        if ( '' === $value ) {
+            return '';
+        }
+
+        if ( strlen( $value ) > 2048 ) {
+            $value = substr( $value, 0, 2048 );
+        }
+
+        foreach ( array_map( 'trim', explode( ',', $value ) ) as $candidate ) {
+            $candidate = substr( (string) $candidate, 0, 45 );
+
+            if ( '' !== $candidate && false !== filter_var( $candidate, FILTER_VALIDATE_IP ) ) {
+                return $candidate;
+            }
+        }
+
+        return '';
+    }
+}
+
+/**
  * Get request IP address safely.
  *
- * IMPORTANT: Uses REMOTE_ADDR only by default (does not trust X-Forwarded-For).
+ * Uses REMOTE_ADDR by default. Proxy headers are considered only when the
+ * 'lgre_trust_proxy_headers' filter explicitly enables them.
  *
  * @return string Validated IP or empty string.
  */
 if ( ! function_exists( 'lgre_get_request_ip' ) ) {
     function lgre_get_request_ip() {
-        $ip = '';
+        $remote_addr        = '';
+        $server_remote_addr = isset( $_SERVER['REMOTE_ADDR'] )
+            ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) )
+            : '';
+        $candidates         = array(
+            filter_input( INPUT_SERVER, 'REMOTE_ADDR', FILTER_UNSAFE_RAW ),
+            $server_remote_addr,
+            getenv( 'REMOTE_ADDR' ),
+        );
 
-        $raw = filter_input( INPUT_SERVER, 'REMOTE_ADDR', FILTER_UNSAFE_RAW );
+        foreach ( $candidates as $candidate ) {
+            if ( ! is_string( $candidate ) ) {
+                continue;
+            }
 
-        if ( ! is_string( $raw ) || '' === $raw ) {
-            $env = getenv( 'REMOTE_ADDR' );
-            if ( is_string( $env ) ) {
-                $raw = $env;
+            $candidate = sanitize_text_field( wp_unslash( $candidate ) );
+            $candidate = substr( trim( $candidate ), 0, 45 );
+
+            if ( '' !== $candidate && false !== filter_var( $candidate, FILTER_VALIDATE_IP ) ) {
+                $remote_addr = $candidate;
+                break;
             }
         }
 
-        if ( is_string( $raw ) ) {
-            $raw = wp_unslash( $raw );
-            $raw = sanitize_text_field( $raw );
-            $raw = substr( $raw, 0, 45 );
-            $ip  = $raw;
+        $ip = $remote_addr;
+
+        /**
+         * Filter whether trusted proxy headers may be used for client IP detection.
+         *
+         * @param bool   $trust_proxy Whether proxy headers are trusted.
+         * @param string $remote_addr Validated direct peer address.
+         */
+        $trust_proxy = (bool) apply_filters( 'lgre_trust_proxy_headers', false, $remote_addr );
+
+        if ( $trust_proxy ) {
+            $forwarded_for = isset( $_SERVER['HTTP_X_FORWARDED_FOR'] )
+                ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_X_FORWARDED_FOR'] ) )
+                : '';
+            $client_ip = isset( $_SERVER['HTTP_CLIENT_IP'] )
+                ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_CLIENT_IP'] ) )
+                : '';
+
+            $proxy_ip = lgre_extract_first_valid_ip_from_list( $forwarded_for );
+            if ( '' === $proxy_ip ) {
+                $proxy_ip = lgre_extract_first_valid_ip_from_list( $client_ip );
+            }
+
+            if ( '' !== $proxy_ip ) {
+                $ip = $proxy_ip;
+            }
         }
 
         /**
-         * Allow integrators to override IP detection in trusted proxy environments.
+         * Filter the resolved request IP address.
          *
-         * @param string $ip Current IP (REMOTE_ADDR by default).
+         * @param string $ip          Resolved request IP.
+         * @param string $remote_addr Validated direct peer address.
          */
-        $ip = apply_filters( 'lgre_request_ip', $ip );
+        $ip = apply_filters( 'lgre_request_ip', $ip, $remote_addr );
+        $ip = is_string( $ip ) ? substr( trim( $ip ), 0, 45 ) : '';
 
+        if ( '' === $ip || false === filter_var( $ip, FILTER_VALIDATE_IP ) ) {
+            $ip = '';
+        }
+
+        /**
+         * Filter the canonical client IP address.
+         *
+         * @param string $ip          Resolved request IP.
+         * @param string $remote_addr Validated direct peer address.
+         */
+        $ip = apply_filters( 'lgre_get_client_ip', $ip, $remote_addr );
         $ip = is_string( $ip ) ? substr( trim( $ip ), 0, 45 ) : '';
 
         if ( '' === $ip || false === filter_var( $ip, FILTER_VALIDATE_IP ) ) {
@@ -310,7 +443,7 @@ if ( ! function_exists( 'lgre_parse_ip_blocklist' ) ) {
         $raw = is_string( $raw ) ? $raw : '';
         $raw = str_replace( array( "\r\n", "\r" ), "\n", $raw );
 
-        // HARDENING: Protect against oversized option payloads.
+        
         if ( strlen( $raw ) > 65535 ) {
             $raw = substr( $raw, 0, 65535 );
         }
@@ -324,12 +457,12 @@ if ( ! function_exists( 'lgre_parse_ip_blocklist' ) ) {
                 continue;
             }
 
-            // Allow comments.
+            
             if ( 0 === strpos( $line, '#' ) ) {
                 continue;
             }
 
-            // Support optional note: IP | reason
+            
             if ( false !== strpos( $line, '|' ) ) {
                 $parts = explode( '|', $line, 2 );
                 $line  = trim( (string) $parts[0] );
@@ -397,9 +530,11 @@ if ( ! function_exists( 'lgre_maybe_block_by_ip_blocklist' ) ) {
             }
 
             if ( function_exists( 'wp_die' ) ) {
+                // This response runs before init. Keep it translation-free to avoid
+                // triggering just-in-time loading for the plugin text domain too early.
                 wp_die(
-                    esc_html__( 'Access denied.', 'webart-login-shield-recaptcha' ),
-                    esc_html__( 'Access denied', 'webart-login-shield-recaptcha' ),
+                    esc_html( 'Access denied.' ),
+                    esc_html( 'Access denied' ),
                     array(
                         'response' => 403,
                     )
@@ -470,16 +605,12 @@ if ( ! function_exists( 'lgre_bootstrap_modules' ) ) {
 add_action( 'plugins_loaded', 'lgre_bootstrap_modules', 0 );
 
 /**
- * Plugin activation.
+ * Initialize plugin data for the current site.
+ *
+ * @return void
  */
-if ( ! function_exists( 'lgre_activate' ) ) {
-    function lgre_activate() {
-
-        // HARDENING: Verify permissions
-        if ( ! current_user_can( 'activate_plugins' ) ) {
-            return;
-        }
-
+if ( ! function_exists( 'lgre_activate_current_site' ) ) {
+    function lgre_activate_current_site() {
         $missing = '__lgre_missing__';
 
         if ( $missing === get_option( LGRE_OPTION_LOGIN_PROTECT_STATE, $missing ) ) {
@@ -493,6 +624,18 @@ if ( ! function_exists( 'lgre_activate' ) ) {
         }
         if ( $missing === get_option( LGRE_OPTION_RECAPTCHA_VERIFIED_FINGERPRINT, $missing ) ) {
             add_option( LGRE_OPTION_RECAPTCHA_VERIFIED_FINGERPRINT, '', '', 'no' );
+        }
+        if ( $missing === get_option( LGRE_OPTION_RECAPTCHA_TYPE, $missing ) ) {
+            add_option( LGRE_OPTION_RECAPTCHA_TYPE, LGRE_RECAPTCHA_TYPE_V2, '', 'no' );
+        }
+        if ( $missing === get_option( LGRE_OPTION_RECAPTCHA_V3_VERIFIED, $missing ) ) {
+            add_option( LGRE_OPTION_RECAPTCHA_V3_VERIFIED, '0', '', 'no' );
+        }
+        if ( $missing === get_option( LGRE_OPTION_RECAPTCHA_V3_VERIFIED_FINGERPRINT, $missing ) ) {
+            add_option( LGRE_OPTION_RECAPTCHA_V3_VERIFIED_FINGERPRINT, '', '', 'no' );
+        }
+        if ( $missing === get_option( LGRE_OPTION_RECAPTCHA_V3_SCORE_THRESHOLD, $missing ) ) {
+            add_option( LGRE_OPTION_RECAPTCHA_V3_SCORE_THRESHOLD, LGRE_RECAPTCHA_V3_DEFAULT_SCORE_THRESHOLD, '', 'no' );
         }
 
         if ( $missing === get_option( LGRE_OPTION_IP_BLOCKLIST_ENABLED, $missing ) ) {
@@ -521,30 +664,176 @@ if ( ! function_exists( 'lgre_activate' ) ) {
         $fingerprint_value = (string) get_option( LGRE_OPTION_RECAPTCHA_VERIFIED_FINGERPRINT, '' );
         update_option( LGRE_OPTION_RECAPTCHA_VERIFIED_FINGERPRINT, $fingerprint_value, false );
 
+        $recaptcha_type_value = (string) get_option( LGRE_OPTION_RECAPTCHA_TYPE, LGRE_RECAPTCHA_TYPE_V2 );
+        if ( ! in_array( $recaptcha_type_value, array( LGRE_RECAPTCHA_TYPE_V2, LGRE_RECAPTCHA_TYPE_V3 ), true ) ) {
+            $recaptcha_type_value = LGRE_RECAPTCHA_TYPE_V2;
+        }
+        update_option( LGRE_OPTION_RECAPTCHA_TYPE, $recaptcha_type_value, false );
+
+        $recaptcha_config_type_value = (string) get_option( LGRE_OPTION_RECAPTCHA_CONFIG_TYPE, $recaptcha_type_value );
+        if ( ! in_array( $recaptcha_config_type_value, array( LGRE_RECAPTCHA_TYPE_V2, LGRE_RECAPTCHA_TYPE_V3 ), true ) ) {
+            $recaptcha_config_type_value = $recaptcha_type_value;
+        }
+        update_option( LGRE_OPTION_RECAPTCHA_CONFIG_TYPE, $recaptcha_config_type_value, false );
+
+        $v3_verified_value = (string) get_option( LGRE_OPTION_RECAPTCHA_V3_VERIFIED, '0' );
+        $v3_verified_value = ( '1' === $v3_verified_value ) ? '1' : '0';
+        update_option( LGRE_OPTION_RECAPTCHA_V3_VERIFIED, $v3_verified_value, false );
+
+        $v3_fingerprint_value = (string) get_option( LGRE_OPTION_RECAPTCHA_V3_VERIFIED_FINGERPRINT, '' );
+        update_option( LGRE_OPTION_RECAPTCHA_V3_VERIFIED_FINGERPRINT, $v3_fingerprint_value, false );
+
+        $v3_score_value = get_option( LGRE_OPTION_RECAPTCHA_V3_SCORE_THRESHOLD, LGRE_RECAPTCHA_V3_DEFAULT_SCORE_THRESHOLD );
+        $v3_score_value = is_numeric( $v3_score_value ) ? (float) $v3_score_value : (float) LGRE_RECAPTCHA_V3_DEFAULT_SCORE_THRESHOLD;
+        if ( $v3_score_value < 0 ) {
+            $v3_score_value = 0;
+        } elseif ( $v3_score_value > 1 ) {
+            $v3_score_value = 1;
+        }
+        update_option( LGRE_OPTION_RECAPTCHA_V3_SCORE_THRESHOLD, (string) $v3_score_value, false );
+
         $ip_blocklist_enabled_value = (string) get_option( LGRE_OPTION_IP_BLOCKLIST_ENABLED, '0' );
         $ip_blocklist_enabled_value = ( '1' === $ip_blocklist_enabled_value ) ? '1' : '0';
         update_option( LGRE_OPTION_IP_BLOCKLIST_ENABLED, $ip_blocklist_enabled_value, false );
 
         $ip_blocklist_value = (string) get_option( LGRE_OPTION_IP_BLOCKLIST, '' );
         update_option( LGRE_OPTION_IP_BLOCKLIST, $ip_blocklist_value, false );
+
+        if ( ! wp_next_scheduled( LGRE_CRON_CLEANUP_HOOK ) ) {
+            wp_schedule_event( time() + HOUR_IN_SECONDS, 'daily', LGRE_CRON_CLEANUP_HOOK );
+        }
+    }
+}
+
+/**
+ * Plugin activation.
+ *
+ * @param bool $network_wide Whether the plugin is network-activated.
+ * @return void
+ */
+if ( ! function_exists( 'lgre_activate' ) ) {
+    function lgre_activate( $network_wide = false ) {
+        if ( $network_wide && is_multisite() && function_exists( 'get_sites' ) && function_exists( 'switch_to_blog' ) ) {
+            $number = 200;
+            $offset = 0;
+
+            while ( true ) {
+                $site_ids = get_sites(
+                    array(
+                        'fields' => 'ids',
+                        'number' => $number,
+                        'offset' => $offset,
+                    )
+                );
+
+                if ( empty( $site_ids ) || ! is_array( $site_ids ) ) {
+                    break;
+                }
+
+                foreach ( $site_ids as $site_id ) {
+                    switch_to_blog( (int) $site_id );
+                    lgre_activate_current_site();
+                    restore_current_blog();
+                }
+
+                if ( count( $site_ids ) < $number ) {
+                    break;
+                }
+
+                $offset += $number;
+            }
+
+            return;
+        }
+
+        lgre_activate_current_site();
     }
 }
 register_activation_hook( LGRE_PLUGIN_FILE, 'lgre_activate' );
 
 /**
- * Plugin deactivation.
+ * Initialize plugin data for a newly created multisite site.
  *
+ * @param WP_Site $new_site New site object.
+ * @param array   $args     Site initialization arguments.
  * @return void
  */
-if ( ! function_exists( 'lgre_deactivate' ) ) {
-    function lgre_deactivate() {
-        
-        // HARDENING: Verify permissions
-        if ( ! current_user_can( 'activate_plugins' ) ) {
+if ( ! function_exists( 'lgre_initialize_new_multisite_site' ) ) {
+    function lgre_initialize_new_multisite_site( $new_site, $args ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed
+        if ( ! is_multisite() || ! is_object( $new_site ) || empty( $new_site->blog_id ) ) {
             return;
         }
 
+        $network_plugins = get_site_option( 'active_sitewide_plugins', array() );
+        if ( ! is_array( $network_plugins ) || ! isset( $network_plugins[ LGRE_PLUGIN_BASENAME ] ) ) {
+            return;
+        }
+
+        switch_to_blog( (int) $new_site->blog_id );
+        lgre_activate_current_site();
+        restore_current_blog();
+    }
+}
+add_action( 'wp_initialize_site', 'lgre_initialize_new_multisite_site', 100, 2 );
+
+/**
+ * Clear runtime-only data for the current site.
+ *
+ * @return void
+ */
+if ( ! function_exists( 'lgre_clear_runtime_state_for_current_site' ) ) {
+    function lgre_clear_runtime_state_for_current_site() {
         delete_transient( 'lgre_recaptcha_enable_blocked_notice' );
+        wp_clear_scheduled_hook( LGRE_CRON_CLEANUP_HOOK );
+        delete_option( LGRE_OPTION_LOGIN_PROTECT_LOCK );
+        delete_option( LGRE_OPTION_EVENT_LOG_LOCK );
+    }
+}
+
+/**
+ * Plugin deactivation.
+ *
+ * @param bool $network_wide Whether the plugin is network-active.
+ * @return void
+ */
+if ( ! function_exists( 'lgre_deactivate' ) ) {
+    function lgre_deactivate( $network_wide = false ) {
+
+        if ( $network_wide && is_multisite() && function_exists( 'get_sites' ) && function_exists( 'switch_to_blog' ) ) {
+            $number = 200;
+            $offset = 0;
+
+            while ( true ) {
+                $site_ids = get_sites(
+                    array(
+                        'fields' => 'ids',
+                        'number' => $number,
+                        'offset' => $offset,
+                    )
+                );
+
+                if ( empty( $site_ids ) || ! is_array( $site_ids ) ) {
+                    break;
+                }
+
+                foreach ( $site_ids as $site_id ) {
+                    switch_to_blog( (int) $site_id );
+                    lgre_clear_runtime_state_for_current_site();
+                    restore_current_blog();
+                }
+
+                if ( count( $site_ids ) < $number ) {
+                    break;
+                }
+
+                $offset += $number;
+            }
+
+            delete_site_transient( 'lgre_recaptcha_enable_blocked_notice' );
+            return;
+        }
+
+        lgre_clear_runtime_state_for_current_site();
 
         if ( is_multisite() ) {
             delete_site_transient( 'lgre_recaptcha_enable_blocked_notice' );

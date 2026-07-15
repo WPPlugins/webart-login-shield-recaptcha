@@ -40,7 +40,6 @@ document.addEventListener('DOMContentLoaded', function () {
 		var lockoutActive = true;
 		var timer = null;
 
-		// Prevent a queued Enter/click from submitting at the exact unlock boundary.
 		var blockedSubmitAttempted = false;
 		var unlockAtMs = 0;
 		var unlockGraceMs = 500;
@@ -160,7 +159,6 @@ document.addEventListener('DOMContentLoaded', function () {
 		return;
 	}
 
-	// Only run on the primary login form (with username and password fields).
 	var hasUserField = !!(
 		loginForm.querySelector('input[name="log"]') ||
 		loginForm.querySelector('#user_login')
@@ -171,16 +169,13 @@ document.addEventListener('DOMContentLoaded', function () {
 	);
 
 	if (!hasUserField || !hasPassField) {
-		// This is likely a secondary form (2FA, confirmation, etc.) – skip reCAPTCHA.
 		return;
 	}
 
-	// Prevent duplicate widget.
 	if (loginForm.querySelector('.g-recaptcha') || loginForm.querySelector('textarea[name="g-recaptcha-response"]')) {
 		return;
 	}
 
-	// Hidden status field used by backend to distinguish widget errors.
 	var statusInput = loginForm.querySelector('input[name="lgre_recaptcha_status"]');
 	if (!statusInput) {
 		statusInput = document.createElement('input');
@@ -190,7 +185,6 @@ document.addEventListener('DOMContentLoaded', function () {
 		loginForm.appendChild(statusInput);
 	}
 
-	// Wrapper element (layout handled via CSS).
 	var wrapper = document.createElement('div');
 	wrapper.className = 'lgre-wp-login-recaptcha-wrapper';
 
@@ -200,7 +194,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
 	wrapper.appendChild(captchaContainer);
 
-	// Insert before submit row; fallback append.
 	var submitRow = loginForm.querySelector('p.submit');
 	if (submitRow && submitRow.parentNode) {
 		submitRow.parentNode.insertBefore(wrapper, submitRow);
@@ -301,7 +294,6 @@ document.addEventListener('DOMContentLoaded', function () {
 		return true;
 	}
 
-	// Render now; if API appears a moment later, retry briefly (covers edge timing cases).
 	var rendered = renderWidget();
 	if (!rendered) {
 		var tries = 0;
@@ -310,7 +302,6 @@ document.addEventListener('DOMContentLoaded', function () {
 			if (renderWidget() || tries >= 30) {
 				window.clearInterval(timer);
 				if (tries >= 30 && !hasGrecaptcha()) {
-					// API never became available.
 					setStatus('widget_error');
 				}
 			}

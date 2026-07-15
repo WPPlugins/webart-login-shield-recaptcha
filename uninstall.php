@@ -17,7 +17,7 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 }
 
 /**
- * HARDENING (defense-in-depth):
+ * Defense-in-depth:
  * Validate option/meta keys before deleting to avoid edge cases if arrays are ever modified.
  *
  * @param mixed $key Key candidate.
@@ -35,12 +35,25 @@ if ( ! function_exists( 'lgre_uninstall_normalize_storage_key' ) ) {
 			return '';
 		}
 
-		// Allow only standard characters for option/meta keys.
+		
 		if ( ! preg_match( '/^[A-Za-z0-9_]+$/', $key ) ) {
 			return '';
 		}
 
 		return $key;
+	}
+}
+
+/**
+ * Clear scheduled tasks and short-lived runtime locks for the current site.
+ *
+ * @return void
+ */
+if ( ! function_exists( 'lgre_uninstall_clear_runtime_state' ) ) {
+	function lgre_uninstall_clear_runtime_state() {
+		wp_clear_scheduled_hook( 'lgre_cleanup_security_state' );
+		delete_option( 'lgre_login_protect_state_lock' );
+		delete_option( 'lgre_event_log_lock' );
 	}
 }
 
@@ -85,6 +98,31 @@ if ( ! function_exists( 'lgre_uninstall_delete_network_options' ) ) {
 			}
 			delete_site_option( $option_name );
 		}
+	}
+}
+
+/**
+ * Delete pending event log options for the current site.
+ *
+ * @return void
+ */
+if ( ! function_exists( 'lgre_uninstall_delete_pending_event_options' ) ) {
+	function lgre_uninstall_delete_pending_event_options() {
+		global $wpdb;
+
+		if ( ! isset( $wpdb ) || ! is_object( $wpdb ) || empty( $wpdb->options ) ) {
+			return;
+		}
+
+		$prefix = $wpdb->esc_like( 'lgre_event_log_pending_' ) . '%';
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$wpdb->query(
+			$wpdb->prepare(
+				"DELETE FROM {$wpdb->options} WHERE option_name LIKE %s",
+				$prefix
+			)
+		);
 	}
 }
 
@@ -202,25 +240,35 @@ if ( ! function_exists( 'lgre_uninstall_plugin' ) ) {
 
 		$lgre_options = array(
 			'lgre_autoload_fix_done',
+			'lgre_utc_timestamps_migrated',
 
-			// Core reCAPTCHA options.
+			
 			'lgre_recaptcha_site_key',
 			'lgre_recaptcha_secret_key',
 			'lgre_recaptcha_enabled',
+			'lgre_recaptcha_type',
+			'lgre_recaptcha_config_type',
 
-			// reCAPTCHA verification state.
+			
 			'lgre_recaptcha_verified',
 			'lgre_recaptcha_verified_fingerprint',
 
-			// Elementor options.
+			
+			'lgre_recaptcha_v3_site_key',
+			'lgre_recaptcha_v3_secret_key',
+			'lgre_recaptcha_v3_verified',
+			'lgre_recaptcha_v3_verified_fingerprint',
+			'lgre_recaptcha_v3_score_threshold',
+
+			
 			'lgre_elementor_login_recaptcha_enabled',
 			'lgre_elementor_forms_recaptcha_enabled',
 			'lgre_elementor_login_align',
 			'lgre_elementor_forms_align',
-			'lgre_login_page_url',        // legacy cleanup
+			'lgre_login_page_url',        
 			'lgre_logout_redirect_url',
 
-			// Login Protect options.
+			
 			'lgre_login_protect_enabled',
 			'lgre_login_protect_max_attempts',
 			'lgre_login_protect_time_window',
@@ -232,26 +280,29 @@ if ( ! function_exists( 'lgre_uninstall_plugin' ) ) {
 			'lgre_protect_xmlrpc',
 			'lgre_recaptcha_whitelist',
 
-			// Advanced login options.
+			
 			'lgre_advanced_section_enabled',
-			'lgre_adv_login_url_enabled',        // legacy cleanup
+			'lgre_adv_login_url_enabled',        
 			'lgre_adv_login_url_slug',
-			'lgre_adv_protect_default_enabled',  // legacy cleanup
+			'lgre_adv_protect_default_enabled',  
 			'lgre_adv_protect_default_slug',
+			'lgre_adv_schema_migrated',
 
-			// IP Blocklist (site-wide).
+			
 			'lgre_ip_blocklist_enabled',
 			'lgre_ip_blocklist',
 
-			// Event log and last reCAPTCHA issue.
+			
 			'lgre_event_log',
 			'lgre_last_recaptcha_issue',
+			'lgre_login_protect_state_lock',
+			'lgre_event_log_lock',
 
-			// Delete flag (always removed when cleaning).
+			
 			'lgre_delete_data_on_uninstall',
 		);
 
-		// HARDENING: normalize list just in case it ever changes.
+		
 		$lgre_options = array_values(
 			array_filter(
 				array_map( 'lgre_uninstall_normalize_storage_key', $lgre_options )
@@ -260,7 +311,7 @@ if ( ! function_exists( 'lgre_uninstall_plugin' ) ) {
 
 		$lgre_network_options = array();
 
-		// HARDENING: normalize list just in case it ever changes.
+		
 		$lgre_network_options = is_array( $lgre_network_options )
 			? array_values( array_filter( array_map( 'lgre_uninstall_normalize_storage_key', $lgre_network_options ) ) )
 			: array();
@@ -291,6 +342,7 @@ if ( ! function_exists( 'lgre_uninstall_plugin' ) ) {
 					}
 
 					switch_to_blog( $site_id );
+					lgre_uninstall_clear_runtime_state();
 
 					$delete_flag = (string) get_option( 'lgre_delete_data_on_uninstall', '0' );
 
@@ -304,6 +356,7 @@ if ( ! function_exists( 'lgre_uninstall_plugin' ) ) {
 
 					lgre_uninstall_delete_site_options( $lgre_options );
 					lgre_uninstall_delete_site_transients();
+					lgre_uninstall_delete_pending_event_options();
 
 					restore_current_blog();
 				}
@@ -324,6 +377,7 @@ if ( ! function_exists( 'lgre_uninstall_plugin' ) ) {
 			return;
 		}
 
+		lgre_uninstall_clear_runtime_state();
 		$delete_flag = (string) get_option( 'lgre_delete_data_on_uninstall', '0' );
 
 		if ( '1' !== $delete_flag ) {
@@ -333,6 +387,7 @@ if ( ! function_exists( 'lgre_uninstall_plugin' ) ) {
 
 		lgre_uninstall_delete_site_options( $lgre_options );
 		lgre_uninstall_delete_site_transients();
+		lgre_uninstall_delete_pending_event_options();
 		lgre_uninstall_delete_user_meta();
 		lgre_uninstall_delete_network_options( $lgre_network_options );
 	}

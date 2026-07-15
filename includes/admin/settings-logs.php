@@ -14,7 +14,6 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 if ( ! function_exists( 'lgre_is_settings_page_request' ) ) {
     function lgre_is_settings_page_request() {
-        // HARDENING: Use $_GET directly for reliability.
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended
         $page = ( isset( $_GET['page'] ) && is_string( $_GET['page'] ) ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : '';
         $page = substr( $page, 0, 100 );
@@ -23,7 +22,7 @@ if ( ! function_exists( 'lgre_is_settings_page_request' ) ) {
             return false;
         }
 
-        // Prefer constant when available, otherwise fall back to the known default slug.
+        
         $expected = defined( 'LGRE_SETTINGS_PAGE_SLUG' ) ? (string) LGRE_SETTINGS_PAGE_SLUG : 'webart-login-shield-recaptcha';
         $expected = sanitize_key( $expected );
         $expected = substr( $expected, 0, 100 );
@@ -120,7 +119,7 @@ if ( ! function_exists( 'lgre_handle_unblock_ip_request' ) ) {
             return;
         }
 
-        // Only handle requests on our settings screen.
+        
         if ( ! lgre_is_settings_page_request() ) {
             return;
         }
@@ -148,7 +147,7 @@ if ( ! function_exists( 'lgre_handle_unblock_ip_request' ) ) {
             $unblock_ip = sanitize_text_field( wp_unslash( $_POST['lgre_unblock_ip'] ) );
         }
 
-        // HARDENING: Bound length (IPv6 textual max length is 45).
+        
         $unblock_ip = substr( $unblock_ip, 0, 45 );
 
         if ( '' === $unblock_ip ) {
@@ -163,7 +162,11 @@ if ( ! function_exists( 'lgre_handle_unblock_ip_request' ) ) {
             return;
         }
 
-        lgre_reset_ip_lock( $unblock_ip );
+        $reset_result = lgre_reset_ip_lock( $unblock_ip );
+
+        if ( is_wp_error( $reset_result ) || false === $reset_result ) {
+            return;
+        }
 
         if ( function_exists( 'lgre_log_event' ) ) {
             lgre_log_event(
@@ -198,7 +201,7 @@ if ( ! function_exists( 'lgre_handle_unblock_all_request' ) ) {
             return;
         }
 
-        // Only handle requests on our settings screen.
+        
         if ( ! lgre_is_settings_page_request() ) {
             return;
         }
@@ -236,7 +239,11 @@ if ( ! function_exists( 'lgre_handle_unblock_all_request' ) ) {
             return;
         }
 
-        lgre_reset_ip_lock( '' );
+        $reset_result = lgre_reset_ip_lock( '' );
+
+        if ( is_wp_error( $reset_result ) || false === $reset_result ) {
+            return;
+        }
 
         if ( function_exists( 'lgre_log_event' ) ) {
             lgre_log_event(
@@ -271,12 +278,11 @@ if ( ! function_exists( 'lgre_handle_clear_event_log_request' ) ) {
             return;
         }
 
-        // Only handle requests on our settings screen.
+        
         if ( ! lgre_is_settings_page_request() ) {
             return;
         }
 
-        // HARDENING: Use $_GET directly.
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended
         $clear_requested = ( isset( $_GET['lgre_clear_event_log'] ) && is_string( $_GET['lgre_clear_event_log'] ) )
             ? sanitize_key( wp_unslash( $_GET['lgre_clear_event_log'] ) )
@@ -291,10 +297,16 @@ if ( ! function_exists( 'lgre_handle_clear_event_log_request' ) ) {
             return;
         }
 
-        if ( function_exists( 'lgre_update_option_noautoload' ) ) {
-            lgre_update_option_noautoload( LGRE_OPTION_EVENT_LOG, array() );
-        } else {
-            update_option( LGRE_OPTION_EVENT_LOG, array(), false );
+        if ( function_exists( 'lgre_clear_event_log' ) ) {
+            if ( ! lgre_clear_event_log() ) {
+                return;
+            }
+        } elseif ( function_exists( 'lgre_update_option_noautoload' ) ) {
+            if ( ! lgre_update_option_noautoload( LGRE_OPTION_EVENT_LOG, array() ) ) {
+                return;
+            }
+        } elseif ( ! update_option( LGRE_OPTION_EVENT_LOG, array(), false ) ) {
+            return;
         }
 
         $redirect_url = wp_get_referer();
@@ -354,7 +366,7 @@ if ( ! function_exists( 'lgre_render_event_log_table' ) ) {
                         continue;
                     }
 
-                    // HARDENING (2): Normalize and bound output lengths to mitigate UI/DOM bloat from polluted stored values.
+                    
                     $event_ip       = isset( $event['ip'] ) ? (string) $event['ip'] : '';
                     $event_username = isset( $event['username'] ) ? (string) $event['username'] : '';
 
@@ -371,9 +383,10 @@ if ( ! function_exists( 'lgre_render_event_log_table' ) ) {
 
                             if ( $time > 0 ) {
                                 echo esc_html(
-                                    date_i18n(
+                                    wp_date(
                                         get_option( 'date_format' ) . ' ' . get_option( 'time_format' ),
-                                        $time
+                                        $time,
+                                        wp_timezone()
                                     )
                                 );
                             } else {
@@ -455,7 +468,7 @@ if ( ! function_exists( 'lgre_render_blocked_ips_table' ) ) {
             <?php
         endif;
 
-        // HARDENING (1): Normalize/validate current IP before using it in UI and lookups.
+        
         $current_ip_raw = function_exists( 'lgre_get_client_ip' ) ? lgre_get_client_ip() : '';
         $current_ip_raw = is_string( $current_ip_raw ) ? trim( $current_ip_raw ) : '';
         $current_ip_raw = sanitize_text_field( $current_ip_raw );
@@ -471,9 +484,10 @@ if ( ! function_exists( 'lgre_render_blocked_ips_table' ) ) {
                 $locked_until = isset( $entry['lockout_until'] ) ? (int) $entry['lockout_until'] : 0;
 
                 if ( $locked_until > 0 ) {
-                    $locked_until_str = date_i18n(
+                    $locked_until_str = wp_date(
                         get_option( 'date_format' ) . ' ' . get_option( 'time_format' ),
-                        $locked_until
+                        $locked_until,
+                        wp_timezone()
                     );
 
                     printf(
@@ -529,7 +543,7 @@ if ( ! function_exists( 'lgre_render_blocked_ips_table' ) ) {
                     $ip_addr = (string) $ip_addr;
                     $entry   = is_array( $entry ) ? $entry : array();
 
-                    // HARDENING (3): Validate/bound IP before using it in URLs and UI.
+                    
                     $ip_addr_safe = sanitize_text_field( $ip_addr );
                     $ip_addr_safe = substr( $ip_addr_safe, 0, 45 );
 
@@ -571,9 +585,10 @@ if ( ! function_exists( 'lgre_render_blocked_ips_table' ) ) {
 
                             if ( $locked_until > 0 ) {
                                 echo esc_html(
-                                    date_i18n(
+                                    wp_date(
                                         get_option( 'date_format' ) . ' ' . get_option( 'time_format' ),
-                                        $locked_until
+                                        $locked_until,
+                                        wp_timezone()
                                     )
                                 );
                             } else {
@@ -616,7 +631,7 @@ if ( ! function_exists( 'lgre_render_blocked_ips_table' ) ) {
 }
 
 /**
- * IMPORTANT UX FIX:
+ * Important UX behavior:
  * Run unblock handlers early (admin_init) so redirects happen before any admin HTML is rendered.
  * This prevents the "grey screen / partial admin UI" after clicking Unlock / Unlock all.
  */

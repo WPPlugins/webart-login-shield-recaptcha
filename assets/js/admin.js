@@ -2,10 +2,26 @@
 (function ($) {
     'use strict';
 
-    $(function () {
-        if (window.lgreDebugMode && window.console && console.log) {
-            console.log('Web-Art Login Shield admin.js loaded');
+    var recaptchaKeySaveScrollStorageKey = 'lgreRecaptchaKeySaveScroll';
+    var shouldScrollToRecaptchaSettings = false;
+
+    try {
+        shouldScrollToRecaptchaSettings = window.sessionStorage.getItem(recaptchaKeySaveScrollStorageKey) === '1';
+
+        if (shouldScrollToRecaptchaSettings) {
+            window.sessionStorage.removeItem(recaptchaKeySaveScrollStorageKey);
+
+            if ('scrollRestoration' in window.history) {
+                window.history.scrollRestoration = 'manual';
+            }
+
+            window.scrollTo(0, 0);
         }
+    } catch (e) {
+        shouldScrollToRecaptchaSettings = false;
+    }
+
+    $(function () {
 
         var $loginProtectRows   = $('.lgre-login-protect-row');
         var $loginProtectFields = $('.lgre-login-protect-field');
@@ -13,14 +29,12 @@
         var $recaptchaCheckbox    = $('#lgre_recaptcha_enabled');
         var $loginProtectCheckbox = $('#lgre_login_protect_enabled');
 
-        // Advanced (single toggle + two fields).
         var $advancedSectionCheckbox = $('#lgre_advanced_section_enabled');
         var $advancedRows            = $('.lgre-advanced-row');
 
         var $advLoginSlugInput   = $('#lgre_adv_login_url_slug');
         var $advProtectSlugInput = $('#lgre_adv_protect_default_slug');
 
-        // IP Blocklist (single toggle + textarea).
         var $ipBlocklistCheckbox = $('#lgre_ip_blocklist_enabled');
         var $ipBlocklistRows     = $('.lgre-ip-blocklist-row');
         var $ipBlocklistFields   = $('.lgre-ip-blocklist-field');
@@ -41,6 +55,54 @@
                 return obj[key];
             }
             return fallback;
+        }
+
+        var recaptchaKeySaveSubmitRequested = false;
+
+        function markRecaptchaKeySaveSubmit() {
+            recaptchaKeySaveSubmitRequested = true;
+        }
+
+        function storeRecaptchaKeySaveScrollRequest(e) {
+            if (!recaptchaKeySaveSubmitRequested) {
+                return;
+            }
+
+            recaptchaKeySaveSubmitRequested = false;
+
+            if (e && e.isDefaultPrevented()) {
+                return;
+            }
+
+            try {
+                window.sessionStorage.setItem(recaptchaKeySaveScrollStorageKey, '1');
+            } catch (err) {
+                return;
+            }
+        }
+
+        function scrollToRecaptchaSettingsAfterKeySave() {
+            if (!shouldScrollToRecaptchaSettings) {
+                return;
+            }
+
+            var target = document.getElementById('lgre-recaptcha-settings');
+            if (!target) {
+                return;
+            }
+
+            window.scrollTo(0, 0);
+
+            window.setTimeout(function () {
+                var adminBar = document.getElementById('wpadminbar');
+                var adminBarHeight = adminBar ? adminBar.offsetHeight : 0;
+                var targetTop = target.getBoundingClientRect().top + window.pageYOffset - adminBarHeight - 16;
+
+                $('html, body').stop(true).animate(
+                    { scrollTop: Math.max(0, targetTop) },
+                    700
+                );
+            }, 300);
         }
 
         var $protectRestCheckbox   = $('#lgre_protect_rest');
@@ -121,10 +183,8 @@
         function detectLoginPrefix() {
             var lang = detectAdminLang();
 
-            // Built-in locale-based prefixes.
             var expected = (lang.indexOf('pl') === 0) ? 'bezpieczne-logowanie-' : 'secure-login-';
 
-            // If backend provides a prefix, use it only if it matches the current locale direction.
             if (advancedLogin && typeof advancedLogin.defaultSlugPrefix === 'string' && advancedLogin.defaultSlugPrefix !== '') {
                 var provided = advancedLogin.defaultSlugPrefix;
                 if (
@@ -197,7 +257,6 @@
         function syncAdvancedSectionFields() {
             var enabled = isAdvancedEnabled();
 
-            // Keep rows visible; just style/disable.
             if ($advancedRows.length) {
                 $advancedRows.toggleClass('lgre-advanced-disabled', !enabled);
             }
@@ -210,9 +269,7 @@
             }
 
             if (enabled) {
-                // When turning ON, autogenerate only if empty.
                 ensureAdvancedDefaultsIfEmpty();
-                // No need for clones when enabled.
                 removeAdvancedHiddenClones();
             }
         }
@@ -227,7 +284,6 @@
             if ($ipBlocklistFields.length) {
                 $ipBlocklistFields.prop('disabled', !enabled);
             } else if ($ipBlocklistTextarea.length) {
-                // Fallback if field class isn't present.
                 $ipBlocklistTextarea.prop('disabled', !enabled);
             }
 
@@ -237,16 +293,13 @@
         }
 
         function validateAdvancedBeforeSubmit(e) {
-            // Always remove clones and rebuild them if needed (prevents duplicates).
             removeAdvancedHiddenClones();
             removeIpBlocklistHiddenClones();
 
             if (!isAdvancedEnabled()) {
-                // Advanced OFF: fields are disabled; ensure values still get posted to avoid “losing settings”.
                 ensureHiddenCloneForDisabledInput($advLoginSlugInput, 'lgre_adv_login_url_slug__hidden_clone');
                 ensureHiddenCloneForDisabledInput($advProtectSlugInput, 'lgre_adv_protect_default_slug__hidden_clone');
             } else {
-                // Advanced ON: enforce both required.
                 var loginSlug = $advLoginSlugInput.length ? $.trim($advLoginSlugInput.val()) : '';
                 var protectSlug = $advProtectSlugInput.length ? $.trim($advProtectSlugInput.val()) : '';
 
@@ -265,7 +318,6 @@
             }
 
             if (!isIpBlocklistEnabled()) {
-                // IP Blocklist OFF: textarea is disabled; ensure value still gets posted.
                 ensureHiddenCloneForDisabledInput($ipBlocklistTextarea, 'lgre_ip_blocklist__hidden_clone');
             }
         }
@@ -310,7 +362,6 @@
             });
         }
 
-        // Login Protect.
         if ($loginProtectCheckbox.length) {
             updateLoginProtectFields($loginProtectCheckbox.is(':checked'));
 
@@ -336,13 +387,11 @@
             });
         }
 
-        // Advanced.
         if ($advancedSectionCheckbox.length) {
             syncAdvancedSectionFields();
             $advancedSectionCheckbox.on('change', syncAdvancedSectionFields);
         }
 
-        // IP Blocklist.
         if ($ipBlocklistCheckbox.length) {
             syncIpBlocklistFields();
             $ipBlocklistCheckbox.on('change', syncIpBlocklistFields);
@@ -350,35 +399,66 @@
 
         if ($settingsForm.length) {
             $settingsForm.on('submit', validateAdvancedBeforeSubmit);
+            $settingsForm.on('submit', storeRecaptchaKeySaveScrollRequest);
         }
 
+        $('#lgre-recaptcha-save-keys, #lgre-recaptcha-v3-save-keys').on('click', markRecaptchaKeySaveSubmit);
+
+        scrollToRecaptchaSettingsAfterKeySave();
         bindCopyLoginUrlButton();
 
-        // reCAPTCHA-dependent fields.
         var $elementorLoginToggle = $('#lgre_elementor_login_recaptcha_enabled');
         var $elementorFormsToggle = $('#lgre_elementor_forms_recaptcha_enabled');
         var $logoutUrlField       = $('#lgre_logout_redirect_url');
         var $recaptchaWhitelistField = $('#lgre_recaptcha_whitelist');
         var $elementorLoginAlign  = $('#lgre_elementor_login_align');
         var $elementorFormsAlign  = $('#lgre_elementor_forms_align');
+        var $recaptchaTypeSelect  = $('#lgre_recaptcha_type');
+        var $recaptchaV2Rows      = $('.lgre-recaptcha-v2-row');
+        var $recaptchaV3Rows      = $('.lgre-recaptcha-v3-row');
 
         function isRecaptchaEnabled() {
             return $recaptchaCheckbox.length && $recaptchaCheckbox.is(':checked');
         }
 
+        function getRecaptchaType() {
+            if (!$recaptchaTypeSelect.length) {
+                return 'v2_checkbox';
+            }
+            return String($recaptchaTypeSelect.val() || 'v2_checkbox');
+        }
+
+        function isRecaptchaV3Selected() {
+            return getRecaptchaType() === 'v3_score';
+        }
+
+        function syncRecaptchaTypeSections() {
+            var isV3 = isRecaptchaV3Selected();
+
+            if ($recaptchaV2Rows.length) {
+                $recaptchaV2Rows.toggle(!isV3);
+            }
+
+            if ($recaptchaV3Rows.length) {
+                $recaptchaV3Rows.toggle(isV3);
+            }
+        }
+
         function syncLogoutRedirectField() {
+            var isV3 = isRecaptchaV3Selected();
+
             if ($elementorLoginToggle.length) {
                 var loginEnabled = $elementorLoginToggle.is(':checked');
                 if ($logoutUrlField.length) {
                     $logoutUrlField.prop('disabled', !loginEnabled);
                 }
                 if ($elementorLoginAlign.length) {
-                    $elementorLoginAlign.prop('disabled', !loginEnabled);
+                    $elementorLoginAlign.prop('disabled', !loginEnabled || isV3);
                 }
             }
 
             if ($elementorFormsToggle.length && $elementorFormsAlign.length) {
-                $elementorFormsAlign.prop('disabled', !$elementorFormsToggle.is(':checked'));
+                $elementorFormsAlign.prop('disabled', !$elementorFormsToggle.is(':checked') || isV3);
             }
         }
 
@@ -410,7 +490,15 @@
             syncLogoutRedirectField();
         }
 
+        syncRecaptchaTypeSections();
         syncRecaptchaDependentFields();
+
+        if ($recaptchaTypeSelect.length) {
+            $recaptchaTypeSelect.on('change', function () {
+                syncRecaptchaTypeSections();
+                syncRecaptchaDependentFields();
+            });
+        }
 
         if ($recaptchaCheckbox.length) {
             $recaptchaCheckbox.on('change', syncRecaptchaDependentFields);
@@ -424,7 +512,6 @@
             $elementorFormsToggle.on('change', syncLogoutRedirectField);
         }
 
-        // Verify modal.
         var $verifyBtn = $('#lgre-recaptcha-verify-button');
 
         var $statusEl = $('#lgre-recaptcha-verification-status');
@@ -435,9 +522,18 @@
         var $siteKeyEl = $('#lgre_recaptcha_site_key');
         var $secretEl  = $('#lgre_recaptcha_secret_key');
 
+        var $verifyV3Btn       = $('#lgre-recaptcha-v3-verify-button');
+        var $statusV3El        = $('#lgre-recaptcha-v3-verification-status');
+        var $siteKeyV3El       = $('#lgre_recaptcha_v3_site_key');
+        var $secretV3El        = $('#lgre_recaptcha_v3_secret_key');
+        var $scoreThresholdV3El = $('#lgre_recaptcha_v3_score_threshold');
+
         var widgetId = null;
         var recaptchaScriptLoaded = false;
         var recaptchaScriptLoading = false;
+        var recaptchaV3ScriptLoaded = false;
+        var recaptchaV3ScriptLoading = false;
+        var recaptchaV3ScriptSiteKey = '';
 
         function setStatusVerified() {
             var label = getText(recaptchaVerify, 'verifiedLabel', 'Verified');
@@ -459,10 +555,15 @@
             }
         }
 
-        /**
-         * Sets the verify modal message.
-         * Error styling is handled via CSS class (no inline colors).
-         */
+        function setRecaptchaToggleOn() {
+            if (!$recaptchaCheckbox.length) {
+                return;
+            }
+
+            $recaptchaCheckbox.prop('disabled', false);
+            $recaptchaCheckbox.prop('checked', true).trigger('change');
+        }
+
         function setVerifyMessage(text, isError) {
             var $msg = $('#lgre-recaptcha-verify-message');
             if (!$msg.length) {
@@ -473,10 +574,8 @@
 
             $msg.text(text || '');
 
-            // Apply/remove error class.
             $msg.toggleClass('lgre-verify-message--error', !!isError && hasText);
 
-            // When clearing message, ensure class is removed.
             if (!hasText) {
                 $msg.removeClass('lgre-verify-message--error');
             }
@@ -647,12 +746,9 @@
                     );
 
                     setStatusVerified();
+                    clearStoredV3UiState();
 
-                    if ($recaptchaCheckbox.length) {
-                        $recaptchaCheckbox.prop('disabled', false);
-                        $recaptchaCheckbox.prop('checked', true).trigger('change');
-                    }
-
+                    setRecaptchaToggleOn();
                     syncRecaptchaDependentFields();
 
                     window.setTimeout(function () {
@@ -679,6 +775,359 @@
                 setStatusNotVerified();
 
                 resetRecaptchaWidget();
+            });
+        }
+
+        function setV3StatusVerified() {
+            var label = getText(recaptchaVerify, 'verifiedLabel', 'Verified');
+            if ($statusV3El.length) {
+                $statusV3El
+                    .removeClass('lgre-badge--danger lgre-badge--success')
+                    .addClass('lgre-badge--success')
+                    .text(label);
+            }
+        }
+
+        function setV3StatusNotVerified() {
+            var label = getText(recaptchaVerify, 'notVerifiedLabel', 'Not verified');
+            if ($statusV3El.length) {
+                $statusV3El
+                    .removeClass('lgre-badge--danger lgre-badge--success')
+                    .addClass('lgre-badge--danger')
+                    .text(label);
+            }
+        }
+
+        function setV3VerifyMessage(text, isError) {
+            var $msg = $('#lgre-recaptcha-v3-verify-message');
+            if (!$msg.length) {
+                return;
+            }
+
+            var hasText = !!(text && String(text).length);
+
+            $msg.text(text || '');
+            $msg.toggleClass('lgre-verify-message--error', !!isError && hasText);
+
+            if (!hasText) {
+                $msg.removeClass('lgre-verify-message--error');
+            }
+        }
+
+        function clearStoredV2UiState() {
+            if ($siteKeyEl.length) {
+                $siteKeyEl.val('');
+            }
+
+            if ($secretEl.length) {
+                $secretEl.val('');
+            }
+
+            setStatusNotVerified();
+            setVerifyMessage('', false);
+        }
+
+        function clearStoredV3UiState() {
+            if ($siteKeyV3El.length) {
+                $siteKeyV3El.val('');
+            }
+
+            if ($secretV3El.length) {
+                $secretV3El.val('');
+            }
+
+            setV3StatusNotVerified();
+            setV3VerifyMessage('', false);
+        }
+
+        function normalizeScoreThreshold(value) {
+            value = String(value || '').replace(',', '.');
+
+            var score = parseFloat(value);
+            if (isNaN(score)) {
+                score = 0.5;
+            }
+
+            if (score < 0) {
+                score = 0;
+            } else if (score > 1) {
+                score = 1;
+            }
+
+            return String(score);
+        }
+
+        function hasRecaptchaV3Api() {
+            return typeof window.grecaptcha !== 'undefined' &&
+                window.grecaptcha &&
+                typeof window.grecaptcha.ready === 'function' &&
+                typeof window.grecaptcha.execute === 'function';
+        }
+
+        function waitForRecaptchaV3Api(cb) {
+            var tries = 0;
+            var finished = false;
+
+            function done(ok) {
+                if (finished) {
+                    return;
+                }
+
+                finished = true;
+                cb(!!ok);
+            }
+
+            function check() {
+                tries++;
+
+                if (hasRecaptchaV3Api()) {
+                    try {
+                        window.grecaptcha.ready(function () {
+                            done(hasRecaptchaV3Api());
+                        });
+                    } catch (e) {
+                        done(false);
+                    }
+                    return;
+                }
+
+                if (tries > 60) {
+                    done(false);
+                    return;
+                }
+
+                window.setTimeout(check, 100);
+            }
+
+            check();
+        }
+
+        function ensureRecaptchaV3Script(siteKey, cb) {
+            siteKey = String(siteKey || '');
+
+            if (!siteKey) {
+                cb(false);
+                return;
+            }
+
+            if (recaptchaV3ScriptLoaded && recaptchaV3ScriptSiteKey === siteKey) {
+                waitForRecaptchaV3Api(cb);
+                return;
+            }
+
+            if (recaptchaV3ScriptSiteKey && recaptchaV3ScriptSiteKey !== siteKey) {
+                cb(false);
+                return;
+            }
+
+            if (recaptchaV3ScriptLoading) {
+                waitForRecaptchaV3Api(function (ok) {
+                    recaptchaV3ScriptLoaded = !!ok;
+                    recaptchaV3ScriptLoading = false;
+                    cb(ok);
+                });
+                return;
+            }
+
+            var existing = document.getElementById('lgre-admin-recaptcha-v3-api');
+            if (existing) {
+                recaptchaV3ScriptLoading = true;
+                waitForRecaptchaV3Api(function (ok) {
+                    recaptchaV3ScriptLoaded = !!ok;
+                    recaptchaV3ScriptLoading = false;
+                    cb(ok);
+                });
+                return;
+            }
+
+            recaptchaV3ScriptLoading = true;
+            recaptchaV3ScriptSiteKey = siteKey;
+
+            var script = document.createElement('script');
+            script.id = 'lgre-admin-recaptcha-v3-api';
+            script.async = true;
+            script.defer = true;
+            script.src = 'https://www.google.com/recaptcha/api.js?render=' + encodeURIComponent(siteKey);
+            script.onload = function () {
+                waitForRecaptchaV3Api(function (ok) {
+                    recaptchaV3ScriptLoaded = !!ok;
+                    recaptchaV3ScriptLoading = false;
+                    cb(ok);
+                });
+            };
+            script.onerror = function () {
+                recaptchaV3ScriptLoading = false;
+                cb(false);
+            };
+
+            document.head.appendChild(script);
+        }
+
+        function verifyV3TokenWithServer(token) {
+            var siteKey = $.trim($siteKeyV3El.val());
+            var secretKey = $.trim($secretV3El.val());
+            var scoreThreshold = normalizeScoreThreshold($scoreThresholdV3El.val());
+
+            if (!siteKey || !secretKey) {
+                setV3VerifyMessage(getText(recaptchaVerify, 'missingKeys', 'Please enter both keys.'), true);
+                setV3StatusNotVerified();
+                return;
+            }
+
+            if (!ajaxUrl || !nonce) {
+                setV3VerifyMessage(getText(recaptchaVerify, 'ajaxConfigError', 'Verification is not available due to a configuration error.'), true);
+                setV3StatusNotVerified();
+                return;
+            }
+
+            setV3VerifyMessage(getText(recaptchaVerify, 'verifying', 'Verifying…'), false);
+
+            $.ajax({
+                url: ajaxUrl,
+                type: 'POST',
+                dataType: 'json',
+                data: {
+                    action: 'lgre_verify_recaptcha_v3_admin',
+                    nonce: nonce,
+                    siteKey: siteKey,
+                    secretKey: secretKey,
+                    scoreThreshold: scoreThreshold,
+                    token: token
+                }
+            })
+            .done(function (resp) {
+                if (resp && resp.success) {
+                    setV3VerifyMessage(
+                        (resp.data && resp.data.message) ? String(resp.data.message) : getText(recaptchaVerify, 'success', 'Verification succeeded.'),
+                        false
+                    );
+
+                    setV3StatusVerified();
+                    clearStoredV2UiState();
+
+                    if ($recaptchaTypeSelect.length) {
+                        $recaptchaTypeSelect.val('v3_score');
+                    }
+
+                    setRecaptchaToggleOn();
+                    syncRecaptchaTypeSections();
+                    syncRecaptchaDependentFields();
+
+                    window.setTimeout(function () {
+                        setRecaptchaToggleOn();
+                        syncRecaptchaTypeSections();
+                        syncRecaptchaDependentFields();
+                    }, 100);
+
+                    return;
+                }
+
+                var msg = (resp && resp.data && resp.data.message) ? String(resp.data.message) : getText(recaptchaVerify, 'genericError', 'Verification failed.');
+                setV3VerifyMessage(msg, true);
+                setV3StatusNotVerified();
+            })
+            .fail(function (xhr) {
+                var msg = getText(recaptchaVerify, 'genericError', 'Verification failed.');
+                if (xhr && xhr.responseJSON && xhr.responseJSON.data && xhr.responseJSON.data.message) {
+                    msg = String(xhr.responseJSON.data.message);
+                }
+                setV3VerifyMessage(msg, true);
+                setV3StatusNotVerified();
+            })
+            .always(function () {
+                if ($verifyV3Btn.length) {
+                    $verifyV3Btn.prop('disabled', false);
+                }
+            });
+        }
+
+        function handleVerifyV3Click(e) {
+            e.preventDefault();
+
+            var siteKey = $.trim($siteKeyV3El.val());
+            var secretKey = $.trim($secretV3El.val());
+            var tokenDone = false;
+            var tokenTimeout = null;
+
+            function clearTokenTimeout() {
+                if (tokenTimeout) {
+                    window.clearTimeout(tokenTimeout);
+                    tokenTimeout = null;
+                }
+            }
+
+            function failTokenGeneration(messageKey, fallback) {
+                if (tokenDone) {
+                    return;
+                }
+
+                tokenDone = true;
+                clearTokenTimeout();
+                setV3VerifyMessage(getText(recaptchaVerify, messageKey, fallback), true);
+                setV3StatusNotVerified();
+                $verifyV3Btn.prop('disabled', false);
+            }
+
+            function continueWithToken(token) {
+                if (tokenDone) {
+                    return;
+                }
+
+                tokenDone = true;
+                clearTokenTimeout();
+
+                if (!token) {
+                    failTokenGeneration('configurationError', 'Verification failed. Please check your keys, domain configuration, and try again.');
+                    return;
+                }
+
+                verifyV3TokenWithServer(token);
+            }
+
+            if (!siteKey || !secretKey) {
+                window.alert(getText(recaptchaVerify, 'missingKeys', 'Please enter both keys.'));
+                setV3StatusNotVerified();
+                return;
+            }
+
+            setV3VerifyMessage(getText(recaptchaVerify, 'verifying', 'Verifying…'), false);
+            $verifyV3Btn.prop('disabled', true);
+
+            tokenTimeout = window.setTimeout(function () {
+                failTokenGeneration('configurationError', 'Verification failed. Please check your keys, domain configuration, and try again.');
+            }, 12000);
+
+            ensureRecaptchaV3Script(siteKey, function (ok) {
+                if (tokenDone) {
+                    return;
+                }
+
+                if (!ok || !hasRecaptchaV3Api()) {
+                    failTokenGeneration('scriptBlocked', 'reCAPTCHA script could not be loaded.');
+                    return;
+                }
+
+                try {
+                    window.grecaptcha.ready(function () {
+                        var tokenPromise = window.grecaptcha.execute(siteKey, { action: 'admin_verify' });
+
+                        if (!tokenPromise || typeof tokenPromise.then !== 'function') {
+                            failTokenGeneration('configurationError', 'Verification failed. Please check your keys, domain configuration, and try again.');
+                            return;
+                        }
+
+                        tokenPromise.then(
+                            function (token) {
+                                continueWithToken(token);
+                            },
+                            function () {
+                                failTokenGeneration('configurationError', 'Verification failed. Please check your keys, domain configuration, and try again.');
+                            }
+                        );
+                    });
+                } catch (err) {
+                    failTokenGeneration('configurationError', 'Verification failed. Please check your keys, domain configuration, and try again.');
+                }
             });
         }
 
@@ -710,6 +1159,10 @@
 
         if ($verifyBtn.length) {
             $verifyBtn.on('click', handleVerifyClick);
+        }
+
+        if ($verifyV3Btn.length) {
+            $verifyV3Btn.on('click', handleVerifyV3Click);
         }
 
         $(document).on('click', '#lgre-recaptcha-verify-close', function (e) {

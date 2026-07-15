@@ -107,7 +107,7 @@ if ( ! function_exists( 'lgre_admin_enqueue_assets' ) ) {
 			return;
 		}
 
-		// Thickbox (tb_show/tb_remove).
+		
 		add_thickbox();
 
 		$css = lgre_find_asset(
@@ -124,7 +124,7 @@ if ( ! function_exists( 'lgre_admin_enqueue_assets' ) ) {
 			)
 		);
 
-		$ver_fallback = defined( 'LGRE_VERSION' ) ? (string) LGRE_VERSION : '1.0.0';
+		$ver_fallback = defined( 'LGRE_VERSION' ) ? (string) LGRE_VERSION : '1.2.0';
 
 		if ( $css ) {
 			$css_ver = is_readable( $css['path'] ) ? (string) filemtime( $css['path'] ) : $ver_fallback;
@@ -193,6 +193,7 @@ if ( ! function_exists( 'lgre_admin_enqueue_assets' ) ) {
 					'close'            => __( 'Close', 'webart-login-shield-recaptcha' ),
 					'success'          => __( 'Verification succeeded.', 'webart-login-shield-recaptcha' ),
 					'genericError'     => __( 'Verification failed. Please try again.', 'webart-login-shield-recaptcha' ),
+					'configurationError' => __( 'Verification failed. Please check your keys, domain configuration, and try again.', 'webart-login-shield-recaptcha' ),
 					'missingKeys'      => __( 'Please enter both Site Key and Secret Key.', 'webart-login-shield-recaptcha' ),
 					'scriptBlocked'    => __( 'reCAPTCHA script could not be loaded. Please check ad blockers or Content Security Policy.', 'webart-login-shield-recaptcha' ),
 					'ajaxConfigError'  => __( 'Verification is not available due to a configuration error.', 'webart-login-shield-recaptcha' ),

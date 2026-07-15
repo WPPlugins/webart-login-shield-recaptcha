@@ -37,7 +37,7 @@ function lgre_maybe_migrate_advanced_settings_schema() {
 
     $adv_enabled = get_option( LGRE_OPTION_ADVANCED_SECTION_ENABLED, '0' );
 
-    // Legacy option names (kept as strings so the cleanup works even if constants were removed elsewhere).
+    
     $legacy_login_enabled_key   = defined( 'LGRE_OPTION_ADV_LOGIN_URL_ENABLED' ) ? LGRE_OPTION_ADV_LOGIN_URL_ENABLED : 'lgre_adv_login_url_enabled';
     $legacy_protect_enabled_key = defined( 'LGRE_OPTION_ADV_PROTECT_DEFAULT_ENABLED' ) ? LGRE_OPTION_ADV_PROTECT_DEFAULT_ENABLED : 'lgre_adv_protect_default_enabled';
 
@@ -48,7 +48,7 @@ function lgre_maybe_migrate_advanced_settings_schema() {
         $login_slug   = sanitize_title( (string) get_option( LGRE_OPTION_ADV_LOGIN_URL_SLUG, '' ) );
         $protect_slug = sanitize_title( (string) get_option( LGRE_OPTION_ADV_PROTECT_DEFAULT_SLUG, '' ) );
 
-        // If legacy options were in use, enable Advanced to preserve behavior.
+        
         if (
             ( '1' === (string) $legacy_login_enabled || '1' === (string) $legacy_protect_enabled ) &&
             '' !== $login_slug &&
@@ -58,7 +58,7 @@ function lgre_maybe_migrate_advanced_settings_schema() {
         }
     }
 
-    // Cleanup legacy enabled flags (no longer used after UX simplification).
+    
     delete_option( $legacy_login_enabled_key );
     delete_option( $legacy_protect_enabled_key );
 
@@ -67,7 +67,7 @@ function lgre_maybe_migrate_advanced_settings_schema() {
 add_action( 'init', 'lgre_maybe_migrate_advanced_settings_schema', -1 );
 
 /**
- * HARDENING (only #1):
+ * Disallow dangerous Advanced Login slugs:
  * Disallow slugs that collide with WordPress core/system endpoints.
  *
  * Note: sanitize_title('wp-login.php') => 'wp-login-php', so we block sanitized forms.
@@ -88,53 +88,154 @@ function lgre_is_disallowed_advanced_slug( $slug ) {
         'wp-admin',
         'admin-ajax-php',
         'wp-json',
+        'login',
+        'admin',
+        'dashboard',
+        'trackback',
+        'feed',
+        'rdf',
+        'rss',
+        'rss2',
+        'atom',
     );
 
-    return in_array( $slug, $disallowed, true );
+    global $wp_rewrite;
+
+    if (
+        isset( $wp_rewrite ) &&
+        is_object( $wp_rewrite ) &&
+        isset( $wp_rewrite->feeds ) &&
+        is_array( $wp_rewrite->feeds )
+    ) {
+        foreach ( $wp_rewrite->feeds as $feed ) {
+            $feed = sanitize_title( (string) $feed );
+            if ( '' !== $feed ) {
+                $disallowed[] = $feed;
+            }
+        }
+    }
+
+    return in_array( $slug, array_unique( $disallowed ), true );
 }
 
 /**
- * HARDENING (#2):
- * Deterministic read of "action" (do not use $_REQUEST).
+ * Get the maximum supported custom login slug length.
+ *
+ * @return int
+ */
+function lgre_get_advanced_login_slug_max_length() {
+    return 100;
+}
+
+/**
+ * Check whether a sanitized custom login slug exceeds the supported length.
+ *
+ * @param string $slug Candidate slug.
+ * @return bool
+ */
+function lgre_is_advanced_login_slug_too_long( $slug ) {
+    $slug = sanitize_title( (string) $slug );
+    return strlen( $slug ) > lgre_get_advanced_login_slug_max_length();
+}
+
+/**
+ * Resolve the effective login action using the same initial precedence as wp-login.php.
+ *
+ * WordPress reads the action from $_REQUEST, then forces reset-password and
+ * check-email actions when their dedicated GET parameters are present. Routing
+ * decisions must use the same effective value so a logout query parameter
+ * cannot expose another wp-login.php action.
  *
  * @return string
  */
 function lgre_get_login_action() {
-    $action = '';
+    $action = 'login';
 
-    if ( isset( $_GET['action'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-        $action = sanitize_key( wp_unslash( (string) $_GET['action'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+    // Read-only routing values intentionally mirror wp-login.php before strict comparison.
+    // phpcs:disable WordPress.Security.NonceVerification.Recommended
+    // phpcs:disable WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+    // phpcs:disable WordPress.Security.ValidatedSanitizedInput.MissingUnslash
+    if ( isset( $_REQUEST['action'] ) && is_string( $_REQUEST['action'] ) ) {
+        $action = $_REQUEST['action'];
     }
+
+    if ( isset( $_GET['key'] ) ) {
+        $action = 'resetpass';
+    }
+
+    if ( isset( $_GET['checkemail'] ) ) {
+        $action = 'checkemail';
+    }
+    // phpcs:enable WordPress.Security.NonceVerification.Recommended
+    // phpcs:enable WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+    // phpcs:enable WordPress.Security.ValidatedSanitizedInput.MissingUnslash
 
     return $action;
 }
 
 /**
- * Check if Advanced section is enabled.
+ * Check whether the current login request explicitly forces reauthentication.
+ *
+ * WordPress treats a non-empty reauth value from either GET or POST as a
+ * request to ignore the current authentication cookie and show the login form.
  *
  * @return bool
  */
-function lgre_is_advanced_section_enabled() {
+function lgre_is_login_reauthentication_requested() {
+    // Read-only login routing flag; WordPress evaluates reauth before nonce-protected actions run.
+    // phpcs:disable WordPress.Security.NonceVerification.Recommended,WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+    $get_reauth  = isset( $_GET['reauth'] ) ? wp_unslash( $_GET['reauth'] ) : '';
+    $post_reauth = isset( $_POST['reauth'] ) ? wp_unslash( $_POST['reauth'] ) : '';
+    // phpcs:enable WordPress.Security.NonceVerification.Recommended,WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+
+    return ! empty( $get_reauth ) || ! empty( $post_reauth );
+}
+
+/**
+ * Read an option for the current or specified site.
+ *
+ * @param string $option_name Option name.
+ * @param mixed  $default     Default value.
+ * @param int    $blog_id     Site ID. Zero uses the current site.
+ * @return mixed
+ */
+function lgre_get_advanced_login_blog_option( $option_name, $default, $blog_id = 0 ) {
+    $blog_id = absint( $blog_id );
+
+    if ( $blog_id > 0 && is_multisite() && get_current_blog_id() !== $blog_id ) {
+        return get_blog_option( $blog_id, $option_name, $default );
+    }
+
+    return get_option( $option_name, $default );
+}
+
+/**
+ * Check if Advanced section is enabled.
+ *
+ * @param int $blog_id Site ID. Zero uses the current site.
+ * @return bool
+ */
+function lgre_is_advanced_section_enabled( $blog_id = 0 ) {
     if ( lgre_is_advanced_login_disabled_by_config() ) {
         return false;
     }
 
-    $enabled = get_option( LGRE_OPTION_ADVANCED_SECTION_ENABLED, '0' );
+    $enabled = lgre_get_advanced_login_blog_option( LGRE_OPTION_ADVANCED_SECTION_ENABLED, '0', $blog_id );
     return ( '1' === (string) $enabled );
 }
 
 /**
  * Get sanitized custom login slug.
  *
+ * @param int $blog_id Site ID. Zero uses the current site.
  * @return string
  */
-function lgre_get_advanced_login_slug() {
-    $slug = get_option( LGRE_OPTION_ADV_LOGIN_URL_SLUG, '' );
+function lgre_get_advanced_login_slug( $blog_id = 0 ) {
+    $slug = lgre_get_advanced_login_blog_option( LGRE_OPTION_ADV_LOGIN_URL_SLUG, '', $blog_id );
     $slug = is_string( $slug ) ? $slug : '';
     $slug = sanitize_title( $slug );
 
-    // HARDENING (#1): refuse dangerous/colliding slugs.
-    if ( lgre_is_disallowed_advanced_slug( $slug ) ) {
+    if ( lgre_is_advanced_login_slug_too_long( $slug ) || lgre_is_disallowed_advanced_slug( $slug ) ) {
         return '';
     }
 
@@ -144,14 +245,14 @@ function lgre_get_advanced_login_slug() {
 /**
  * Get sanitized protect-default slug.
  *
+ * @param int $blog_id Site ID. Zero uses the current site.
  * @return string
  */
-function lgre_get_protect_default_slug() {
-    $slug = get_option( LGRE_OPTION_ADV_PROTECT_DEFAULT_SLUG, '' );
+function lgre_get_protect_default_slug( $blog_id = 0 ) {
+    $slug = lgre_get_advanced_login_blog_option( LGRE_OPTION_ADV_PROTECT_DEFAULT_SLUG, '', $blog_id );
     $slug = is_string( $slug ) ? $slug : '';
     $slug = sanitize_title( $slug );
 
-    // HARDENING (#1): refuse dangerous/colliding slugs.
     if ( lgre_is_disallowed_advanced_slug( $slug ) ) {
         return '';
     }
@@ -162,18 +263,18 @@ function lgre_get_protect_default_slug() {
 /**
  * Check if Advanced custom login is active.
  *
+ * @param int $blog_id Site ID. Zero uses the current site.
  * @return bool
  */
-function lgre_is_advanced_login_active() {
-    if ( ! lgre_is_advanced_section_enabled() ) {
+function lgre_is_advanced_login_active( $blog_id = 0 ) {
+    if ( ! lgre_is_advanced_section_enabled( $blog_id ) ) {
         return false;
     }
 
-    $login_slug   = lgre_get_advanced_login_slug();
-    $protect_slug = lgre_get_protect_default_slug();
+    $login_slug   = lgre_get_advanced_login_slug( $blog_id );
+    $protect_slug = lgre_get_protect_default_slug( $blog_id );
 
-    // Both fields are required for Advanced to be considered active (prevents lockouts / misconfig).
-    if ( '' === $login_slug || '' === $protect_slug ) {
+    if ( '' === $login_slug || '' === $protect_slug || $login_slug === $protect_slug ) {
         return false;
     }
 
@@ -183,119 +284,448 @@ function lgre_is_advanced_login_active() {
 /**
  * Check if default login URL protection is active.
  *
+ * @param int $blog_id Site ID. Zero uses the current site.
  * @return bool
  */
-function lgre_is_protect_default_login_active() {
-    // Default endpoints are protected only when Advanced is active (custom login must exist).
-    return lgre_is_advanced_login_active();
+function lgre_is_protect_default_login_active( $blog_id = 0 ) {
+    return lgre_is_advanced_login_active( $blog_id );
+}
+
+/**
+ * Check whether a site uses PATHINFO permalinks containing index.php.
+ *
+ * @param int $blog_id Site ID. Zero uses the current site.
+ * @return bool
+ */
+function lgre_advanced_login_uses_index_permalinks( $blog_id = 0 ) {
+    $structure = lgre_get_advanced_login_blog_option( 'permalink_structure', '', $blog_id );
+    $structure = is_string( $structure ) ? trim( $structure ) : '';
+
+    if ( '' === $structure ) {
+        return false;
+    }
+
+    return 1 === preg_match( '#^/*index\.php(?:/|$)#i', $structure );
+}
+
+/**
+ * Check whether a site can use a custom path without index.php.
+ *
+ * Plain and PATHINFO permalink modes use the query-string endpoint because
+ * they cannot reliably route /custom-slug/ on every supported web server.
+ *
+ * @param int $blog_id Site ID. Zero uses the current site.
+ * @return bool
+ */
+function lgre_advanced_login_uses_pretty_permalinks( $blog_id = 0 ) {
+    $structure = lgre_get_advanced_login_blog_option( 'permalink_structure', '', $blog_id );
+    $structure = is_string( $structure ) ? trim( $structure ) : '';
+
+    return '' !== $structure && ! lgre_advanced_login_uses_index_permalinks( $blog_id );
+}
+
+/**
+ * Resolve the effective scheme already selected by WordPress.
+ *
+ * @param string      $source_url Source URL.
+ * @param string|null $scheme     Requested scheme context.
+ * @return string|null
+ */
+function lgre_get_advanced_login_effective_scheme( $source_url = '', $scheme = null ) {
+    $source_url = is_string( $source_url ) ? trim( $source_url ) : '';
+
+    if ( 'relative' === $scheme || ( '' !== $source_url && '/' === substr( $source_url, 0, 1 ) && 0 !== strpos( $source_url, '//' ) ) ) {
+        return 'relative';
+    }
+
+    $source_parts  = wp_parse_url( $source_url );
+    $source_scheme = isset( $source_parts['scheme'] ) ? strtolower( (string) $source_parts['scheme'] ) : '';
+
+    if ( in_array( $source_scheme, array( 'http', 'https' ), true ) ) {
+        return $source_scheme;
+    }
+
+    if ( in_array( $scheme, array( 'http', 'https' ), true ) ) {
+        return $scheme;
+    }
+
+    if ( in_array( $scheme, array( 'login', 'login_post', 'admin' ), true ) ) {
+        return ( is_ssl() || force_ssl_admin() ) ? 'https' : 'http';
+    }
+
+    return null;
 }
 
 /**
  * Custom login base URL.
  *
+ * @param int         $blog_id    Site ID. Zero uses the current site.
+ * @param string      $source_url Source URL whose effective scheme should be preserved.
+ * @param string|null $scheme     Requested scheme context.
  * @return string|false
  */
-function lgre_get_advanced_login_base_url() {
-    if ( ! lgre_is_advanced_login_active() ) {
+function lgre_get_advanced_login_base_url( $blog_id = 0, $source_url = '', $scheme = null ) {
+    $blog_id = absint( $blog_id );
+
+    if ( ! lgre_is_advanced_login_active( $blog_id ) ) {
         return false;
     }
 
-    $slug = lgre_get_advanced_login_slug();
+    $slug = lgre_get_advanced_login_slug( $blog_id );
     if ( '' === $slug ) {
         return false;
     }
 
-    return trailingslashit( home_url( '/' . ltrim( $slug, '/' ) ) );
+    $effective_scheme = lgre_get_advanced_login_effective_scheme( $source_url, $scheme );
+    $home_base        = get_home_url( $blog_id > 0 ? $blog_id : null, '', $effective_scheme );
+
+    if ( lgre_advanced_login_uses_pretty_permalinks( $blog_id ) ) {
+        return trailingslashit( untrailingslashit( $home_base ) . '/' . ltrim( $slug, '/' ) );
+    }
+
+    if ( 'relative' === $effective_scheme && '' === $home_base ) {
+        $home_base = '/';
+    }
+
+    return add_query_arg( 'lgre_login', $slug, trailingslashit( $home_base ) );
 }
 
 /**
- * Get request path relative to home path.
+ * Normalize a URI path without destroying valid percent-encoded octets.
  *
- * @return string
+ * @param string $path Raw URI path.
+ * @return string|false Normalized path, or false for an invalid path.
  */
-function lgre_get_relative_request_path() {
-    $uri_raw = isset( $_SERVER['REQUEST_URI'] )
-        ? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) )
-        : '';
+function lgre_normalize_advanced_login_uri_path( $path ) {
+    $path = is_string( $path ) ? $path : '';
 
-    // Strip ASCII control characters (defense-in-depth).
-    $uri_raw = preg_replace( '/[\x00-\x1F\x7F]/u', '', $uri_raw );
-    $uri_raw = is_string( $uri_raw ) ? $uri_raw : '';
+    if ( strlen( $path ) > 2048 ) {
+        return false;
+    }
 
-    /**
-     * HARDENING (#1): length limit to avoid pathological/DoS-like URIs.
-     * 2048 is a conservative, practical ceiling for request-line components.
-     */
-    if ( strlen( $uri_raw ) > 2048 ) {
+    if ( preg_match( '/[\x00-\x1F\x7F]/', $path ) ) {
+        return false;
+    }
+
+    if ( false !== strpos( $path, '\\' ) ) {
+        return false;
+    }
+
+    if ( preg_match( '/%(?![0-9A-Fa-f]{2})/', $path ) ) {
+        return false;
+    }
+
+    $path = rawurldecode( $path );
+
+    if ( preg_match( '/[\x00-\x1F\x7F]/', $path ) ) {
+        return false;
+    }
+
+    if ( '' === $path ) {
         return '';
     }
 
-    // Normalize to a relative URL starting with "/".
-    if ( '' !== $uri_raw && '/' !== substr( $uri_raw, 0, 1 ) ) {
-        $uri_raw = '/' . ltrim( $uri_raw, '/' );
+    $path = wp_check_invalid_utf8( $path );
+    if ( '' === $path ) {
+        return false;
     }
 
-    // Sanitize as URL (relative URLs are allowed by esc_url_raw()).
-    $uri = esc_url_raw( $uri_raw );
-
-    $uri_parts = wp_parse_url( $uri );
-    $path      = isset( $uri_parts['path'] ) ? (string) $uri_parts['path'] : '';
-
-    // Decode and normalize only the path segment.
-    $path = rawurldecode( $path );
-
-    // HARDENING (#1): collapse multiple slashes.
     $path = preg_replace( '~/{2,}~', '/', $path );
-    $path = is_string( $path ) ? $path : '';
+    if ( ! is_string( $path ) ) {
+        return false;
+    }
 
-    $path = trim( $path, '/' );
+    return trim( $path, '/' );
+}
 
-    $home_url       = home_url( '/' );
-    $home_url_parts = wp_parse_url( $home_url );
-    $home_path      = isset( $home_url_parts['path'] ) ? trim( (string) $home_url_parts['path'], '/' ) : '';
+/**
+ * Make a normalized path relative to a WordPress base URL.
+ *
+ * @param string $path     Raw URI path.
+ * @param string $base_url Base URL.
+ * @return string|false
+ */
+function lgre_make_advanced_login_path_relative( $path, $base_url ) {
+    $path = lgre_normalize_advanced_login_uri_path( $path );
+    if ( false === $path ) {
+        return false;
+    }
 
-    if ( '' === $home_path ) {
+    $base_url       = is_string( $base_url ) && '' !== $base_url ? $base_url : home_url( '/' );
+    $base_url_parts = wp_parse_url( $base_url );
+    $base_path_raw  = isset( $base_url_parts['path'] ) ? (string) $base_url_parts['path'] : '';
+    $base_path      = lgre_normalize_advanced_login_uri_path( $base_path_raw );
+
+    if ( false === $base_path ) {
+        return false;
+    }
+
+    if ( '' === $base_path ) {
         return $path;
     }
 
-    if ( $path === $home_path ) {
+    if ( $path === $base_path ) {
         return '';
     }
 
-    if ( 0 === strpos( $path, $home_path . '/' ) ) {
-        return substr( $path, strlen( $home_path ) + 1 );
+    if ( 0 === strpos( $path, $base_path . '/' ) ) {
+        return substr( $path, strlen( $base_path ) + 1 );
     }
 
     return $path;
 }
 
 /**
- * Test if relative path matches login slug (also last-segment match).
+ * Get request path relative to a WordPress base URL.
+ *
+ * @param string $base_url Base URL. Defaults to home_url().
+ * @return string|false
+ */
+function lgre_get_relative_request_path( $base_url = '' ) {
+    // Keep the URI otherwise unmodified until the dedicated parser validates
+    // literal backslashes and percent-encoded octets.
+    // phpcs:disable WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+    $uri_raw = isset( $_SERVER['REQUEST_URI'] ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : '';
+    // phpcs:enable WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+
+    if ( ! is_string( $uri_raw ) ) {
+        return false;
+    }
+
+    if ( strlen( $uri_raw ) > 2048 || preg_match( '/[\x00-\x1F\x7F]/', $uri_raw ) ) {
+        return false;
+    }
+
+    if ( '' !== $uri_raw && '/' !== substr( $uri_raw, 0, 1 ) && ! preg_match( '#^https?://#i', $uri_raw ) ) {
+        $uri_raw = '/' . ltrim( $uri_raw, '/' );
+    }
+
+    $uri_parts = wp_parse_url( $uri_raw );
+    if ( false === $uri_parts ) {
+        return false;
+    }
+
+    $path = isset( $uri_parts['path'] ) ? (string) $uri_parts['path'] : '';
+
+    return lgre_make_advanced_login_path_relative( $path, $base_url );
+}
+
+/**
+ * Get the executed script path relative to a WordPress base URL.
+ *
+ * This supplements REQUEST_URI checks when a web server has already decoded
+ * an encoded wp-login.php path before handing the request to PHP.
+ *
+ * @param string $base_url Base URL.
+ * @return string
+ */
+function lgre_get_relative_server_script_path( $base_url = '' ) {
+    $candidates = array( 'SCRIPT_NAME', 'PHP_SELF' );
+
+    foreach ( $candidates as $key ) {
+        if ( ! isset( $_SERVER[ $key ] ) ) {
+            continue;
+        }
+
+        // Keep the server path otherwise unmodified until the dedicated parser
+        // validates literal backslashes.
+        // phpcs:disable WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+        $script_path = wp_unslash( $_SERVER[ $key ] );
+        // phpcs:enable WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+        if ( ! is_string( $script_path ) ) {
+            continue;
+        }
+
+        $parts = wp_parse_url( $script_path );
+
+        if ( false === $parts ) {
+            continue;
+        }
+
+        $path     = isset( $parts['path'] ) ? (string) $parts['path'] : '';
+        $relative = lgre_make_advanced_login_path_relative( $path, $base_url );
+
+        if ( is_string( $relative ) && '' !== $relative ) {
+            return $relative;
+        }
+    }
+
+    return '';
+}
+
+/**
+ * Test if the relative request path exactly matches the login slug.
  *
  * @param string $relative_path Path.
  * @param string $slug          Slug.
  * @return bool
  */
 function lgre_request_matches_login_slug( $relative_path, $slug ) {
-    $relative_path = trim( (string) $relative_path, '/' );
-    $slug          = trim( (string) $slug, '/' );
-
-    if ( '' === $slug ) {
+    if ( ! is_string( $relative_path ) ) {
         return false;
     }
 
-    if ( $relative_path === $slug ) {
-        return true;
+    $relative_path = trim( $relative_path, '/' );
+    $slug          = trim( (string) $slug, '/' );
+
+    if ( '' === $slug || '' === $relative_path || false !== strpos( $relative_path, '/' ) ) {
+        return false;
     }
 
-    if ( preg_match( '~(^|/)' . preg_quote( $slug, '~' ) . '/?$~', $relative_path ) ) {
-        return true;
-    }
-
-    return false;
+    return rawurldecode( $slug ) === $relative_path;
 }
 
+/**
+ * Check whether a request path is an exact canonical WordPress system endpoint.
+ *
+ * @param string $relative_path Path relative to site_url().
+ * @return bool
+ */
+function lgre_is_allowed_advanced_login_system_endpoint( $relative_path ) {
+    $relative_path = is_string( $relative_path ) ? trim( $relative_path, '/' ) : '';
+
+    // Never exempt PATH_INFO appended to the physical login script.
+    if ( 'wp-login.php' === $relative_path || 0 === strpos( $relative_path, 'wp-login.php/' ) ) {
+        return false;
+    }
+
+    return in_array(
+        $relative_path,
+        array(
+            'wp-admin/admin-ajax.php',
+            'wp-admin/async-upload.php',
+            'wp-admin/admin-post.php',
+        ),
+        true
+    );
+}
+
+/**
+ * Test if the current request matches the active custom login endpoint.
+ *
+ * @param string $relative_path Path relative to home_url().
+ * @param string $slug          Login slug.
+ * @return bool
+ */
+function lgre_request_matches_advanced_login( $relative_path, $slug ) {
+    if ( ! is_string( $relative_path ) ) {
+        return false;
+    }
+
+    if ( lgre_advanced_login_uses_pretty_permalinks() ) {
+        return lgre_request_matches_login_slug( $relative_path, $slug );
+    }
+
+    /*
+     * This public query parameter only selects a read-only login route. A nonce
+     * would make the public login URL session-specific and is not appropriate.
+     */
+    // phpcs:disable WordPress.Security.NonceVerification.Recommended
+    if ( ! isset( $_GET['lgre_login'] ) || ! is_string( $_GET['lgre_login'] ) ) {
+        return false;
+    }
+
+    $requested_slug = sanitize_title( wp_unslash( $_GET['lgre_login'] ) );
+    // phpcs:enable WordPress.Security.NonceVerification.Recommended
+    $relative_path = trim( (string) $relative_path, '/' );
+
+    return in_array( $relative_path, array( '', 'index.php' ), true ) && '' !== $slug && $requested_slug === $slug;
+}
+
+/**
+ * Get the custom endpoint path used as the current script context.
+ *
+ * @return string
+ */
+function lgre_get_advanced_login_context_script_name() {
+    $base = lgre_get_advanced_login_base_url( 0, '', 'login' );
+    if ( ! $base ) {
+        return '/';
+    }
+
+    $parts = wp_parse_url( $base );
+    $path  = is_array( $parts ) && isset( $parts['path'] ) ? (string) $parts['path'] : '/';
+
+    if ( '' === $path ) {
+        $path = '/';
+    }
+
+    if ( '/' !== substr( $path, 0, 1 ) ) {
+        $path = '/' . $path;
+    }
+
+    return $path;
+}
+
+/**
+ * Establish the standard WordPress login-screen context for the custom route.
+ *
+ * @return void
+ */
+function lgre_set_advanced_login_request_context() {
+    global $pagenow;
+
+    $pagenow     = 'wp-login.php';
+    $script_name = lgre_get_advanced_login_context_script_name();
+
+    $_SERVER['SCRIPT_NAME'] = $script_name; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotValidated -- Internal request context, not user-controlled output.
+    $_SERVER['PHP_SELF']    = $script_name; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotValidated -- Internal request context, not user-controlled output.
+}
+
+/**
+ * Detect the custom login endpoint and establish its context before init.
+ *
+ * @return bool True when the current request is the custom login endpoint.
+ */
+function lgre_prepare_advanced_login_request_context() {
+    if ( defined( 'LGRE_LOGIN_PROXY_REQUEST' ) && LGRE_LOGIN_PROXY_REQUEST ) {
+        lgre_set_advanced_login_request_context();
+        return true;
+    }
+
+    if ( lgre_is_advanced_login_disabled_by_config() ) {
+        return false;
+    }
+
+    if ( defined( 'WP_CLI' ) && WP_CLI ) {
+        return false;
+    }
+    if ( function_exists( 'wp_doing_ajax' ) && wp_doing_ajax() ) {
+        return false;
+    }
+    if ( defined( 'REST_REQUEST' ) && REST_REQUEST ) {
+        return false;
+    }
+    if ( defined( 'XMLRPC_REQUEST' ) && XMLRPC_REQUEST ) {
+        return false;
+    }
+
+    if ( ! lgre_is_advanced_login_active() ) {
+        return false;
+    }
+
+    $relative_path = lgre_get_relative_request_path();
+    $slug          = lgre_get_advanced_login_slug();
+
+    if ( ! lgre_request_matches_advanced_login( $relative_path, $slug ) ) {
+        return false;
+    }
+
+    define( 'LGRE_LOGIN_PROXY_REQUEST', true );
+    lgre_set_advanced_login_request_context();
+
+    return true;
+}
+
+// The module is loaded during plugins_loaded; establish context immediately for later callbacks.
+lgre_prepare_advanced_login_request_context();
+add_action( 'plugins_loaded', 'lgre_prepare_advanced_login_request_context', 1 );
+
 function lgre_handle_advanced_login_routing() {
+
+    if ( lgre_prepare_advanced_login_request_context() ) {
+        return;
+    }
 
     if ( lgre_is_advanced_login_disabled_by_config() ) {
         return;
@@ -314,66 +744,37 @@ function lgre_handle_advanced_login_routing() {
         return;
     }
 
-    $relative_path = lgre_get_relative_request_path();
+    $site_url_base      = site_url( '/' );
+    $site_relative_path = lgre_get_relative_request_path( $site_url_base );
+    $site_relative_path = is_string( $site_relative_path ) ? $site_relative_path : '';
+    $server_script_path = lgre_get_relative_server_script_path( $site_url_base );
 
-    // CUSTOM LOGIN SLUG HANDLING
-    if ( lgre_is_advanced_login_active() ) {
-        $slug = lgre_get_advanced_login_slug();
-
-        if ( lgre_request_matches_login_slug( $relative_path, $slug ) ) {
-
-            if ( is_user_logged_in() ) {
-                $action = lgre_get_login_action();
-
-                if ( '' === $action || 'login' === $action ) {
-                    wp_safe_redirect( admin_url(), 302 );
-                    exit;
-                }
-            }
-
-            if ( defined( 'LGRE_SERVING_LOGIN_PROXY' ) && LGRE_SERVING_LOGIN_PROXY ) {
-                return;
-            }
-
-            define( 'LGRE_SERVING_LOGIN_PROXY', true );
-
-            global $pagenow, $user_login, $error;
-
-            $pagenow = 'wp-login.php';
-
-            if ( ! isset( $user_login ) ) {
-                $user_login = '';
-            }
-            if ( ! isset( $error ) ) {
-                $error = '';
-            }
-
-            $_SERVER['SCRIPT_NAME'] = '/wp-login.php'; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotValidated
-            $_SERVER['PHP_SELF']    = '/wp-login.php'; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotValidated
-
-            require ABSPATH . 'wp-login.php';
-            exit;
-        }
-    }
-
-    // DEFAULT PATH PROTECTION (wp-login.php / wp-admin)
+    
     if ( lgre_is_protect_default_login_active() ) {
 
-        $is_wp_login = ( 0 === strpos( $relative_path, 'wp-login.php' ) );
-        $is_wp_admin = ( 'wp-admin' === $relative_path || 0 === strpos( $relative_path, 'wp-admin/' ) );
+        $is_wp_login = (
+            'wp-login.php' === $site_relative_path ||
+            0 === strpos( $site_relative_path, 'wp-login.php/' ) ||
+            'wp-login.php' === $server_script_path ||
+            0 === strpos( $server_script_path, 'wp-login.php/' )
+        );
+        $is_wp_admin = (
+            'wp-admin' === $site_relative_path ||
+            0 === strpos( $site_relative_path, 'wp-admin/' ) ||
+            'wp-admin' === $server_script_path ||
+            0 === strpos( $server_script_path, 'wp-admin/' )
+        );
 
         if ( ! $is_wp_login && ! $is_wp_admin ) {
             return;
         }
 
-        // --- HARDENING: ALLOW AJAX AND SYSTEM ENDPOINTS ---
-        if ( strpos( $relative_path, 'admin-ajax.php' ) !== false ) {
+        // Only canonical wp-admin endpoints may bypass this routing guard.
+        // A request executed through wp-login.php remains protected even if its
+        // PATH_INFO contains the name of an otherwise allowed endpoint.
+        if ( ! $is_wp_login && $is_wp_admin && lgre_is_allowed_advanced_login_system_endpoint( $site_relative_path ) ) {
             return;
         }
-        if ( strpos( $relative_path, 'async-upload.php' ) !== false ) {
-            return;
-        }
-        // ---------------------------------------------------
 
         if ( is_user_logged_in() ) {
             return;
@@ -387,9 +788,9 @@ function lgre_handle_advanced_login_routing() {
             }
         }
 
-        $slug = lgre_get_protect_default_slug(); // already guarded by hardening #1
+        $slug = lgre_get_protect_default_slug();
 
-        // "404" slug: redirect to /404/ to trigger the theme 404 template on a clean URL.
+        
         if ( '404' === trim( (string) $slug, '/' ) ) {
             wp_safe_redirect( home_url( '/404/' ), 302 );
             exit;
@@ -429,6 +830,102 @@ function lgre_handle_advanced_login_routing() {
 add_action( 'init', 'lgre_handle_advanced_login_routing', 0 );
 
 /**
+ * Serve wp-login.php after init/wp_loaded and before frontend redirects.
+ *
+ * @return void
+ */
+function lgre_serve_advanced_login_request() {
+    if ( ! defined( 'LGRE_LOGIN_PROXY_REQUEST' ) || ! LGRE_LOGIN_PROXY_REQUEST ) {
+        return;
+    }
+
+    if ( defined( 'LGRE_SERVING_LOGIN_PROXY' ) && LGRE_SERVING_LOGIN_PROXY ) {
+        return;
+    }
+
+    define( 'LGRE_SERVING_LOGIN_PROXY', true );
+    lgre_set_advanced_login_request_context();
+
+    if ( is_user_logged_in() ) {
+        $action = lgre_get_login_action();
+
+        if ( ( '' === $action || 'login' === $action ) && ! lgre_is_login_reauthentication_requested() ) {
+            wp_safe_redirect( admin_url(), 302 );
+            exit;
+        }
+    }
+
+    global $pagenow, $user_login, $error, $action, $interim_login;
+
+    $pagenow = 'wp-login.php';
+
+    if ( ! isset( $user_login ) ) {
+        $user_login = '';
+    }
+    if ( ! isset( $error ) ) {
+        $error = '';
+    }
+
+    status_header( 200 );
+
+    require ABSPATH . 'wp-login.php';
+    exit;
+}
+add_action( 'parse_request', 'lgre_serve_advanced_login_request', PHP_INT_MIN, 0 );
+
+/**
+ * Keep core email-confirmation redirects on the custom login endpoint.
+ *
+ * WordPress core uses relative wp-login.php URLs after successful password
+ * recovery and user registration. Rewrite only those exact core redirects
+ * while serving the custom login endpoint.
+ *
+ * @param string $location Redirect location.
+ * @param int    $status   HTTP status code.
+ * @return string
+ */
+function lgre_filter_advanced_login_lostpassword_redirect( $location, $status ) {
+    if ( ! defined( 'LGRE_LOGIN_PROXY_REQUEST' ) || ! LGRE_LOGIN_PROXY_REQUEST ) {
+        return $location;
+    }
+
+    if ( ! is_string( $location ) || '' === trim( $location ) ) {
+        return $location;
+    }
+
+    $parts = wp_parse_url( $location );
+    if ( false === $parts ) {
+        return $location;
+    }
+
+    $path = isset( $parts['path'] ) ? ltrim( (string) $parts['path'], '/' ) : '';
+    if ( 'wp-login.php' !== $path ) {
+        return $location;
+    }
+
+    $query_args = array();
+    if ( ! empty( $parts['query'] ) ) {
+        parse_str( (string) $parts['query'], $query_args );
+    }
+
+    if (
+        ! isset( $query_args['checkemail'] ) ||
+        ! is_string( $query_args['checkemail'] ) ||
+        ! in_array( $query_args['checkemail'], array( 'confirm', 'registered' ), true )
+    ) {
+        return $location;
+    }
+
+    $base = lgre_get_advanced_login_base_url( 0, '', 'login' );
+    if ( ! $base ) {
+        return $location;
+    }
+
+    return add_query_arg( $query_args, $base );
+}
+add_filter( 'wp_redirect', 'lgre_filter_advanced_login_lostpassword_redirect', 10, 2 );
+
+/**
  * Filter login URL to use custom login slug.
  *
  * @param string $login_url    Default URL.
@@ -441,7 +938,7 @@ function lgre_filter_login_url( $login_url, $redirect, $force_reauth ) {
         return $login_url;
     }
 
-    $base = lgre_get_advanced_login_base_url();
+    $base = lgre_get_advanced_login_base_url( 0, $login_url );
 
     if ( ! $base ) {
         return $login_url;
@@ -473,7 +970,7 @@ function lgre_filter_lostpassword_url( $lostpassword_url, $redirect ) {
         return $lostpassword_url;
     }
 
-    $base = lgre_get_advanced_login_base_url();
+    $base = lgre_get_advanced_login_base_url( 0, $lostpassword_url );
 
     if ( ! $base ) {
         return $lostpassword_url;
@@ -500,7 +997,7 @@ function lgre_filter_register_url( $register_url ) {
         return $register_url;
     }
 
-    $base = lgre_get_advanced_login_base_url();
+    $base = lgre_get_advanced_login_base_url( 0, $register_url );
 
     if ( ! $base ) {
         return $register_url;
@@ -524,30 +1021,41 @@ add_filter( 'register_url', 'lgre_filter_register_url', 10, 1 );
  * @param int    $blog_id Blog ID.
  * @return string
  */
-function lgre_filter_site_url_for_login( $url, $path, $scheme, $blog_id ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter
+function lgre_filter_site_url_for_login( $url, $path, $scheme, $blog_id ) {
     if ( lgre_is_advanced_login_disabled_by_config() ) {
         return $url;
     }
 
-    $base = lgre_get_advanced_login_base_url();
+    $base = lgre_get_advanced_login_base_url( $blog_id, $url, $scheme );
 
     if ( ! $base ) {
         return $url;
     }
 
-    $path_norm = ltrim( (string) $path, '/' );
+    $path_parts = wp_parse_url( '/' . ltrim( (string) $path, '/' ) );
+    $path_norm  = isset( $path_parts['path'] ) ? ltrim( (string) $path_parts['path'], '/' ) : '';
 
     if ( 'wp-login.php' !== $path_norm ) {
         return $url;
     }
 
-    $parts = wp_parse_url( $url );
-    if ( ! empty( $parts['query'] ) ) {
-        $query_args = array();
-        parse_str( $parts['query'], $query_args );
-        if ( is_array( $query_args ) && ! empty( $query_args ) ) {
-            $base = add_query_arg( $query_args, $base );
+    $query_args = array();
+
+    if ( ! empty( $path_parts['query'] ) ) {
+        parse_str( (string) $path_parts['query'], $query_args );
+    }
+
+    $url_parts = wp_parse_url( $url );
+    if ( ! empty( $url_parts['query'] ) ) {
+        $url_query_args = array();
+        parse_str( (string) $url_parts['query'], $url_query_args );
+        if ( is_array( $url_query_args ) ) {
+            $query_args = array_merge( $query_args, $url_query_args );
         }
+    }
+
+    if ( ! empty( $query_args ) ) {
+        $base = add_query_arg( $query_args, $base );
     }
 
     return $base;
@@ -555,12 +1063,39 @@ function lgre_filter_site_url_for_login( $url, $path, $scheme, $blog_id ) { // p
 add_filter( 'site_url', 'lgre_filter_site_url_for_login', 10, 4 );
 
 /**
+ * Filter network_site_url() calls for wp-login.php to use the custom login slug.
+ *
+ * @param string      $url    URL.
+ * @param string      $path   Path.
+ * @param string|null $scheme Scheme.
+ * @return string
+ */
+function lgre_filter_network_site_url_for_login( $url, $path, $scheme ) {
+    if ( ! is_multisite() ) {
+        return $url;
+    }
+
+    $network = get_network();
+    if ( ! $network ) {
+        return $url;
+    }
+
+    $main_site_id = get_main_site_id( (int) $network->id );
+    if ( $main_site_id < 1 ) {
+        return $url;
+    }
+
+    return lgre_filter_site_url_for_login( $url, $path, $scheme, $main_site_id );
+}
+add_filter( 'network_site_url', 'lgre_filter_network_site_url_for_login', 10, 3 );
+
+/**
  * Redirect already logged-in users away from the core wp-login.php screen.
  *
  * @return void
  */
 function lgre_redirect_logged_in_from_login_screen() {
-    if ( lgre_is_advanced_login_disabled_by_config() ) {
+    if ( ! lgre_is_advanced_login_active() ) {
         return;
     }
 
@@ -570,7 +1105,7 @@ function lgre_redirect_logged_in_from_login_screen() {
 
     $action = lgre_get_login_action();
 
-    if ( '' === $action || 'login' === $action ) {
+    if ( ( '' === $action || 'login' === $action ) && ! lgre_is_login_reauthentication_requested() ) {
         wp_safe_redirect( admin_url(), 302 );
         exit;
     }

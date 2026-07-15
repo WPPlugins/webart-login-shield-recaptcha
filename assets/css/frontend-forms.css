@@ -1,52 +1,46 @@
-/* Wrapper for Elementor Forms reCAPTCHA */
+
 .elementor-widget-form .lgre-recaptcha-wrapper {
-    display: flex; /* Changed from block to flex for alignment control */
+    display: flex;
     width: 100%;
     margin-top: 8px;
     margin-bottom: 5px;
     margin-left: 0px;
     transform-origin: left top;
-    min-height: 82px; /* safe height for reCAPTCHA v2 */
+    min-height: 82px;
 }
 
-/* Alignment Modifiers */
 .elementor-widget-form .lgre-recaptcha-wrapper.lgre-align-left {
     justify-content: flex-start;
 }
 
 .elementor-widget-form .lgre-recaptcha-wrapper.lgre-align-center {
     justify-content: center;
-    transform-origin: center top; /* Ensure scaling happens from center */
+    transform-origin: center top;
 }
 
 .elementor-widget-form .lgre-recaptcha-wrapper.lgre-align-right {
     justify-content: flex-end;
-    transform-origin: right top; /* Ensure scaling happens from right */
+    transform-origin: right top;
 }
 
-/* RTL support */
 body.rtl .elementor-widget-form .lgre-recaptcha-wrapper {
     transform-origin: right top;
 }
 
-/* Ensure widget stays on its own line */
 .elementor-widget-form .lgre-recaptcha-wrapper .g-recaptcha {
     display: block;
 }
 
-/* Reduce scale on extra small screens */
 @media (max-width: 380px) {
     .elementor-widget-form .lgre-recaptcha-wrapper {
         transform: scale(0.86);
     }
 }
 
-/* Default scale (desktop) */
 .elementor-widget-form .lgre-recaptcha-wrapper {
     transform: scale(0.90);
 }
 
-/* Visible focus for accessibility */
 .elementor-widget-form .lgre-recaptcha-wrapper:focus-visible {
     outline: 2px solid #2271b1;
     outline-offset: 3px;

@@ -41,7 +41,7 @@ function lgre_register_settings() {
     };
 
     /**
-     * HARDENING: Size limits to prevent oversized option payloads.
+     * Size limits prevent oversized option payloads.
      * - Keys: short, single-line identifiers.
      * - Whitelists: multiline text, allow more but cap to protect DB/options storage.
      */
@@ -65,13 +65,13 @@ function lgre_register_settings() {
 
     $normalize_textarea_eol = static function ( $value ) {
         $value = is_string( $value ) ? $value : '';
-        // Normalize Windows/mac EOLs to "\n" for consistency.
+        
         $value = str_replace( array( "\r\n", "\r" ), "\n", $value );
         return $value;
     };
 
     /**
-     * HARDENING + PHPCS:
+     * Verified settings POST access:
      * Capture POST only when nonce is valid for our settings group.
      * This eliminates "NonceVerification.Missing" and ensures we never use POST unless verified.
      */
@@ -87,7 +87,7 @@ function lgre_register_settings() {
         $nonce = isset( $_POST['_wpnonce'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['_wpnonce'] ) ) : '';
         if ( '' !== $nonce && wp_verify_nonce( $nonce, 'lgre_recaptcha_group-options' ) ) {
             $nonce_ok = true;
-            // Unslash once, then use $posted everywhere below (no direct $_POST access).
+            
             $posted = is_array( $_POST ) ? wp_unslash( $_POST ) : array();
         }
     }
@@ -119,13 +119,64 @@ function lgre_register_settings() {
         return $normalize_checkbox( $raw );
     };
 
+    $is_recaptcha_verification_ajax = static function () {
+        if ( ! wp_doing_ajax() || ! current_user_can( 'manage_options' ) ) {
+            return false;
+        }
+
+        $action = isset( $_POST['action'] ) ? sanitize_key( wp_unslash( (string) $_POST['action'] ) ) : '';
+        if ( ! in_array( $action, array( 'lgre_verify_recaptcha_admin', 'lgre_verify_recaptcha_v3_admin' ), true ) ) {
+            return false;
+        }
+
+        $nonce = isset( $_POST['nonce'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['nonce'] ) ) : '';
+        return ( '' !== $nonce && wp_verify_nonce( $nonce, 'lgre_verify_recaptcha_admin' ) );
+    };
+
     $compute_fp = static function ( $site_key, $secret_key ) {
+        if ( function_exists( 'lgre_recaptcha_compute_fingerprint' ) ) {
+            return lgre_recaptcha_compute_fingerprint( $site_key, $secret_key );
+        }
+
         $site_key   = is_string( $site_key ) ? trim( $site_key ) : '';
         $secret_key = is_string( $secret_key ) ? trim( $secret_key ) : '';
         return hash( 'sha256', $site_key . '|' . $secret_key );
     };
 
-    $is_recaptcha_enable_allowed = static function () use ( $get_posted_string, $compute_fp, $has_posted ) {
+    $normalize_recaptcha_type = static function ( $value ) {
+        if ( function_exists( 'lgre_normalize_recaptcha_type' ) ) {
+            return lgre_normalize_recaptcha_type( $value );
+        }
+
+        $value = is_string( $value ) ? sanitize_key( $value ) : '';
+        return ( defined( 'LGRE_RECAPTCHA_TYPE_V3' ) && LGRE_RECAPTCHA_TYPE_V3 === $value ) ? LGRE_RECAPTCHA_TYPE_V3 : 'v2_checkbox';
+    };
+
+    $normalize_v3_score_threshold = static function ( $value ) {
+        if ( function_exists( 'lgre_normalize_recaptcha_v3_score_threshold' ) ) {
+            return lgre_normalize_recaptcha_v3_score_threshold( $value );
+        }
+
+        if ( is_string( $value ) ) {
+            $value = str_replace( ',', '.', trim( $value ) );
+        }
+
+        if ( ! is_numeric( $value ) ) {
+            $value = defined( 'LGRE_RECAPTCHA_V3_DEFAULT_SCORE_THRESHOLD' ) ? LGRE_RECAPTCHA_V3_DEFAULT_SCORE_THRESHOLD : '0.5';
+        }
+
+        $value = (float) $value;
+
+        if ( $value < 0 ) {
+            $value = 0;
+        } elseif ( $value > 1 ) {
+            $value = 1;
+        }
+
+        return rtrim( rtrim( number_format( $value, 2, '.', '' ), '0' ), '.' );
+    };
+
+    $is_recaptcha_v2_enable_allowed = static function () use ( $get_posted_string, $compute_fp, $has_posted ) {
 
         $verified = ( '1' === (string) get_option( LGRE_OPTION_RECAPTCHA_VERIFIED, '0' ) );
         if ( ! $verified ) {
@@ -159,6 +210,100 @@ function lgre_register_settings() {
         return hash_equals( $stored_fp, $current_fp );
     };
 
+    $is_recaptcha_v3_enable_allowed = static function () use ( $get_posted_string, $compute_fp, $has_posted ) {
+
+        if ( ! defined( 'LGRE_OPTION_RECAPTCHA_V3_VERIFIED' ) || ! defined( 'LGRE_OPTION_RECAPTCHA_V3_VERIFIED_FINGERPRINT' ) ) {
+            return false;
+        }
+
+        $verified = ( '1' === (string) get_option( LGRE_OPTION_RECAPTCHA_V3_VERIFIED, '0' ) );
+        if ( ! $verified ) {
+            return false;
+        }
+
+        $stored_fp = (string) get_option( LGRE_OPTION_RECAPTCHA_V3_VERIFIED_FINGERPRINT, '' );
+        if ( '' === $stored_fp ) {
+            return false;
+        }
+
+        $has_post_site   = defined( 'LGRE_OPTION_RECAPTCHA_V3_SITE_KEY' ) && $has_posted( LGRE_OPTION_RECAPTCHA_V3_SITE_KEY );
+        $has_post_secret = defined( 'LGRE_OPTION_RECAPTCHA_V3_SECRET_KEY' ) && $has_posted( LGRE_OPTION_RECAPTCHA_V3_SECRET_KEY );
+
+        if ( $has_post_site && $has_post_secret ) {
+            $posted_site   = $get_posted_string( LGRE_OPTION_RECAPTCHA_V3_SITE_KEY );
+            $posted_secret = $get_posted_string( LGRE_OPTION_RECAPTCHA_V3_SECRET_KEY );
+
+            $current_fp = $compute_fp( $posted_site, $posted_secret );
+            return hash_equals( $stored_fp, $current_fp );
+        }
+
+        $site_key   = defined( 'LGRE_OPTION_RECAPTCHA_V3_SITE_KEY' ) ? (string) get_option( LGRE_OPTION_RECAPTCHA_V3_SITE_KEY, '' ) : '';
+        $secret_key = defined( 'LGRE_OPTION_RECAPTCHA_V3_SECRET_KEY' ) ? (string) get_option( LGRE_OPTION_RECAPTCHA_V3_SECRET_KEY, '' ) : '';
+
+        $current_fp = $compute_fp( $site_key, $secret_key );
+        return hash_equals( $stored_fp, $current_fp );
+    };
+
+    $get_effective_recaptcha_type = static function () use ( $get_posted_string, $has_posted, $is_recaptcha_v2_enable_allowed, $is_recaptcha_v3_enable_allowed, $normalize_recaptcha_type ) {
+        $existing = function_exists( 'lgre_get_recaptcha_type' ) ? lgre_get_recaptcha_type() : ( defined( 'LGRE_RECAPTCHA_TYPE_V2' ) ? LGRE_RECAPTCHA_TYPE_V2 : 'v2_checkbox' );
+        $requested = $existing;
+
+        if ( defined( 'LGRE_OPTION_RECAPTCHA_TYPE' ) && $has_posted( LGRE_OPTION_RECAPTCHA_TYPE ) ) {
+            $requested = $normalize_recaptcha_type( $get_posted_string( LGRE_OPTION_RECAPTCHA_TYPE ) );
+        } elseif ( defined( 'LGRE_OPTION_RECAPTCHA_CONFIG_TYPE' ) && $has_posted( LGRE_OPTION_RECAPTCHA_CONFIG_TYPE ) ) {
+            $requested = $normalize_recaptcha_type( $get_posted_string( LGRE_OPTION_RECAPTCHA_CONFIG_TYPE ) );
+        }
+
+        if ( defined( 'LGRE_RECAPTCHA_TYPE_V3' ) && LGRE_RECAPTCHA_TYPE_V3 === $requested && ! $is_recaptcha_v3_enable_allowed() ) {
+            return $existing;
+        }
+
+        if ( defined( 'LGRE_RECAPTCHA_TYPE_V2' ) && LGRE_RECAPTCHA_TYPE_V2 === $requested && ! $is_recaptcha_v2_enable_allowed() ) {
+            return $existing;
+        }
+
+        return $requested;
+    };
+
+    $is_recaptcha_enable_allowed = static function () use ( $get_effective_recaptcha_type, $is_recaptcha_v2_enable_allowed, $is_recaptcha_v3_enable_allowed ) {
+        $type = $get_effective_recaptcha_type();
+
+        if ( defined( 'LGRE_RECAPTCHA_TYPE_V3' ) && LGRE_RECAPTCHA_TYPE_V3 === $type ) {
+            return $is_recaptcha_v3_enable_allowed();
+        }
+
+        return $is_recaptcha_v2_enable_allowed();
+    };
+
+    $should_preserve_recaptcha_enabled_on_pending_type_switch = static function () use ( $get_posted_string, $get_existing_10, $has_posted, $is_recaptcha_v2_enable_allowed, $is_recaptcha_v3_enable_allowed, $normalize_recaptcha_type ) {
+        if ( ! defined( 'LGRE_OPTION_RECAPTCHA_CONFIG_TYPE' ) || ! $has_posted( LGRE_OPTION_RECAPTCHA_CONFIG_TYPE ) ) {
+            return false;
+        }
+
+        if ( '1' !== $get_existing_10( LGRE_OPTION_RECAPTCHA_ENABLED, '0' ) ) {
+            return false;
+        }
+
+        $existing = function_exists( 'lgre_get_recaptcha_type' ) ? lgre_get_recaptcha_type() : ( defined( 'LGRE_RECAPTCHA_TYPE_V2' ) ? LGRE_RECAPTCHA_TYPE_V2 : 'v2_checkbox' );
+        $requested = $normalize_recaptcha_type( $get_posted_string( LGRE_OPTION_RECAPTCHA_CONFIG_TYPE ) );
+
+        if ( $requested === $existing ) {
+            return false;
+        }
+
+        $requested_allowed = ( defined( 'LGRE_RECAPTCHA_TYPE_V3' ) && LGRE_RECAPTCHA_TYPE_V3 === $requested )
+            ? $is_recaptcha_v3_enable_allowed()
+            : $is_recaptcha_v2_enable_allowed();
+
+        if ( $requested_allowed ) {
+            return false;
+        }
+
+        return ( defined( 'LGRE_RECAPTCHA_TYPE_V3' ) && LGRE_RECAPTCHA_TYPE_V3 === $existing )
+            ? $is_recaptcha_v3_enable_allowed()
+            : $is_recaptcha_v2_enable_allowed();
+    };
+
     /**
      * Sanitize IP list with optional note format: "IP | reason".
      *
@@ -174,7 +319,7 @@ function lgre_register_settings() {
         $value = sanitize_textarea_field( $value );
         $value = $normalize_textarea_eol( $value );
 
-        // HARDENING: Keep the option bounded and stable even if the textarea is polluted.
+        
         $value = $limit_string( $value, $max_whitelist_len );
 
         $lines       = explode( "\n", $value );
@@ -212,14 +357,14 @@ function lgre_register_settings() {
                 continue;
             }
 
-            // Dedupe by IP to prevent DB bloat and ambiguity.
+            
             if ( isset( $seen[ $ip_part ] ) ) {
                 continue;
             }
             $seen[ $ip_part ] = true;
 
             if ( '' !== $reason_part ) {
-                // Keep note lightweight and safe; no tags, no newlines.
+                
                 $reason_part = sanitize_text_field( $reason_part );
                 $reason_part = trim( $reason_part );
 
@@ -252,11 +397,47 @@ function lgre_register_settings() {
 
     register_setting(
         'lgre_recaptcha_group',
+        LGRE_OPTION_RECAPTCHA_CONFIG_TYPE,
+        array(
+            'type'              => 'string',
+            'sanitize_callback' => function ( $value ) use ( $has_posted, $normalize_recaptcha_type, $is_recaptcha_verification_ajax ) {
+                if ( ! $has_posted( LGRE_OPTION_RECAPTCHA_CONFIG_TYPE ) && ! $is_recaptcha_verification_ajax() ) {
+                    return function_exists( 'lgre_get_recaptcha_config_type' ) ? lgre_get_recaptcha_config_type() : $normalize_recaptcha_type( get_option( LGRE_OPTION_RECAPTCHA_CONFIG_TYPE, get_option( LGRE_OPTION_RECAPTCHA_TYPE, 'v2_checkbox' ) ) );
+                }
+
+                return $normalize_recaptcha_type( $value );
+            },
+            'default'           => defined( 'LGRE_RECAPTCHA_TYPE_V2' ) ? LGRE_RECAPTCHA_TYPE_V2 : 'v2_checkbox',
+        )
+    );
+
+    register_setting(
+        'lgre_recaptcha_group',
+        LGRE_OPTION_RECAPTCHA_TYPE,
+        array(
+            'type'              => 'string',
+            'sanitize_callback' => function ( $value ) use ( $get_effective_recaptcha_type, $has_posted, $normalize_recaptcha_type, $is_recaptcha_verification_ajax ) {
+                if ( $is_recaptcha_verification_ajax() ) {
+                    return $normalize_recaptcha_type( $value );
+                }
+
+                if ( ! $has_posted( LGRE_OPTION_RECAPTCHA_TYPE ) && ( ! defined( 'LGRE_OPTION_RECAPTCHA_CONFIG_TYPE' ) || ! $has_posted( LGRE_OPTION_RECAPTCHA_CONFIG_TYPE ) ) ) {
+                    return function_exists( 'lgre_get_recaptcha_type' ) ? lgre_get_recaptcha_type() : $normalize_recaptcha_type( get_option( LGRE_OPTION_RECAPTCHA_TYPE, 'v2_checkbox' ) );
+                }
+
+                return $get_effective_recaptcha_type();
+            },
+            'default'           => defined( 'LGRE_RECAPTCHA_TYPE_V2' ) ? LGRE_RECAPTCHA_TYPE_V2 : 'v2_checkbox',
+        )
+    );
+
+    register_setting(
+        'lgre_recaptcha_group',
         LGRE_OPTION_SITE_KEY,
         array(
             'type'              => 'string',
-            'sanitize_callback' => function ( $value ) use ( $has_posted, $limit_string, $max_key_len ) {
-                if ( ! $has_posted( LGRE_OPTION_SITE_KEY ) ) {
+            'sanitize_callback' => function ( $value ) use ( $has_posted, $limit_string, $max_key_len, $is_recaptcha_verification_ajax ) {
+                if ( ! $has_posted( LGRE_OPTION_SITE_KEY ) && ! $is_recaptcha_verification_ajax() ) {
                     return lgre_get_site_key();
                 }
 
@@ -273,8 +454,8 @@ function lgre_register_settings() {
         LGRE_OPTION_SECRET_KEY,
         array(
             'type'              => 'string',
-            'sanitize_callback' => function ( $value ) use ( $has_posted, $limit_string, $max_key_len ) {
-                if ( ! $has_posted( LGRE_OPTION_SECRET_KEY ) ) {
+            'sanitize_callback' => function ( $value ) use ( $has_posted, $limit_string, $max_key_len, $is_recaptcha_verification_ajax ) {
+                if ( ! $has_posted( LGRE_OPTION_SECRET_KEY ) && ! $is_recaptcha_verification_ajax() ) {
                     return lgre_get_secret_key();
                 }
 
@@ -288,19 +469,79 @@ function lgre_register_settings() {
 
     register_setting(
         'lgre_recaptcha_group',
+        LGRE_OPTION_RECAPTCHA_V3_SITE_KEY,
+        array(
+            'type'              => 'string',
+            'sanitize_callback' => function ( $value ) use ( $has_posted, $limit_string, $max_key_len, $is_recaptcha_verification_ajax ) {
+                if ( ! $has_posted( LGRE_OPTION_RECAPTCHA_V3_SITE_KEY ) && ! $is_recaptcha_verification_ajax() ) {
+                    return function_exists( 'lgre_get_recaptcha_v3_site_key' ) ? lgre_get_recaptcha_v3_site_key() : '';
+                }
+
+                $value = is_string( $value ) ? wp_unslash( $value ) : '';
+                $value = sanitize_text_field( $value );
+                return $limit_string( $value, $max_key_len );
+            },
+            'default'           => '',
+        )
+    );
+
+    register_setting(
+        'lgre_recaptcha_group',
+        LGRE_OPTION_RECAPTCHA_V3_SECRET_KEY,
+        array(
+            'type'              => 'string',
+            'sanitize_callback' => function ( $value ) use ( $has_posted, $limit_string, $max_key_len, $is_recaptcha_verification_ajax ) {
+                if ( ! $has_posted( LGRE_OPTION_RECAPTCHA_V3_SECRET_KEY ) && ! $is_recaptcha_verification_ajax() ) {
+                    return function_exists( 'lgre_get_recaptcha_v3_secret_key' ) ? lgre_get_recaptcha_v3_secret_key() : '';
+                }
+
+                $value = is_string( $value ) ? wp_unslash( $value ) : '';
+                $value = sanitize_text_field( $value );
+                return $limit_string( $value, $max_key_len );
+            },
+            'default'           => '',
+        )
+    );
+
+    register_setting(
+        'lgre_recaptcha_group',
+        LGRE_OPTION_RECAPTCHA_V3_SCORE_THRESHOLD,
+        array(
+            'type'              => 'string',
+            'sanitize_callback' => function ( $value ) use ( $has_posted, $normalize_v3_score_threshold, $is_recaptcha_verification_ajax ) {
+                if ( ! $has_posted( LGRE_OPTION_RECAPTCHA_V3_SCORE_THRESHOLD ) && ! $is_recaptcha_verification_ajax() ) {
+                    $existing = get_option( LGRE_OPTION_RECAPTCHA_V3_SCORE_THRESHOLD, defined( 'LGRE_RECAPTCHA_V3_DEFAULT_SCORE_THRESHOLD' ) ? LGRE_RECAPTCHA_V3_DEFAULT_SCORE_THRESHOLD : '0.5' );
+                    return $normalize_v3_score_threshold( $existing );
+                }
+
+                $value = is_string( $value ) ? wp_unslash( $value ) : $value;
+                return $normalize_v3_score_threshold( $value );
+            },
+            'default'           => defined( 'LGRE_RECAPTCHA_V3_DEFAULT_SCORE_THRESHOLD' ) ? LGRE_RECAPTCHA_V3_DEFAULT_SCORE_THRESHOLD : '0.5',
+        )
+    );
+
+    register_setting(
+        'lgre_recaptcha_group',
         LGRE_OPTION_RECAPTCHA_ENABLED,
         array(
             'type'              => 'string',
-            'sanitize_callback' => function ( $value ) use ( $normalize_checkbox, $get_existing_10, $is_recaptcha_enable_allowed, $has_posted ) {
+            'sanitize_callback' => function ( $value ) use ( $normalize_checkbox, $get_existing_10, $is_recaptcha_enable_allowed, $has_posted, $is_recaptcha_verification_ajax, $should_preserve_recaptcha_enabled_on_pending_type_switch ) {
 
-                if ( ! $has_posted( LGRE_OPTION_RECAPTCHA_ENABLED ) ) {
+                $from_verification_ajax = $is_recaptcha_verification_ajax();
+
+                if ( ! $has_posted( LGRE_OPTION_RECAPTCHA_ENABLED ) && ! $from_verification_ajax ) {
                     return $get_existing_10( LGRE_OPTION_RECAPTCHA_ENABLED, '0' );
                 }
 
                 $requested = $normalize_checkbox( $value );
 
                 if ( '0' === $requested ) {
-                    return '0';
+                    return $should_preserve_recaptcha_enabled_on_pending_type_switch() ? '1' : '0';
+                }
+
+                if ( $from_verification_ajax ) {
+                    return '1';
                 }
 
                 return $is_recaptcha_enable_allowed() ? '1' : '0';
@@ -436,7 +677,7 @@ function lgre_register_settings() {
                 $value = is_string( $value ) ? wp_unslash( $value ) : $value;
                 $value = absint( $value );
 
-                // HARDENING: Cap only; allow 0 as documented (no blocking).
+                
                 if ( $value > 99 ) {
                     $value = 99;
                 }
@@ -560,7 +801,7 @@ function lgre_register_settings() {
     );
 
     $sanitize_boolean = function ( $value ) {
-        // Accept common checkbox payloads safely.
+        
         if ( is_string( $value ) ) {
             $value = strtolower( trim( $value ) );
             return in_array( $value, array( '1', 'true', 'yes', 'on' ), true );
@@ -609,12 +850,61 @@ function lgre_register_settings() {
         );
     };
 
+    $advanced_disallowed_error = static function ( $code ) {
+        add_settings_error(
+            'lgre_recaptcha_group',
+            (string) $code,
+            __( 'The selected Advanced Login slug is reserved by WordPress. Enter a different value.', 'webart-login-shield-recaptcha' ),
+            'error'
+        );
+    };
+
+    $advanced_login_slug_length_error = static function ( $max_length ) {
+        add_settings_error(
+            'lgre_recaptcha_group',
+            'lgre_adv_login_slug_too_long',
+            sprintf(
+                /* translators: %d: maximum number of characters in the custom login slug. */
+                __(
+                    'The login slug is too long. Enter a value no longer than %d characters.',
+                    'webart-login-shield-recaptcha'
+                ),
+                (int) $max_length
+            ),
+            'error'
+        );
+    };
+
+    $advanced_collision_error_added = false;
+    $advanced_collision_error       = static function () use ( &$advanced_collision_error_added ) {
+        if ( $advanced_collision_error_added ) {
+            return;
+        }
+
+        add_settings_error(
+            'lgre_recaptcha_group',
+            'lgre_adv_slugs_must_differ',
+            __( 'The login slug and protection slug must be different.', 'webart-login-shield-recaptcha' ),
+            'error'
+        );
+
+        $advanced_collision_error_added = true;
+    };
+
     register_setting(
         'lgre_recaptcha_group',
         LGRE_OPTION_ADV_LOGIN_URL_SLUG,
         array(
             'type'              => 'string',
-            'sanitize_callback' => function ( $value ) use ( $has_posted, $get_posted_checkbox_10, $advanced_required_error ) {
+            'sanitize_callback' => function ( $value ) use (
+                $has_posted,
+                $get_posted_string,
+                $get_posted_checkbox_10,
+                $advanced_required_error,
+                $advanced_disallowed_error,
+                $advanced_login_slug_length_error,
+                $advanced_collision_error
+            ) {
 
                 if ( ! $has_posted( LGRE_OPTION_ADV_LOGIN_URL_SLUG ) ) {
                     $existing = get_option( LGRE_OPTION_ADV_LOGIN_URL_SLUG, '' );
@@ -627,8 +917,40 @@ function lgre_register_settings() {
                 $value = is_string( $value ) ? wp_unslash( $value ) : '';
                 $slug  = sanitize_title( $value );
 
+                $max_length = function_exists( 'lgre_get_advanced_login_slug_max_length' )
+                    ? lgre_get_advanced_login_slug_max_length()
+                    : 100;
+
+                if ( strlen( $slug ) > $max_length ) {
+                    $advanced_login_slug_length_error( $max_length );
+
+                    $existing = get_option( LGRE_OPTION_ADV_LOGIN_URL_SLUG, '' );
+                    $existing = is_string( $existing ) ? $existing : '';
+                    return sanitize_title( $existing );
+                }
+
                 if ( '1' === (string) $adv_enabled && '' === $slug ) {
                     $advanced_required_error( 'lgre_adv_login_slug_required' );
+
+                    $existing = get_option( LGRE_OPTION_ADV_LOGIN_URL_SLUG, '' );
+                    $existing = is_string( $existing ) ? $existing : '';
+                    return sanitize_title( $existing );
+                }
+
+                if ( function_exists( 'lgre_is_disallowed_advanced_slug' ) && lgre_is_disallowed_advanced_slug( $slug ) ) {
+                    $advanced_disallowed_error( 'lgre_adv_login_slug_disallowed' );
+
+                    $existing = get_option( LGRE_OPTION_ADV_LOGIN_URL_SLUG, '' );
+                    $existing = is_string( $existing ) ? $existing : '';
+                    return sanitize_title( $existing );
+                }
+
+                $protect_slug = $has_posted( LGRE_OPTION_ADV_PROTECT_DEFAULT_SLUG )
+                    ? sanitize_title( $get_posted_string( LGRE_OPTION_ADV_PROTECT_DEFAULT_SLUG ) )
+                    : sanitize_title( (string) get_option( LGRE_OPTION_ADV_PROTECT_DEFAULT_SLUG, '' ) );
+
+                if ( '1' === (string) $adv_enabled && '' !== $slug && $slug === $protect_slug ) {
+                    $advanced_collision_error();
 
                     $existing = get_option( LGRE_OPTION_ADV_LOGIN_URL_SLUG, '' );
                     $existing = is_string( $existing ) ? $existing : '';
@@ -646,7 +968,7 @@ function lgre_register_settings() {
         LGRE_OPTION_ADV_PROTECT_DEFAULT_SLUG,
         array(
             'type'              => 'string',
-            'sanitize_callback' => function ( $value ) use ( $has_posted, $get_posted_checkbox_10, $advanced_required_error ) {
+            'sanitize_callback' => function ( $value ) use ( $has_posted, $get_posted_string, $get_posted_checkbox_10, $advanced_required_error, $advanced_disallowed_error, $advanced_collision_error ) {
 
                 if ( ! $has_posted( LGRE_OPTION_ADV_PROTECT_DEFAULT_SLUG ) ) {
                     $existing = get_option( LGRE_OPTION_ADV_PROTECT_DEFAULT_SLUG, '' );
@@ -667,13 +989,33 @@ function lgre_register_settings() {
                     return sanitize_title( $existing );
                 }
 
+                if ( function_exists( 'lgre_is_disallowed_advanced_slug' ) && lgre_is_disallowed_advanced_slug( $slug ) ) {
+                    $advanced_disallowed_error( 'lgre_adv_protect_slug_disallowed' );
+
+                    $existing = get_option( LGRE_OPTION_ADV_PROTECT_DEFAULT_SLUG, '' );
+                    $existing = is_string( $existing ) ? $existing : '';
+                    return sanitize_title( $existing );
+                }
+
+                $login_slug = $has_posted( LGRE_OPTION_ADV_LOGIN_URL_SLUG )
+                    ? sanitize_title( $get_posted_string( LGRE_OPTION_ADV_LOGIN_URL_SLUG ) )
+                    : sanitize_title( (string) get_option( LGRE_OPTION_ADV_LOGIN_URL_SLUG, '' ) );
+
+                if ( '1' === (string) $adv_enabled && '' !== $slug && $slug === $login_slug ) {
+                    $advanced_collision_error();
+
+                    $existing = get_option( LGRE_OPTION_ADV_PROTECT_DEFAULT_SLUG, '' );
+                    $existing = is_string( $existing ) ? $existing : '';
+                    return sanitize_title( $existing );
+                }
+
                 return $slug;
             },
             'default'           => '',
         )
     );
 
-    // IP Blocklist (site-wide).
+    
     register_setting(
         'lgre_recaptcha_group',
         LGRE_OPTION_IP_BLOCKLIST_ENABLED,
@@ -704,7 +1046,7 @@ function lgre_register_settings() {
                 $value = sanitize_textarea_field( $value );
                 $value = $normalize_textarea_eol( $value );
 
-                // HARDENING: Keep the option bounded and stable even if the textarea is polluted.
+                
                 $value = $limit_string( $value, $max_whitelist_len );
 
                 $lines       = explode( "\n", $value );
@@ -740,14 +1082,14 @@ function lgre_register_settings() {
                         continue;
                     }
 
-                    // Dedupe by IP to prevent DB bloat and ambiguity.
+                    
                     if ( isset( $seen[ $ip_part ] ) ) {
                         continue;
                     }
                     $seen[ $ip_part ] = true;
 
                     if ( '' !== $reason_part ) {
-                        // Keep note lightweight and safe; no tags, no newlines.
+                        
                         $reason_part = sanitize_text_field( $reason_part );
                         $reason_part = trim( $reason_part );
 
