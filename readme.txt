@@ -5,7 +5,7 @@ Tags: security, login, recaptcha, elementor, brute-force
 Requires at least: 5.8
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 1.2.0
+Stable tag: 1.2.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -143,6 +143,9 @@ No. It uses validated REMOTE_ADDR by default. Trusted code may enable sanitized 
 = Can custom authentication add credential error codes? =
 Yes. Trusted code may use lgre_login_protect_credential_error_codes; added values are validated.
 
+= Should the custom login URL be cached? =
+No. The plugin marks the custom login endpoint as non-cacheable. When LiteSpeed Cache is active, it also adds the current custom endpoint to LiteSpeed's persistent Do Not Cache URI or query-string exclusions. Rules created by the plugin are updated after a slug change and removed when masking is disabled, the plugin is deactivated, or the plugin is deleted, while pre-existing administrator rules remain untouched. External CDN rules such as Cache Everything may still require manually excluding the custom login URL.
+
 == Screenshots ==
 
 1. reCAPTCHA settings panel
@@ -153,6 +156,11 @@ Yes. Trusted code may use lgre_login_protect_credential_error_codes; added value
 6. Elementor Form
 
 == Changelog ==
+
+= 1.2.1 =
+
+* Fix: Prevented full-page caching of the custom login endpoint so reCAPTCHA and IP allowlist decisions remain consistent with the current request.
+* Compatibility: Added lifecycle-managed LiteSpeed Cache exclusions for the custom login endpoint, runtime no-cache signaling, targeted URL purging, and cleanup after slug changes, disabling masking, deactivation, or deletion.
 
 = 1.2.0 =
 

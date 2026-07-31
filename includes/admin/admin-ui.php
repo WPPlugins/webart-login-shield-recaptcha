@@ -124,7 +124,7 @@ if ( ! function_exists( 'lgre_admin_enqueue_assets' ) ) {
 			)
 		);
 
-		$ver_fallback = defined( 'LGRE_VERSION' ) ? (string) LGRE_VERSION : '1.2.0';
+		$ver_fallback = defined( 'LGRE_VERSION' ) ? (string) LGRE_VERSION : '1.2.1';
 
 		if ( $css ) {
 			$css_ver = is_readable( $css['path'] ) ? (string) filemtime( $css['path'] ) : $ver_fallback;

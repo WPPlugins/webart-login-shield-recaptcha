@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name:  Web-Art Login Shield with reCAPTCHA
- * Description:  Lightweight security plugin that protects WordPress and Elementor login forms with Google reCAPTCHA v2/v3 and optional IP-based Login Protect.
- * Version:      1.2.0
+ * Description:  Protects WordPress and Elementor login forms with Google reCAPTCHA v2/v3 and optional IP-based Login Protect.
+ * Version:      1.2.1
  * Requires at least: 5.8
  * Tested up to: 7.0
  * Requires PHP: 7.4
@@ -32,7 +32,7 @@ if ( ! defined( 'LGRE_PLUGIN_BASENAME' ) ) {
 }
 
 if ( ! defined( 'LGRE_VERSION' ) ) {
-    define( 'LGRE_VERSION', '1.2.0' );
+    define( 'LGRE_VERSION', '1.2.1' );
 }
 
 if ( ! defined( 'LGRE_TEXT_DOMAIN' ) ) {
@@ -278,6 +278,12 @@ if ( ! defined( 'LGRE_OPTION_ADV_PROTECT_DEFAULT_ENABLED' ) ) {
 }
 if ( ! defined( 'LGRE_OPTION_ADV_PROTECT_DEFAULT_SLUG' ) ) {
     define( 'LGRE_OPTION_ADV_PROTECT_DEFAULT_SLUG', 'lgre_adv_protect_default_slug' );
+}
+if ( ! defined( 'LGRE_OPTION_ADV_LOGIN_CACHE_GUARD_VERSION' ) ) {
+    define( 'LGRE_OPTION_ADV_LOGIN_CACHE_GUARD_VERSION', 'lgre_adv_login_cache_guard_version' );
+}
+if ( ! defined( 'LGRE_OPTION_ADV_LOGIN_LITESPEED_MANAGED_EXCLUSIONS' ) ) {
+    define( 'LGRE_OPTION_ADV_LOGIN_LITESPEED_MANAGED_EXCLUSIONS', 'lgre_adv_login_litespeed_managed_exclusions' );
 }
 
 if ( ! defined( 'LGRE_OPTION_EVENT_LOG' ) ) {
@@ -777,12 +783,27 @@ if ( ! function_exists( 'lgre_initialize_new_multisite_site' ) ) {
 add_action( 'wp_initialize_site', 'lgre_initialize_new_multisite_site', 100, 2 );
 
 /**
- * Clear runtime-only data for the current site.
+ * Clear runtime-only data and managed cache exclusions for the current site.
  *
  * @return void
  */
 if ( ! function_exists( 'lgre_clear_runtime_state_for_current_site' ) ) {
     function lgre_clear_runtime_state_for_current_site() {
+        if (
+            function_exists( 'lgre_get_advanced_login_slug' ) &&
+            function_exists( 'lgre_get_advanced_login_cache_url' ) &&
+            function_exists( 'lgre_schedule_advanced_login_cache_purge' )
+        ) {
+            $slug = lgre_get_advanced_login_slug();
+            if ( '' !== $slug ) {
+                lgre_schedule_advanced_login_cache_purge( lgre_get_advanced_login_cache_url( $slug ) );
+            }
+        }
+
+        if ( function_exists( 'lgre_remove_advanced_login_litespeed_exclusions' ) ) {
+            lgre_remove_advanced_login_litespeed_exclusions();
+        }
+
         delete_transient( 'lgre_recaptcha_enable_blocked_notice' );
         wp_clear_scheduled_hook( LGRE_CRON_CLEANUP_HOOK );
         delete_option( LGRE_OPTION_LOGIN_PROTECT_LOCK );
