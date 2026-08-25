@@ -2,9 +2,9 @@
 /**
  * Plugin Name:  Web-Art Login Shield with reCAPTCHA
  * Description:  Protects WordPress and Elementor login forms with Google reCAPTCHA v2/v3 and optional IP-based Login Protect.
- * Version:      1.2.1
+ * Version:      1.2.2
  * Requires at least: 5.8
- * Tested up to: 7.0
+ * Tested up to: 7.1
  * Requires PHP: 7.4
  * Author:       Web-Art Creative Design
  * Author URI:   https://www.web-art.net.pl/
@@ -32,7 +32,7 @@ if ( ! defined( 'LGRE_PLUGIN_BASENAME' ) ) {
 }
 
 if ( ! defined( 'LGRE_VERSION' ) ) {
-    define( 'LGRE_VERSION', '1.2.1' );
+    define( 'LGRE_VERSION', '1.2.2' );
 }
 
 if ( ! defined( 'LGRE_TEXT_DOMAIN' ) ) {
@@ -281,9 +281,6 @@ if ( ! defined( 'LGRE_OPTION_ADV_PROTECT_DEFAULT_SLUG' ) ) {
 }
 if ( ! defined( 'LGRE_OPTION_ADV_LOGIN_CACHE_GUARD_VERSION' ) ) {
     define( 'LGRE_OPTION_ADV_LOGIN_CACHE_GUARD_VERSION', 'lgre_adv_login_cache_guard_version' );
-}
-if ( ! defined( 'LGRE_OPTION_ADV_LOGIN_LITESPEED_MANAGED_EXCLUSIONS' ) ) {
-    define( 'LGRE_OPTION_ADV_LOGIN_LITESPEED_MANAGED_EXCLUSIONS', 'lgre_adv_login_litespeed_managed_exclusions' );
 }
 
 if ( ! defined( 'LGRE_OPTION_EVENT_LOG' ) ) {
@@ -783,7 +780,7 @@ if ( ! function_exists( 'lgre_initialize_new_multisite_site' ) ) {
 add_action( 'wp_initialize_site', 'lgre_initialize_new_multisite_site', 100, 2 );
 
 /**
- * Clear runtime-only data and managed cache exclusions for the current site.
+ * Clear runtime-only data and purge the custom login cache for the current site.
  *
  * @return void
  */
@@ -798,10 +795,6 @@ if ( ! function_exists( 'lgre_clear_runtime_state_for_current_site' ) ) {
             if ( '' !== $slug ) {
                 lgre_schedule_advanced_login_cache_purge( lgre_get_advanced_login_cache_url( $slug ) );
             }
-        }
-
-        if ( function_exists( 'lgre_remove_advanced_login_litespeed_exclusions' ) ) {
-            lgre_remove_advanced_login_litespeed_exclusions();
         }
 
         delete_transient( 'lgre_recaptcha_enable_blocked_notice' );

@@ -3,9 +3,9 @@ Contributors: webartdesigning
 Donate link: https://www.paypal.me/webartcreativedesign
 Tags: security, login, recaptcha, elementor, brute-force
 Requires at least: 5.8
-Tested up to: 7.0
+Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.2.1
+Stable tag: 1.2.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -144,7 +144,7 @@ No. It uses validated REMOTE_ADDR by default. Trusted code may enable sanitized 
 Yes. Trusted code may use lgre_login_protect_credential_error_codes; added values are validated.
 
 = Should the custom login URL be cached? =
-No. The plugin marks the custom login endpoint as non-cacheable. When LiteSpeed Cache is active, it also adds the current custom endpoint to LiteSpeed's persistent Do Not Cache URI or query-string exclusions. Rules created by the plugin are updated after a slug change and removed when masking is disabled, the plugin is deactivated, or the plugin is deleted, while pre-existing administrator rules remain untouched. External CDN rules such as Cache Everything may still require manually excluding the custom login URL.
+No. The plugin marks the custom login endpoint as non-cacheable using WordPress no-cache handling and explicit no-store headers. When LiteSpeed Cache is active, it additionally sends a request-local no-cache signal and performs targeted purging only for the custom login URL when cache-sensitive settings or plugin lifecycle state change. It does not modify LiteSpeed's persistent Do Not Cache settings or other cache configuration. Existing persistent exclusions created by version 1.2.1 may remain and can be left in place or removed manually. External CDN rules such as Cache Everything may still require manually excluding the custom login URL.
 
 == Screenshots ==
 
@@ -156,6 +156,15 @@ No. The plugin marks the custom login endpoint as non-cacheable. When LiteSpeed 
 6. Elementor Form
 
 == Changelog ==
+
+= 1.2.2 =
+
+* Compatibility: Removed automatic reading, writing and synchronization of LiteSpeed Cache persistent exclusion settings.
+* Compatibility: Kept only request-local no-cache signaling and targeted purging of the custom login URL; the plugin does not perform global cache, Object Cache/Redis or CSS/JS purges.
+* Reliability: Deactivation and uninstall no longer modify LiteSpeed Cache configuration; persistent exclusions created by version 1.2.1 are left untouched.
+* Regression safety: Kept reCAPTCHA v2/v3, IP allowlist, Login Protect and Elementor authentication/form flows unchanged from version 1.2.1.
+* Fix: Kept the successful lost-password confirmation on the custom login endpoint instead of resolving the default wp-login.php redirect to a 404 route.
+* Fix: Preserved complete password-reset links on the custom login endpoint, including safe URL encoding of usernames with spaces so the reset key and action are not truncated by email clients.
 
 = 1.2.1 =
 
