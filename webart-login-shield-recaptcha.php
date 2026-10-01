@@ -2,7 +2,7 @@
 /**
  * Plugin Name:  Web-Art Login Shield with reCAPTCHA
  * Description:  Protects WordPress and Elementor login forms with Google reCAPTCHA v2/v3 and optional IP-based Login Protect.
- * Version:      1.2.2
+ * Version:      1.2.3
  * Requires at least: 5.8
  * Tested up to: 7.1
  * Requires PHP: 7.4
@@ -32,7 +32,7 @@ if ( ! defined( 'LGRE_PLUGIN_BASENAME' ) ) {
 }
 
 if ( ! defined( 'LGRE_VERSION' ) ) {
-    define( 'LGRE_VERSION', '1.2.2' );
+    define( 'LGRE_VERSION', '1.2.3' );
 }
 
 if ( ! defined( 'LGRE_TEXT_DOMAIN' ) ) {
@@ -120,14 +120,6 @@ if ( ! function_exists( 'lgre_admin_notice_emergency_overrides' ) ) {
 add_action( 'admin_notices', 'lgre_admin_notice_emergency_overrides' );
 add_action( 'network_admin_notices', 'lgre_admin_notice_emergency_overrides' );
 
-/**
- * Safe module loader.
- *
- * Prevents path traversal and ensures resolved path stays inside plugin dir.
- *
- * @param string $relative_path Path relative to plugin root, e.g. 'includes/helpers.php'.
- * @return bool True when loaded, false otherwise.
- */
 if ( ! function_exists( 'lgre_require_module' ) ) {
     function lgre_require_module( $relative_path ) {
         $relative_path = (string) $relative_path;
@@ -310,12 +302,6 @@ if ( ! defined( 'LGRE_OPTION_IP_BLOCKLIST' ) ) {
     define( 'LGRE_OPTION_IP_BLOCKLIST', 'lgre_ip_blocklist' );
 }
 
-/**
- * Extract the first valid IP address from a comma-separated header value.
- *
- * @param string $value Header value.
- * @return string Validated IP or empty string.
- */
 if ( ! function_exists( 'lgre_extract_first_valid_ip_from_list' ) ) {
     function lgre_extract_first_valid_ip_from_list( $value ) {
         $value = is_string( $value ) ? trim( $value ) : '';
@@ -339,14 +325,6 @@ if ( ! function_exists( 'lgre_extract_first_valid_ip_from_list' ) ) {
     }
 }
 
-/**
- * Get request IP address safely.
- *
- * Uses REMOTE_ADDR by default. Proxy headers are considered only when the
- * 'lgre_trust_proxy_headers' filter explicitly enables them.
- *
- * @return string Validated IP or empty string.
- */
 if ( ! function_exists( 'lgre_get_request_ip' ) ) {
     function lgre_get_request_ip() {
         $remote_addr        = '';
@@ -431,16 +409,6 @@ if ( ! function_exists( 'lgre_get_request_ip' ) ) {
     }
 }
 
-/**
- * Parse blocklist textarea to a normalized list of IPs.
- *
- * Supports:
- * - One IP per line
- * - Optional note format: IP | reason
- *
- * @param string $raw Raw option value.
- * @return string[] List of validated IPs.
- */
 if ( ! function_exists( 'lgre_parse_ip_blocklist' ) ) {
     function lgre_parse_ip_blocklist( $raw ) {
         $raw = is_string( $raw ) ? $raw : '';
@@ -484,20 +452,13 @@ if ( ! function_exists( 'lgre_parse_ip_blocklist' ) ) {
     }
 }
 
-/**
- * Enforce site-wide IP blocklist early.
- *
- * @return void
- */
 if ( ! function_exists( 'lgre_maybe_block_by_ip_blocklist' ) ) {
     function lgre_maybe_block_by_ip_blocklist() {
 
-        // Do not interfere with WP-CLI.
         if ( defined( 'WP_CLI' ) && WP_CLI ) {
             return;
         }
 
-        // Do not break cron/background tasks unexpectedly.
         if ( function_exists( 'wp_doing_cron' ) && wp_doing_cron() ) {
             return;
         }
@@ -525,7 +486,17 @@ if ( ! function_exists( 'lgre_maybe_block_by_ip_blocklist' ) ) {
             return;
         }
 
-        if ( in_array( $ip, $list, true ) ) {
+        // Compare binary addresses so equivalent IPv6 spellings match.
+        $packed_ip  = inet_pton( $ip );
+        $is_blocked = false;
+        foreach ( $list as $blocked_ip ) {
+            if ( $packed_ip === inet_pton( $blocked_ip ) ) {
+                $is_blocked = true;
+                break;
+            }
+        }
+
+        if ( $is_blocked ) {
 
             if ( ! headers_sent() ) {
                 status_header( 403 );
@@ -533,8 +504,7 @@ if ( ! function_exists( 'lgre_maybe_block_by_ip_blocklist' ) ) {
             }
 
             if ( function_exists( 'wp_die' ) ) {
-                // This response runs before init. Keep it translation-free to avoid
-                // triggering just-in-time loading for the plugin text domain too early.
+                // Before init, avoid translations that would load the text domain too early.
                 wp_die(
                     esc_html( 'Access denied.' ),
                     esc_html( 'Access denied' ),
@@ -550,11 +520,6 @@ if ( ! function_exists( 'lgre_maybe_block_by_ip_blocklist' ) ) {
 }
 add_action( 'plugins_loaded', 'lgre_maybe_block_by_ip_blocklist', -1 );
 
-/**
- * Bootstrap modules.
- *
- * @return void
- */
 if ( ! function_exists( 'lgre_bootstrap_modules' ) ) {
     function lgre_bootstrap_modules() {
 
@@ -607,11 +572,6 @@ if ( ! function_exists( 'lgre_bootstrap_modules' ) ) {
 }
 add_action( 'plugins_loaded', 'lgre_bootstrap_modules', 0 );
 
-/**
- * Initialize plugin data for the current site.
- *
- * @return void
- */
 if ( ! function_exists( 'lgre_activate_current_site' ) ) {
     function lgre_activate_current_site() {
         $missing = '__lgre_missing__';
@@ -708,12 +668,6 @@ if ( ! function_exists( 'lgre_activate_current_site' ) ) {
     }
 }
 
-/**
- * Plugin activation.
- *
- * @param bool $network_wide Whether the plugin is network-activated.
- * @return void
- */
 if ( ! function_exists( 'lgre_activate' ) ) {
     function lgre_activate( $network_wide = false ) {
         if ( $network_wide && is_multisite() && function_exists( 'get_sites' ) && function_exists( 'switch_to_blog' ) ) {
@@ -754,13 +708,6 @@ if ( ! function_exists( 'lgre_activate' ) ) {
 }
 register_activation_hook( LGRE_PLUGIN_FILE, 'lgre_activate' );
 
-/**
- * Initialize plugin data for a newly created multisite site.
- *
- * @param WP_Site $new_site New site object.
- * @param array   $args     Site initialization arguments.
- * @return void
- */
 if ( ! function_exists( 'lgre_initialize_new_multisite_site' ) ) {
     function lgre_initialize_new_multisite_site( $new_site, $args ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed
         if ( ! is_multisite() || ! is_object( $new_site ) || empty( $new_site->blog_id ) ) {
@@ -779,11 +726,6 @@ if ( ! function_exists( 'lgre_initialize_new_multisite_site' ) ) {
 }
 add_action( 'wp_initialize_site', 'lgre_initialize_new_multisite_site', 100, 2 );
 
-/**
- * Clear runtime-only data and purge the custom login cache for the current site.
- *
- * @return void
- */
 if ( ! function_exists( 'lgre_clear_runtime_state_for_current_site' ) ) {
     function lgre_clear_runtime_state_for_current_site() {
         if (
@@ -804,12 +746,6 @@ if ( ! function_exists( 'lgre_clear_runtime_state_for_current_site' ) ) {
     }
 }
 
-/**
- * Plugin deactivation.
- *
- * @param bool $network_wide Whether the plugin is network-active.
- * @return void
- */
 if ( ! function_exists( 'lgre_deactivate' ) ) {
     function lgre_deactivate( $network_wide = false ) {
 

@@ -1,7 +1,4 @@
 <?php
-/**
- * Admin bootstrap for Web-Art Login Shield with reCAPTCHA.
- */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -17,12 +14,6 @@ if ( ! function_exists( 'lgre_require_module' ) || ! is_callable( 'lgre_require_
 
 /* Capability checks must stay in menu registration/renderers to avoid breaking menu registration. */
 
-/**
- * Allow only expected relative admin module paths.
- *
- * @param string $path Relative plugin path.
- * @return bool
- */
 $lgre_is_allowed_admin_module = static function ( $path ) {
 	$path = is_string( $path ) ? $path : '';
 	if ( '' === $path ) {

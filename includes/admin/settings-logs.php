@@ -1,17 +1,9 @@
 <?php
-/**
- * Event log and blocked IPs admin UI for Web-Art Login Shield with reCAPTCHA.
- */
 
 if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-/**
- * Internal helper: check if the current admin request targets this plugin settings page.
- *
- * @return bool
- */
 if ( ! function_exists( 'lgre_is_settings_page_request' ) ) {
     function lgre_is_settings_page_request() {
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended
@@ -630,11 +622,7 @@ if ( ! function_exists( 'lgre_render_blocked_ips_table' ) ) {
     }
 }
 
-/**
- * Important UX behavior:
- * Run unblock handlers early (admin_init) so redirects happen before any admin HTML is rendered.
- * This prevents the "grey screen / partial admin UI" after clicking Unlock / Unlock all.
- */
+// Run before admin output so unblock redirects can send headers.
 if ( ! has_action( 'admin_init', 'lgre_handle_unblock_ip_request' ) ) {
     add_action( 'admin_init', 'lgre_handle_unblock_ip_request' );
 }

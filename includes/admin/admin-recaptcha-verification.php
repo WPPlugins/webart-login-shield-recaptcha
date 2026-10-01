@@ -1,7 +1,4 @@
 <?php
-/**
- * Admin-only reCAPTCHA verification (AJAX + key fingerprint) for Web-Art Login Shield with reCAPTCHA.
- */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -12,13 +9,6 @@ if ( ! defined( 'LGRE_TEXT_DOMAIN' ) ) {
 }
 
 if ( ! function_exists( 'lgre_recaptcha_keys_fingerprint' ) ) {
-	/**
-	 * Compute a stable fingerprint for the current reCAPTCHA keys.
-	 *
-	 * @param string $site_key   Site key.
-	 * @param string $secret_key Secret key.
-	 * @return string
-	 */
 	function lgre_recaptcha_keys_fingerprint( $site_key, $secret_key ) {
 		$site_key   = is_string( $site_key ) ? trim( $site_key ) : '';
 		$secret_key = is_string( $secret_key ) ? trim( $secret_key ) : '';
@@ -27,13 +17,6 @@ if ( ! function_exists( 'lgre_recaptcha_keys_fingerprint' ) ) {
 }
 
 if ( ! function_exists( 'lgre_set_recaptcha_verification_state' ) ) {
-	/**
-	 * Persist verification status + (optional) key fingerprint.
-	 *
-	 * @param bool   $verified    Verified flag.
-	 * @param string $fingerprint Optional fingerprint string.
-	 * @return void
-	 */
 	function lgre_set_recaptcha_verification_state( $verified, $fingerprint = '' ) {
 		if ( ! defined( 'LGRE_OPTION_RECAPTCHA_VERIFIED' ) ) {
 			return;
@@ -52,13 +35,6 @@ if ( ! function_exists( 'lgre_set_recaptcha_verification_state' ) ) {
 }
 
 if ( ! function_exists( 'lgre_set_recaptcha_v3_verification_state' ) ) {
-	/**
-	 * Persist reCAPTCHA v3 verification status + key fingerprint.
-	 *
-	 * @param bool   $verified    Verified flag.
-	 * @param string $fingerprint Optional fingerprint string.
-	 * @return void
-	 */
 	function lgre_set_recaptcha_v3_verification_state( $verified, $fingerprint = '' ) {
 		if ( ! defined( 'LGRE_OPTION_RECAPTCHA_V3_VERIFIED' ) ) {
 			return;
@@ -77,11 +53,6 @@ if ( ! function_exists( 'lgre_set_recaptcha_v3_verification_state' ) ) {
 }
 
 if ( ! function_exists( 'lgre_admin_validate_recaptcha_fingerprint' ) ) {
-	/**
-	 * On admin init, invalidate verification if keys changed since last successful verification.
-	 *
-	 * @return void
-	 */
 	function lgre_admin_validate_recaptcha_fingerprint() {
 		if ( ! is_admin() || ! current_user_can( 'manage_options' ) ) {
 			return;
@@ -125,11 +96,6 @@ if ( ! function_exists( 'lgre_admin_validate_recaptcha_fingerprint' ) ) {
 add_action( 'admin_init', 'lgre_admin_validate_recaptcha_fingerprint' );
 
 if ( ! function_exists( 'lgre_admin_get_sanitized_remote_ip' ) ) {
-	/**
-	 * Get a bounded, validated remote IP for admin verification requests.
-	 *
-	 * @return string
-	 */
 	function lgre_admin_get_sanitized_remote_ip() {
 		$remote_ip_raw = function_exists( 'lgre_get_request_ip' ) ? lgre_get_request_ip() : '';
 		$remote_ip_raw = is_string( $remote_ip_raw ) ? trim( $remote_ip_raw ) : '';
@@ -144,13 +110,6 @@ if ( ! function_exists( 'lgre_admin_get_sanitized_remote_ip' ) ) {
 
 
 if ( ! function_exists( 'lgre_admin_update_option_and_confirm' ) ) {
-	/**
-	 * Update a scalar option and confirm the persisted value by reading it back.
-	 *
-	 * @param string $option_name Option name.
-	 * @param mixed  $value       Expected value.
-	 * @return bool
-	 */
 	function lgre_admin_update_option_and_confirm( $option_name, $value ) {
 		$option_name = is_string( $option_name ) ? trim( $option_name ) : '';
 		if ( '' === $option_name ) {
@@ -164,12 +123,6 @@ if ( ! function_exists( 'lgre_admin_update_option_and_confirm' ) ) {
 }
 
 if ( ! function_exists( 'lgre_admin_persist_recaptcha_option_set' ) ) {
-	/**
-	 * Persist a complete reCAPTCHA option set or restore its previous values.
-	 *
-	 * @param array $expected Expected option values.
-	 * @return bool
-	 */
 	function lgre_admin_persist_recaptcha_option_set( array $expected ) {
 		$snapshot = array();
 
@@ -199,14 +152,6 @@ if ( ! function_exists( 'lgre_admin_persist_recaptcha_option_set' ) ) {
 }
 
 if ( ! function_exists( 'lgre_admin_persist_recaptcha_v2_activation' ) ) {
-	/**
-	 * Persist and verify the complete reCAPTCHA v2 configuration.
-	 *
-	 * @param string $site_key    Site key.
-	 * @param string $secret_key  Secret key.
-	 * @param string $fingerprint Key fingerprint.
-	 * @return bool
-	 */
 	function lgre_admin_persist_recaptcha_v2_activation( $site_key, $secret_key, $fingerprint ) {
 		if (
 			! defined( 'LGRE_RECAPTCHA_TYPE_V2' ) ||
@@ -244,15 +189,6 @@ if ( ! function_exists( 'lgre_admin_persist_recaptcha_v2_activation' ) ) {
 }
 
 if ( ! function_exists( 'lgre_admin_persist_recaptcha_v3_activation' ) ) {
-	/**
-	 * Persist and verify the complete reCAPTCHA v3 configuration.
-	 *
-	 * @param string|null $site_key        Site key.
-	 * @param string|null $secret_key      Secret key.
-	 * @param mixed       $score_threshold Score threshold.
-	 * @param string|null $fingerprint     Key fingerprint.
-	 * @return bool
-	 */
 	function lgre_admin_persist_recaptcha_v3_activation( $site_key = null, $secret_key = null, $score_threshold = null, $fingerprint = null ) {
 		if (
 			! defined( 'LGRE_RECAPTCHA_TYPE_V3' ) ||
@@ -313,11 +249,6 @@ if ( ! function_exists( 'lgre_admin_persist_recaptcha_v3_activation' ) ) {
 }
 
 if ( ! function_exists( 'lgre_admin_clear_recaptcha_v2_configuration' ) ) {
-	/**
-	 * Clear stored reCAPTCHA v2 keys and verification state.
-	 *
-	 * @return bool
-	 */
 	function lgre_admin_clear_recaptcha_v2_configuration() {
 		$expected = array();
 
@@ -339,11 +270,6 @@ if ( ! function_exists( 'lgre_admin_clear_recaptcha_v2_configuration' ) ) {
 }
 
 if ( ! function_exists( 'lgre_admin_clear_recaptcha_v3_configuration' ) ) {
-	/**
-	 * Clear stored reCAPTCHA v3 keys and verification state.
-	 *
-	 * @return bool
-	 */
 	function lgre_admin_clear_recaptcha_v3_configuration() {
 		$expected = array();
 
@@ -365,11 +291,6 @@ if ( ! function_exists( 'lgre_admin_clear_recaptcha_v3_configuration' ) ) {
 }
 
 if ( ! function_exists( 'lgre_ajax_verify_recaptcha_admin' ) ) {
-	/**
-	 * AJAX handler: verify reCAPTCHA configuration from the admin settings screen.
-	 *
-	 * @return void
-	 */
 	function lgre_ajax_verify_recaptcha_admin() {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_send_json_error(
@@ -464,11 +385,6 @@ if ( ! function_exists( 'lgre_ajax_verify_recaptcha_admin' ) ) {
 }
 
 if ( ! function_exists( 'lgre_ajax_verify_recaptcha_v3_admin' ) ) {
-	/**
-	 * AJAX handler: verify reCAPTCHA v3 configuration from the admin settings screen.
-	 *
-	 * @return void
-	 */
 	function lgre_ajax_verify_recaptcha_v3_admin() {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_send_json_error(

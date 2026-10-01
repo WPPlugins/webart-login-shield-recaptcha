@@ -971,12 +971,14 @@
             if (!siteKey || !secretKey) {
                 setV3VerifyMessage(getText(recaptchaVerify, 'missingKeys', 'Please enter both keys.'), true);
                 setV3StatusNotVerified();
+                $verifyV3Btn.prop('disabled', false);
                 return;
             }
 
             if (!ajaxUrl || !nonce) {
                 setV3VerifyMessage(getText(recaptchaVerify, 'ajaxConfigError', 'Verification is not available due to a configuration error.'), true);
                 setV3StatusNotVerified();
+                $verifyV3Btn.prop('disabled', false);
                 return;
             }
 
@@ -986,6 +988,7 @@
                 url: ajaxUrl,
                 type: 'POST',
                 dataType: 'json',
+                timeout: 15000,
                 data: {
                     action: 'lgre_verify_recaptcha_v3_admin',
                     nonce: nonce,
@@ -1073,14 +1076,13 @@
                     return;
                 }
 
-                tokenDone = true;
-                clearTokenTimeout();
-
-                if (!token) {
+                if (typeof token !== 'string' || !token.trim()) {
                     failTokenGeneration('configurationError', 'Verification failed. Please check your keys, domain configuration, and try again.');
                     return;
                 }
 
+                tokenDone = true;
+                clearTokenTimeout();
                 verifyV3TokenWithServer(token);
             }
 
@@ -1109,21 +1111,28 @@
 
                 try {
                     window.grecaptcha.ready(function () {
-                        var tokenPromise = window.grecaptcha.execute(siteKey, { action: 'admin_verify' });
-
-                        if (!tokenPromise || typeof tokenPromise.then !== 'function') {
-                            failTokenGeneration('configurationError', 'Verification failed. Please check your keys, domain configuration, and try again.');
+                        if (tokenDone) {
                             return;
                         }
+                        try {
+                            var tokenPromise = window.grecaptcha.execute(siteKey, { action: 'admin_verify' });
 
-                        tokenPromise.then(
-                            function (token) {
-                                continueWithToken(token);
-                            },
-                            function () {
+                            if (!tokenPromise || typeof tokenPromise.then !== 'function') {
                                 failTokenGeneration('configurationError', 'Verification failed. Please check your keys, domain configuration, and try again.');
+                                return;
                             }
-                        );
+
+                            tokenPromise.then(
+                                function (token) {
+                                    continueWithToken(token);
+                                },
+                                function () {
+                                    failTokenGeneration('configurationError', 'Verification failed. Please check your keys, domain configuration, and try again.');
+                                }
+                            );
+                        } catch (err) {
+                            failTokenGeneration('configurationError', 'Verification failed. Please check your keys, domain configuration, and try again.');
+                        }
                     });
                 } catch (err) {
                     failTokenGeneration('configurationError', 'Verification failed. Please check your keys, domain configuration, and try again.');

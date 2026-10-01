@@ -1,22 +1,10 @@
 <?php
-/**
- * XML-RPC hardening for Web-Art Login Shield with reCAPTCHA.
- *
- * Disables a small set of high-risk XML-RPC methods via the xmlrpc_methods filter
- * only when Login Protect is enabled and XML-RPC protection is enabled.
- */
 
 if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
 if ( ! function_exists( 'lgre_harden_xmlrpc_methods' ) ) {
-    /**
-     * Remove high-risk XML-RPC methods.
-     *
-     * @param array $methods List of registered XML-RPC methods.
-     * @return array
-     */
     function lgre_harden_xmlrpc_methods( $methods ) {
 
         if ( ! is_array( $methods ) || empty( $methods ) ) {

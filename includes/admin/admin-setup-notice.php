@@ -1,7 +1,4 @@
 <?php
-/**
- * Admin setup/onboarding notice for Web-Art Login Shield with reCAPTCHA.
- */
 
 if ( ! defined( 'ABSPATH' ) ) {
     exit;

@@ -1,18 +1,10 @@
 <?php
-/**
- * Helper functions for Web-Art Login Shield with reCAPTCHA.
- */
 
 if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
 if ( ! function_exists( 'lgre_get_autoloaded_option_values' ) ) {
-    /**
-     * Get option autoload values treated as enabled by WordPress.
-     *
-     * @return string[]
-     */
     function lgre_get_autoloaded_option_values() {
         $values = array( 'yes', 'on', 'auto-on', 'auto' );
 
@@ -28,12 +20,6 @@ if ( ! function_exists( 'lgre_get_autoloaded_option_values' ) ) {
 }
 
 if ( ! function_exists( 'lgre_set_option_noautoload' ) ) {
-    /**
-     * Ensure that an existing option is not autoloaded.
-     *
-     * @param string $option_name Option name.
-     * @return bool
-     */
     function lgre_set_option_noautoload( $option_name ) {
         global $wpdb;
 
@@ -81,13 +67,6 @@ if ( ! function_exists( 'lgre_set_option_noautoload' ) ) {
 }
 
 if ( ! function_exists( 'lgre_update_option_noautoload' ) ) {
-    /**
-     * Update an option while keeping autoload disabled.
-     *
-     * @param string $option_name Option name.
-     * @param mixed  $value       Value to store.
-     * @return bool
-     */
     function lgre_update_option_noautoload( $option_name, $value ) {
         $option_name = is_string( $option_name ) ? trim( $option_name ) : '';
         if ( '' === $option_name ) {
@@ -121,13 +100,6 @@ if ( ! function_exists( 'lgre_update_option_noautoload' ) ) {
 }
 
 if ( ! function_exists( 'lgre_delete_option_if_value_matches' ) ) {
-    /**
-     * Delete an option only when its serialized value still matches.
-     *
-     * @param string $option_name  Option name.
-     * @param mixed  $expected     Expected value.
-     * @return bool
-     */
     function lgre_delete_option_if_value_matches( $option_name, $expected ) {
         global $wpdb;
 
@@ -155,14 +127,6 @@ if ( ! function_exists( 'lgre_delete_option_if_value_matches' ) ) {
 }
 
 if ( ! function_exists( 'lgre_acquire_option_lock' ) ) {
-    /**
-     * Acquire a short-lived database-backed option lock.
-     *
-     * @param string $option_name Lock option name.
-     * @param float  $wait_seconds Maximum wait time.
-     * @param int    $ttl_seconds Lock lifetime.
-     * @return array|false Lock payload or false.
-     */
     function lgre_acquire_option_lock( $option_name, $wait_seconds = 1.5, $ttl_seconds = 10 ) {
         $option_name = is_string( $option_name ) ? trim( $option_name ) : '';
         if ( '' === $option_name ) {
@@ -200,13 +164,6 @@ if ( ! function_exists( 'lgre_acquire_option_lock' ) ) {
 }
 
 if ( ! function_exists( 'lgre_release_option_lock' ) ) {
-    /**
-     * Release an option lock owned by the current operation.
-     *
-     * @param string $option_name Lock option name.
-     * @param array  $lock        Lock payload.
-     * @return bool
-     */
     function lgre_release_option_lock( $option_name, $lock ) {
         if ( ! is_array( $lock ) || empty( $lock['token'] ) ) {
             return false;
@@ -217,22 +174,12 @@ if ( ! function_exists( 'lgre_release_option_lock' ) ) {
 }
 
 if ( ! function_exists( 'lgre_get_login_protect_lock_option' ) ) {
-    /**
-     * Get the Login Protect lock option name.
-     *
-     * @return string
-     */
     function lgre_get_login_protect_lock_option() {
         return defined( 'LGRE_OPTION_LOGIN_PROTECT_LOCK' ) ? LGRE_OPTION_LOGIN_PROTECT_LOCK : 'lgre_login_protect_state_lock';
     }
 }
 
 if ( ! function_exists( 'lgre_get_event_log_lock_option' ) ) {
-    /**
-     * Get the event log lock option name.
-     *
-     * @return string
-     */
     function lgre_get_event_log_lock_option() {
         return defined( 'LGRE_OPTION_EVENT_LOG_LOCK' ) ? LGRE_OPTION_EVENT_LOG_LOCK : 'lgre_event_log_lock';
     }
@@ -471,14 +418,6 @@ if ( ! function_exists( 'lgre_get_login_protect_whitelist_raw' ) ) {
 }
 
 if ( ! function_exists( 'lgre_normalize_ip_list' ) ) {
-    /**
-     * Normalize a newline-separated IP list into valid IPs (exact match only).
-     *
-     * Supports optional note format: "IP | reason" (reason is ignored for matching).
-     *
-     * @param string $raw Raw textarea input.
-     * @return string[]
-     */
     function lgre_normalize_ip_list( $raw ) {
         $lines = preg_split( '/\r\n|\r|\n/', (string) $raw );
         $ips   = array();
@@ -542,7 +481,16 @@ if ( ! function_exists( 'lgre_is_login_protect_ip_whitelisted' ) ) {
             return false;
         }
 
-        return in_array( $ip, $whitelist, true );
+        if ( false === filter_var( trim( $ip ), FILTER_VALIDATE_IP ) ) {
+            return false;
+        }
+        $packed = inet_pton( trim( $ip ) );
+        foreach ( $whitelist as $allowed ) {
+            if ( false !== filter_var( $allowed, FILTER_VALIDATE_IP ) && inet_pton( $allowed ) === $packed ) {
+                return true;
+            }
+        }
+        return false;
     }
 }
 
@@ -594,11 +542,6 @@ if ( ! function_exists( 'lgre_is_recaptcha_ip_whitelisted' ) ) {
 }
 
 if ( ! function_exists( 'lgre_get_client_ip' ) ) {
-    /**
-     * Resolve the client IP using the canonical request IP resolver.
-     *
-     * @return string
-     */
     function lgre_get_client_ip() {
         $ip = function_exists( 'lgre_get_request_ip' ) ? lgre_get_request_ip() : '';
         $ip = is_string( $ip ) ? substr( trim( $ip ), 0, 45 ) : '';
@@ -608,22 +551,12 @@ if ( ! function_exists( 'lgre_get_client_ip' ) ) {
 }
 
 if ( ! function_exists( 'lgre_get_timestamp_storage_version' ) ) {
-    /**
-     * Get the current stored timestamp schema version.
-     *
-     * @return int
-     */
     function lgre_get_timestamp_storage_version() {
         return 2;
     }
 }
 
 if ( ! function_exists( 'lgre_get_login_protect_max_state_entries' ) ) {
-    /**
-     * Get the configured Login Protect state capacity.
-     *
-     * @return int
-     */
     function lgre_get_login_protect_max_state_entries() {
         /**
          * Filter the configured Login Protect state capacity.
@@ -637,15 +570,7 @@ if ( ! function_exists( 'lgre_get_login_protect_max_state_entries' ) ) {
 }
 
 if ( ! function_exists( 'lgre_evict_oldest_inactive_login_protect_entry' ) ) {
-    /**
-     * Remove the oldest inactive Login Protect entry to make room for a new IP.
-     *
-     * Active lockouts and active reservations are never evicted.
-     *
-     * @param array $state State array.
-     * @param int   $now   Current Unix timestamp.
-     * @return array{state:array,evicted:bool}
-     */
+    // Never evict active lockouts or in-flight reservations to admit a new IP.
     function lgre_evict_oldest_inactive_login_protect_entry( array $state, $now ) {
         $now              = max( 0, (int) $now );
         $candidate_ip     = '';
@@ -695,13 +620,6 @@ if ( ! function_exists( 'lgre_evict_oldest_inactive_login_protect_entry' ) ) {
 }
 
 if ( ! function_exists( 'lgre_prune_login_protect_state' ) ) {
-    /**
-     * Normalize, expire, and hard-limit Login Protect state entries.
-     *
-     * @param array    $state State array.
-     * @param int|null $now   Current Unix timestamp.
-     * @return array
-     */
     function lgre_prune_login_protect_state( array $state, $now = null ) {
         $now = null === $now ? time() : max( 0, (int) $now );
 
@@ -733,8 +651,17 @@ if ( ! function_exists( 'lgre_prune_login_protect_state' ) ) {
             $last_username     = substr( $last_username, 0, 100 );
             $timestamp_version = isset( $state_entry['timestamp_version'] ) ? max( 0, min( lgre_get_timestamp_storage_version(), (int) $state_entry['timestamp_version'] ) ) : 0;
 
+            // Older entries have no first-failure timestamp; retain their last known attempt.
+            $window_started_at = isset( $state_entry['window_started_at'] ) ? max( 0, (int) $state_entry['window_started_at'] ) : $last_attempt;
+            $window_seconds = max( 0, (int) lgre_get_login_protect_time_window() ) * 60;
             if ( $lockout_until <= $now ) {
                 $last_username = '';
+                if ( $lockout_until > 0 || ( $window_seconds > 0 && $window_started_at > 0 && $now - $window_started_at >= $window_seconds ) ) {
+                    $attempts = 0;
+                    $last_attempt = 0;
+                    $window_started_at = 0;
+                    $lockout_until = 0;
+                }
             }
 
             if ( $reservation_until <= $now || $reservation_count <= 0 ) {
@@ -755,6 +682,7 @@ if ( ! function_exists( 'lgre_prune_login_protect_state' ) ) {
             $normalized[ $state_ip ] = array(
                 'attempts'          => $attempts,
                 'last_attempt'      => $last_attempt,
+                'window_started_at' => $window_started_at,
                 'lockout_until'     => $lockout_until,
                 'reservation_until' => $reservation_until,
                 'reservation_count' => $reservation_count,
@@ -950,11 +878,6 @@ if ( ! function_exists( 'lgre_attempts_remaining' ) ) {
 }
 
 if ( ! function_exists( 'lgre_get_event_log_retention_seconds' ) ) {
-    /**
-     * Get the event log retention period.
-     *
-     * @return int
-     */
     function lgre_get_event_log_retention_seconds() {
         /**
          * Filter the event log retention period.
@@ -968,13 +891,6 @@ if ( ! function_exists( 'lgre_get_event_log_retention_seconds' ) ) {
 }
 
 if ( ! function_exists( 'lgre_build_event_log_entry' ) ) {
-    /**
-     * Build a bounded event log entry.
-     *
-     * @param string $type Event type.
-     * @param array  $data Event data.
-     * @return array
-     */
     function lgre_build_event_log_entry( $type, array $data = array() ) {
         $event = array(
             'time'              => time(),
@@ -1002,13 +918,6 @@ if ( ! function_exists( 'lgre_build_event_log_entry' ) ) {
 }
 
 if ( ! function_exists( 'lgre_prune_event_log' ) ) {
-    /**
-     * Normalize and prune event log entries.
-     *
-     * @param array    $event_log Event log.
-     * @param int|null $now       Current Unix timestamp.
-     * @return array
-     */
     function lgre_prune_event_log( array $event_log, $now = null ) {
         $now               = null === $now ? time() : max( 0, (int) $now );
         $retention_seconds = lgre_get_event_log_retention_seconds();
@@ -1066,23 +975,12 @@ if ( ! function_exists( 'lgre_prune_event_log' ) ) {
 }
 
 if ( ! function_exists( 'lgre_get_pending_event_log_prefix' ) ) {
-    /**
-     * Get the option prefix used for pending event log entries.
-     *
-     * @return string
-     */
     function lgre_get_pending_event_log_prefix() {
         return 'lgre_event_log_pending_';
     }
 }
 
 if ( ! function_exists( 'lgre_get_pending_event_log_rows' ) ) {
-    /**
-     * Get pending event log options.
-     *
-     * @param int $limit Maximum rows.
-     * @return array
-     */
     function lgre_get_pending_event_log_rows( $limit = 100 ) {
         global $wpdb;
 
@@ -1108,12 +1006,6 @@ if ( ! function_exists( 'lgre_get_pending_event_log_rows' ) ) {
 }
 
 if ( ! function_exists( 'lgre_delete_pending_event_log_options' ) ) {
-    /**
-     * Delete pending event log options.
-     *
-     * @param string[] $option_names Option names.
-     * @return void
-     */
     function lgre_delete_pending_event_log_options( array $option_names ) {
         $prefix = lgre_get_pending_event_log_prefix();
 
@@ -1127,12 +1019,6 @@ if ( ! function_exists( 'lgre_delete_pending_event_log_options' ) ) {
 }
 
 if ( ! function_exists( 'lgre_trim_pending_event_log_options' ) ) {
-    /**
-     * Keep the pending event queue bounded.
-     *
-     * @param int $max_pending Maximum pending options.
-     * @return void
-     */
     function lgre_trim_pending_event_log_options( $max_pending = 100 ) {
         global $wpdb;
 
@@ -1174,12 +1060,6 @@ if ( ! function_exists( 'lgre_trim_pending_event_log_options' ) ) {
 }
 
 if ( ! function_exists( 'lgre_store_pending_event_log_entry' ) ) {
-    /**
-     * Store an event in a contention-safe pending option.
-     *
-     * @param array $event Event entry.
-     * @return bool
-     */
     function lgre_store_pending_event_log_entry( array $event ) {
         lgre_trim_pending_event_log_options( 99 );
 
@@ -1198,11 +1078,6 @@ if ( ! function_exists( 'lgre_store_pending_event_log_entry' ) ) {
 }
 
 if ( ! function_exists( 'lgre_collect_pending_event_log_entries' ) ) {
-    /**
-     * Collect pending event entries without deleting them.
-     *
-     * @return array{events:array,option_names:string[]}
-     */
     function lgre_collect_pending_event_log_entries() {
         $events       = array();
         $option_names = array();
@@ -1265,11 +1140,6 @@ if ( ! function_exists( 'lgre_log_event' ) ) {
 }
 
 if ( ! function_exists( 'lgre_cleanup_event_log' ) ) {
-    /**
-     * Merge pending events and apply time and count retention.
-     *
-     * @return bool
-     */
     function lgre_cleanup_event_log() {
         $lock_option = lgre_get_event_log_lock_option();
         $lock        = lgre_acquire_option_lock( $lock_option, 2.0, 15 );
@@ -1302,11 +1172,6 @@ if ( ! function_exists( 'lgre_cleanup_event_log' ) ) {
 }
 
 if ( ! function_exists( 'lgre_clear_event_log' ) ) {
-    /**
-     * Clear the event log and its pending queue under the write lock.
-     *
-     * @return bool
-     */
     function lgre_clear_event_log() {
         $lock_option = lgre_get_event_log_lock_option();
         $lock        = lgre_acquire_option_lock( $lock_option, 2.0, 15 );
@@ -1426,15 +1291,10 @@ if ( ! function_exists( 'lgre_is_elementor_login_page' ) ) {
             return false;
         }
 
-        /**
-         * Sanitize and unslash REQUEST_URI at the point of access.
-         * We only use it for path comparison (no output).
-         */
         $request_uri_raw = isset( $_SERVER['REQUEST_URI'] )
             ? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) )
             : '';
 
-        // Strip ASCII control characters (defense-in-depth).
         $request_uri_raw = preg_replace( '/[\x00-\x1F\x7F]/u', '', (string) $request_uri_raw );
         $request_uri_raw = is_string( $request_uri_raw ) ? $request_uri_raw : '';
 
@@ -1442,7 +1302,6 @@ if ( ! function_exists( 'lgre_is_elementor_login_page' ) ) {
             return false;
         }
 
-        // Ensure relative URL format for parsing.
         if ( '/' !== substr( $request_uri_raw, 0, 1 ) ) {
             $request_uri_raw = '/' . ltrim( $request_uri_raw, '/' );
         }
@@ -1467,12 +1326,6 @@ if ( ! function_exists( 'lgre_is_elementor_login_page' ) ) {
 }
 
 if ( ! function_exists( 'lgre_normalize_recaptcha_hostname' ) ) {
-    /**
-     * Normalize and validate a reCAPTCHA hostname.
-     *
-     * @param string $hostname Hostname.
-     * @return string
-     */
     function lgre_normalize_recaptcha_hostname( $hostname ) {
         $hostname = is_string( $hostname ) ? strtolower( rtrim( trim( $hostname ), '.' ) ) : '';
         if ( '' === $hostname || strlen( $hostname ) > 253 ) {
@@ -1502,11 +1355,6 @@ if ( ! function_exists( 'lgre_normalize_recaptcha_hostname' ) ) {
 }
 
 if ( ! function_exists( 'lgre_get_allowed_recaptcha_hostnames' ) ) {
-    /**
-     * Get trusted WordPress hostnames for reCAPTCHA verification.
-     *
-     * @return string[]
-     */
     function lgre_get_allowed_recaptcha_hostnames() {
         $urls = array( home_url( '/' ), site_url( '/' ) );
 
@@ -1546,12 +1394,6 @@ if ( ! function_exists( 'lgre_get_allowed_recaptcha_hostnames' ) ) {
 }
 
 if ( ! function_exists( 'lgre_is_recaptcha_hostname_allowed' ) ) {
-    /**
-     * Check whether a reCAPTCHA hostname is trusted.
-     *
-     * @param string $hostname Hostname.
-     * @return bool
-     */
     function lgre_is_recaptcha_hostname_allowed( $hostname ) {
         $hostname = lgre_normalize_recaptcha_hostname( $hostname );
 
@@ -1577,7 +1419,7 @@ if ( ! function_exists( 'lgre_verify_recaptcha_v3_response' ) ) {
     function lgre_verify_recaptcha_v3_response( $token, $secret_key, $expected_action, $score_threshold = null, $remote_ip = '' ) {
         $token           = is_string( $token ) ? trim( $token ) : '';
         $secret_key      = is_string( $secret_key ) ? trim( $secret_key ) : '';
-        $expected_action = is_string( $expected_action ) ? sanitize_key( $expected_action ) : '';
+        $expected_action = is_string( $expected_action ) ? $expected_action : '';
         $remote_ip       = is_string( $remote_ip ) ? trim( $remote_ip ) : '';
 
         $result = array(
@@ -1663,8 +1505,8 @@ if ( ! function_exists( 'lgre_verify_recaptcha_v3_response' ) ) {
             $error_codes = array_map( 'sanitize_text_field', $data['error-codes'] );
         }
 
-        $success  = ! empty( $data['success'] );
-        $action   = isset( $data['action'] ) && is_string( $data['action'] ) ? sanitize_key( $data['action'] ) : '';
+        $success  = isset( $data['success'] ) && true === $data['success'];
+        $action   = isset( $data['action'] ) && is_string( $data['action'] ) ? $data['action'] : '';
         $hostname = isset( $data['hostname'] ) && is_string( $data['hostname'] ) ? sanitize_text_field( $data['hostname'] ) : '';
         $score    = isset( $data['score'] ) && is_numeric( $data['score'] ) ? (float) $data['score'] : 0.0;
 
@@ -1697,6 +1539,14 @@ if ( ! function_exists( 'lgre_verify_recaptcha_v3_response' ) ) {
             $msg = __( 'reCAPTCHA action verification failed.', 'webart-login-shield-recaptcha' );
             $result['message']     = $msg;
             $result['error_codes'] = array_merge( $result['error_codes'], array( 'action_mismatch' ) );
+            return $result;
+        }
+
+        if ( ! isset( $data['score'] )
+            || ( ! is_int( $data['score'] ) && ! is_float( $data['score'] ) )
+            || ! is_finite( $score ) || $score < 0 || $score > 1 ) {
+            $result['message']     = __( 'Invalid response from reCAPTCHA verification server.', 'webart-login-shield-recaptcha' );
+            $result['error_codes'] = array_merge( $result['error_codes'], array( 'invalid_score' ) );
             return $result;
         }
 
@@ -1801,7 +1651,7 @@ if ( ! function_exists( 'lgre_verify_recaptcha_token' ) ) {
             );
         }
 
-        $success     = ! empty( $data['success'] );
+        $success     = isset( $data['success'] ) && true === $data['success'];
         $hostname    = isset( $data['hostname'] ) && is_string( $data['hostname'] ) ? sanitize_text_field( $data['hostname'] ) : '';
         $error_codes = array();
 
@@ -1842,12 +1692,6 @@ if ( ! function_exists( 'lgre_verify_recaptcha_token' ) ) {
 }
 
 if ( ! function_exists( 'lgre_convert_legacy_local_timestamp_to_utc' ) ) {
-    /**
-     * Convert a legacy local pseudo-timestamp to a Unix timestamp.
-     *
-     * @param int $timestamp Legacy timestamp.
-     * @return int
-     */
     function lgre_convert_legacy_local_timestamp_to_utc( $timestamp ) {
         $timestamp = max( 0, (int) $timestamp );
         if ( 0 === $timestamp ) {
@@ -1863,11 +1707,6 @@ if ( ! function_exists( 'lgre_convert_legacy_local_timestamp_to_utc' ) ) {
 }
 
 if ( ! function_exists( 'lgre_maybe_migrate_utc_timestamps' ) ) {
-    /**
-     * Migrate stored local pseudo-timestamps to Unix timestamps once.
-     *
-     * @return void
-     */
     function lgre_maybe_migrate_utc_timestamps() {
         $option_name = defined( 'LGRE_OPTION_UTC_TIMESTAMPS_MIGRATED' ) ? LGRE_OPTION_UTC_TIMESTAMPS_MIGRATED : 'lgre_utc_timestamps_migrated';
 
@@ -1967,11 +1806,6 @@ if ( ! function_exists( 'lgre_maybe_migrate_utc_timestamps' ) ) {
 add_action( 'init', 'lgre_maybe_migrate_utc_timestamps', -20 );
 
 if ( ! function_exists( 'lgre_cleanup_security_state' ) ) {
-    /**
-     * Remove expired security state and prune the event log.
-     *
-     * @return bool
-     */
     function lgre_cleanup_security_state() {
         $state_result = false;
         $lock_option  = lgre_get_login_protect_lock_option();
@@ -1997,11 +1831,6 @@ if ( ! function_exists( 'lgre_cleanup_security_state' ) ) {
 }
 
 if ( ! function_exists( 'lgre_ensure_cleanup_schedule' ) ) {
-    /**
-     * Ensure the daily cleanup event is scheduled.
-     *
-     * @return void
-     */
     function lgre_ensure_cleanup_schedule() {
         if ( ! wp_next_scheduled( LGRE_CRON_CLEANUP_HOOK ) ) {
             wp_schedule_event( time() + HOUR_IN_SECONDS, 'daily', LGRE_CRON_CLEANUP_HOOK );

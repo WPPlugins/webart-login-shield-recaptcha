@@ -1,4 +1,10 @@
-document.addEventListener('DOMContentLoaded', function () {
+(function (init) {
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init, { once: true });
+    } else {
+        init();
+    }
+})(function () {
 	'use strict';
 
 	function initLoginProtectLockout() {

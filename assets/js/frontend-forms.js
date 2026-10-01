@@ -346,6 +346,60 @@
                 wrapper.setAttribute('data-lgre-widget-id', String(widgetId));
                 setFormStatus(form, 'ready');
                 markRendered(form);
+                var attemptPending = false;
+                function resetAfterAttempt(event) {
+                    attemptPending = false;
+                    // Wait until the browser has cleared the form's response fields.
+                    window.setTimeout(function () {
+                        if ((event && event.defaultPrevented) || !wrapper.parentNode || hasNativeElementorRecaptcha(form)) {
+                            return;
+                        }
+
+                        try {
+                            if (!window.grecaptcha || typeof window.grecaptcha.reset !== 'function') {
+                                setFormStatus(form, 'widget_error');
+                                return;
+                            }
+                            window.grecaptcha.reset(widgetId);
+                            setFormStatus(form, 'ready');
+                        } catch (e) {
+                            setFormStatus(form, 'widget_error');
+                        }
+                    }, 0);
+                }
+                form.addEventListener('reset', resetAfterAttempt);
+                form.addEventListener('submit', function () {
+                    attemptPending = true;
+                }, true);
+                if (window.jQuery && typeof window.jQuery === 'function') {
+                    window.jQuery(form).on('submit_error.lgreV2', function () {
+                        if (attemptPending) {
+                            resetAfterAttempt();
+                        }
+                    });
+                }
+                // Elementor may render transport errors without emitting submit_error.
+                if (typeof window.MutationObserver === 'function') {
+                    var errorObserver = new window.MutationObserver(function (mutations) {
+                        if (!attemptPending) {
+                            return;
+                        }
+                        for (var i = 0; i < mutations.length; i++) {
+                            var nodes = mutations[i].addedNodes || [];
+                            for (var j = 0; j < nodes.length; j++) {
+                                var node = nodes[j];
+                                if (node.nodeType === 1 && (
+                                    (node.matches && node.matches('.elementor-message-danger, .elementor-error')) ||
+                                    (node.querySelector && node.querySelector('.elementor-message-danger, .elementor-error'))
+                                )) {
+                                    resetAfterAttempt();
+                                    return;
+                                }
+                            }
+                        }
+                    });
+                    errorObserver.observe(form, { childList: true, subtree: true });
+                }
                 alignRenderedWidget(form, wrapper);
             } catch (e) {
                 setFormStatus(form, 'widget_error');

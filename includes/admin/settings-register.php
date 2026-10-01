@@ -1,7 +1,4 @@
 <?php
-/**
- * Register plugin settings for Web-Art Login Shield with reCAPTCHA.
- */
 
 if ( ! defined( 'ABSPATH' ) ) {
     exit;
@@ -40,11 +37,7 @@ function lgre_register_settings() {
         return is_string( $existing ) ? $existing : (string) $default;
     };
 
-    /**
-     * Size limits prevent oversized option payloads.
-     * - Keys: short, single-line identifiers.
-     * - Whitelists: multiline text, allow more but cap to protect DB/options storage.
-     */
+    // Bound stored keys and multiline whitelists to limit option payload size.
     $max_key_len       = 200;
     $max_whitelist_len = 65535;
 
@@ -70,11 +63,7 @@ function lgre_register_settings() {
         return $value;
     };
 
-    /**
-     * Verified settings POST access:
-     * Capture POST only when nonce is valid for our settings group.
-     * This eliminates "NonceVerification.Missing" and ensures we never use POST unless verified.
-     */
+    // Read settings POST data only after verifying the settings-group nonce.
     $posted    = array();
     $nonce_ok  = false;
     $opt_page  = '';
@@ -304,16 +293,6 @@ function lgre_register_settings() {
             : $is_recaptcha_v2_enable_allowed();
     };
 
-    /**
-     * Sanitize IP list with optional note format: "IP | reason".
-     *
-     * - Keeps only valid IPs.
-     * - Dedupe by IP.
-     * - Bounds list size and line length (defense-in-depth).
-     *
-     * @param mixed $value Raw input.
-     * @return string
-     */
     $sanitize_ip_list_with_notes = static function ( $value ) use ( $normalize_textarea_eol, $limit_string, $max_whitelist_len ) {
         $value = is_string( $value ) ? wp_unslash( $value ) : '';
         $value = sanitize_textarea_field( $value );

@@ -1,28 +1,10 @@
 <?php
-/**
- * Uninstall handler for Web-Art Login Shield with reCAPTCHA.
- *
- * Runs when the plugin is deleted from WordPress admin.
- * Deletes plugin data only when the user explicitly opted in via
- * the "lgre_delete_data_on_uninstall" option.
- *
- * Notes:
- * - This file must be standalone (no plugin constants/includes).
- * - Option names are hardcoded to match WordPress uninstall loading behavior.
- * - The plugin does not create custom database tables.
- */
+// WordPress loads uninstall.php independently; keep option names local and require deletion opt-in.
 
 if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 	exit;
 }
 
-/**
- * Defense-in-depth:
- * Validate option/meta keys before deleting to avoid edge cases if arrays are ever modified.
- *
- * @param mixed $key Key candidate.
- * @return string Sanitized key or empty string if invalid.
- */
 if ( ! function_exists( 'lgre_uninstall_normalize_storage_key' ) ) {
 	function lgre_uninstall_normalize_storage_key( $key ) {
 		$key = is_string( $key ) ? trim( $key ) : '';
@@ -44,11 +26,6 @@ if ( ! function_exists( 'lgre_uninstall_normalize_storage_key' ) ) {
 	}
 }
 
-/**
- * Clear scheduled tasks and short-lived runtime locks for the current site.
- *
- * @return void
- */
 if ( ! function_exists( 'lgre_uninstall_clear_runtime_state' ) ) {
 	function lgre_uninstall_clear_runtime_state() {
 		wp_clear_scheduled_hook( 'lgre_cleanup_security_state' );
@@ -58,12 +35,6 @@ if ( ! function_exists( 'lgre_uninstall_clear_runtime_state' ) ) {
 	}
 }
 
-/**
- * Delete all plugin options for the current site.
- *
- * @param string[] $option_names List of option names to delete.
- * @return void
- */
 if ( ! function_exists( 'lgre_uninstall_delete_site_options' ) ) {
 	function lgre_uninstall_delete_site_options( $option_names ) {
 		if ( ! is_array( $option_names ) ) {
@@ -80,12 +51,6 @@ if ( ! function_exists( 'lgre_uninstall_delete_site_options' ) ) {
 	}
 }
 
-/**
- * Delete all plugin network options (site options).
- *
- * @param string[] $option_names List of site option names to delete.
- * @return void
- */
 if ( ! function_exists( 'lgre_uninstall_delete_network_options' ) ) {
 	function lgre_uninstall_delete_network_options( $option_names ) {
 		if ( ! is_multisite() || ! is_array( $option_names ) ) {
@@ -102,11 +67,6 @@ if ( ! function_exists( 'lgre_uninstall_delete_network_options' ) ) {
 	}
 }
 
-/**
- * Delete pending event log options for the current site.
- *
- * @return void
- */
 if ( ! function_exists( 'lgre_uninstall_delete_pending_event_options' ) ) {
 	function lgre_uninstall_delete_pending_event_options() {
 		global $wpdb;
@@ -127,15 +87,6 @@ if ( ! function_exists( 'lgre_uninstall_delete_pending_event_options' ) ) {
 	}
 }
 
-/**
- * Delete plugin transients for the current site using prefix cleanup.
- *
- * Note:
- * - WordPress stores transients as options: "_transient_{$key}" and "_transient_timeout_{$key}".
- * - Plugin transient keys start with "lgre_", so DB rows start with "_transient_lgre_".
- *
- * @return void
- */
 if ( ! function_exists( 'lgre_uninstall_delete_site_transients' ) ) {
 	function lgre_uninstall_delete_site_transients() {
 
@@ -158,15 +109,6 @@ if ( ! function_exists( 'lgre_uninstall_delete_site_transients' ) ) {
 	}
 }
 
-/**
- * Delete plugin network transients (multisite) using prefix cleanup.
- *
- * Note:
- * - Network transients are stored in sitemeta as "_site_transient_{$key}" and "_site_transient_timeout_{$key}".
- * - Plugin transient keys start with "lgre_", so DB rows start with "_site_transient_lgre_".
- *
- * @return void
- */
 if ( ! function_exists( 'lgre_uninstall_delete_network_transients' ) ) {
 	function lgre_uninstall_delete_network_transients() {
 
@@ -193,13 +135,7 @@ if ( ! function_exists( 'lgre_uninstall_delete_network_transients' ) ) {
 	}
 }
 
-/**
- * Delete plugin user meta (admin notice state).
- *
- * Note: The conflict notice key is not under the "lgre_admin_" prefix.
- *
- * @return void
- */
+// The conflict notice meta key does not use the lgre_admin_ prefix.
 if ( ! function_exists( 'lgre_uninstall_delete_user_meta' ) ) {
 	function lgre_uninstall_delete_user_meta() {
 
@@ -228,14 +164,6 @@ if ( ! function_exists( 'lgre_uninstall_delete_user_meta' ) ) {
 	}
 }
 
-/**
- * Run uninstall routine for Web-Art Login Shield with reCAPTCHA.
- *
- * Deletes plugin data only if the user opted in via "lgre_delete_data_on_uninstall".
- * On multisite, the preference is evaluated per site.
- *
- * @return void
- */
 if ( ! function_exists( 'lgre_uninstall_plugin' ) ) {
 	function lgre_uninstall_plugin() {
 

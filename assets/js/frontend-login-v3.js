@@ -1,4 +1,10 @@
-document.addEventListener('DOMContentLoaded', function () {
+(function (init) {
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init, { once: true });
+    } else {
+        init();
+    }
+})(function () {
     'use strict';
 
     if (typeof window.LGRElementorRecaptchaV3 === 'undefined') {
@@ -474,22 +480,49 @@ document.addEventListener('DOMContentLoaded', function () {
 
         form.lgreLockoutStatusPending = true;
 
+        var settled = false;
+        var controller = window.AbortController ? new window.AbortController() : null;
+        var deadline = form.lgreLockoutDeadlineMs;
+        var timer = window.setTimeout(function () {
+            finish();
+            if (controller) {
+                controller.abort();
+            }
+        }, 10000);
+
+        function finish() {
+            if (!settled) {
+                settled = true;
+                window.clearTimeout(timer);
+                form.lgreLockoutStatusPending = false;
+            }
+        }
+
         var formData = new FormData();
         setFormDataValue(formData, 'action', lockoutStatusAction);
         setFormDataValue(formData, 'nonce', nonce);
         setFormDataValue(formData, '_', String(Date.now()));
 
-        window.fetch(ajaxUrl, {
-            method: 'POST',
-            credentials: 'same-origin',
-            cache: 'no-store',
-            headers: {
-                'Cache-Control': 'no-store'
-            },
-            body: formData
+        Promise.resolve().then(function () {
+            if (settled) {
+                return null;
+            }
+            return window.fetch(ajaxUrl, {
+                method: 'POST',
+                credentials: 'same-origin',
+                cache: 'no-store',
+                headers: {
+                    'Cache-Control': 'no-store'
+                },
+                signal: controller ? controller.signal : undefined,
+                body: formData
+            });
         }).then(function (response) {
-            return response.json();
+            return !settled && response ? response.json() : null;
         }).then(function (payload) {
+            if (settled || form.lgreLockoutDeadlineMs !== deadline) {
+                return;
+            }
             var data = payload && payload.data ? payload.data : {};
             var freshLockout = data.lockout ? normalizeLockout(data.lockout) : null;
 
@@ -520,9 +553,7 @@ document.addEventListener('DOMContentLoaded', function () {
             countdown.setAttribute('data-remaining-seconds', String(freshLockout.remainingSeconds));
             form.lgreLockoutDeadlineMs = freshLockout.deadlineMs;
         }).catch(function () {
-        }).then(function () {
-            form.lgreLockoutStatusPending = false;
-        });
+        }).then(finish);
     }
 
     function startLockoutCountdown(form, submitButton, lockout) {
@@ -631,6 +662,48 @@ document.addEventListener('DOMContentLoaded', function () {
         return !!(ajaxUrl && nonce && typeof window.fetch === 'function' && typeof window.FormData === 'function');
     }
 
+    function clearLoginToken(form) {
+        var token = form.querySelector('input[name="g-recaptcha-response"]');
+        var status = form.querySelector('input[name="lgre_recaptcha_status"]');
+        if (token) { token.value = ''; }
+        if (status) { status.value = ''; }
+    }
+
+    function refreshLoginSession() {
+        return new Promise(function (resolve, reject) {
+            var controller = typeof window.AbortController === 'function' ? new window.AbortController() : null;
+            var timer = window.setTimeout(function () {
+                reject(new Error('Session request timed out'));
+                if (controller) {
+                    controller.abort();
+                }
+            }, 10000);
+            var sessionData = new FormData();
+            setFormDataValue(sessionData, 'action', 'lgre_elementor_login_session');
+
+            window.fetch(ajaxUrl, {
+                method: 'POST',
+                credentials: 'same-origin',
+                cache: 'no-store',
+                body: sessionData,
+                signal: controller ? controller.signal : undefined
+            }).then(function (response) {
+                if (!response.ok) {
+                    throw new Error('Session request failed');
+                }
+                return response.json();
+            }).then(function (payload) {
+                var data = payload && payload.data;
+                if (!payload || !payload.success || !data || (data.authenticated !== true && (typeof data.nonce !== 'string' || !data.nonce))) {
+                    throw new Error('Invalid session response');
+                }
+                resolve(data);
+            }).catch(reject).then(function () {
+                window.clearTimeout(timer);
+            });
+        });
+    }
+
     function submitLoginAjax(form, submitButton) {
         if (!canUseAjax()) {
             return false;
@@ -646,17 +719,41 @@ document.addEventListener('DOMContentLoaded', function () {
             submitButton.disabled = true;
         }
 
-        var formData = new FormData(form);
-        setFormDataValue(formData, 'action', ajaxAction);
-        setFormDataValue(formData, 'nonce', nonce);
+        refreshLoginSession().then(function (session) {
+            if (session.authenticated === true) {
+                window.location.reload();
+                return null;
+            }
 
-        window.fetch(ajaxUrl, {
-            method: 'POST',
-            credentials: 'same-origin',
-            body: formData
-        }).then(function (response) {
-            return response.json();
+            nonce = session.nonce;
+            var formData = new FormData(form);
+            setFormDataValue(formData, 'action', ajaxAction);
+            setFormDataValue(formData, 'nonce', nonce);
+
+            return new Promise(function (resolve, reject) {
+                var controller = typeof window.AbortController === 'function' ? new window.AbortController() : null;
+                var timer = window.setTimeout(function () {
+                    reject(new Error('Login request timed out'));
+                    if (controller) {
+                        controller.abort();
+                    }
+                }, 15000);
+
+                window.fetch(ajaxUrl, {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    body: formData,
+                    signal: controller ? controller.signal : undefined
+                }).then(function (response) {
+                    return response.json();
+                }).then(resolve, reject).then(function () {
+                    window.clearTimeout(timer);
+                });
+            });
         }).then(function (payload) {
+            if (payload === null) {
+                return;
+            }
             var data = payload && payload.data ? payload.data : {};
 
             if (payload && payload.success) {
@@ -670,6 +767,7 @@ document.addEventListener('DOMContentLoaded', function () {
             }
 
             showAuthMessage(form, data.html || '<div>' + loginErrorMessage + '</div>');
+            clearLoginToken(form);
 
             if (startLockoutCountdown(form, submitButton, data.lockout || null)) {
                 return;
@@ -680,6 +778,7 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         }).catch(function () {
             showAuthMessage(form, '<div>' + networkErrorMessage + '</div>');
+            clearLoginToken(form);
 
             if (submitButton) {
                 submitButton.disabled = false;
@@ -837,40 +936,45 @@ document.addEventListener('DOMContentLoaded', function () {
                     return;
                 }
 
-                loadRecaptchaApi(function (ready) {
-                    if (!ready || !hasGrecaptchaExecute()) {
+                var completed = false;
+                var timeoutId = window.setTimeout(function () {
+                    if (completed) {
+                        return;
+                    }
+
+                    completed = true;
+                    failRecaptcha();
+                }, 10000);
+
+                function complete(token) {
+                    if (completed) {
+                        return;
+                    }
+
+                    completed = true;
+                    window.clearTimeout(timeoutId);
+
+                    if (typeof token !== 'string' || token.trim() === '') {
                         failRecaptcha();
                         return;
                     }
 
-                    var completed = false;
-                    var timeoutId = window.setTimeout(function () {
-                        if (completed) {
-                            return;
-                        }
+                    passRecaptcha(token);
+                }
 
-                        completed = true;
-                        failRecaptcha();
-                    }, 5000);
-
-                    function complete(token) {
-                        if (completed) {
-                            return;
-                        }
-
-                        completed = true;
-                        window.clearTimeout(timeoutId);
-
-                        if (typeof token !== 'string' || token === '') {
-                            failRecaptcha();
-                            return;
-                        }
-
-                        passRecaptcha(token);
+                loadRecaptchaApi(function (ready) {
+                    if (completed) {
+                        return;
                     }
-
+                    if (!ready || !hasGrecaptchaExecute()) {
+                        complete('');
+                        return;
+                    }
                     try {
                         window.grecaptcha.ready(function () {
+                            if (completed) {
+                                return;
+                            }
                             var recaptchaPromise;
 
                             try {

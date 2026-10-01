@@ -1,17 +1,9 @@
 <?php
-/**
- * Authentication and protection logic for Web-Art Login Shield with reCAPTCHA.
- */
 
 if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-/**
- * Fix historical autoload flags for heavy options (admin-only, one-time).
- *
- * @return void
- */
 function lgre_maybe_fix_autoload_flags() {
 
     if ( ! is_admin() ) {
@@ -45,13 +37,6 @@ function lgre_maybe_fix_autoload_flags() {
 add_action( 'admin_init', 'lgre_maybe_fix_autoload_flags' );
 
 if ( ! function_exists( 'lgre_ip_in_list' ) ) {
-    /**
-     * Check if IP is in a newline-separated list (exact IP match only).
-     *
-     * @param string $ip       IP address.
-     * @param string $raw_list Newline-separated IPs.
-     * @return bool
-     */
     function lgre_ip_in_list( $ip, $raw_list ) {
         $ip = trim( (string) $ip );
 
@@ -70,29 +55,17 @@ if ( ! function_exists( 'lgre_ip_in_list' ) ) {
 }
 
 if ( ! function_exists( 'lgre_is_ip_whitelisted_for_login_protect' ) ) {
-    /**
-     * Check if IP is whitelisted for Login Protect.
-     *
-     * @param string $ip IP address.
-     * @return bool
-     */
     function lgre_is_ip_whitelisted_for_login_protect( $ip ) {
         if ( '' === $ip ) {
             return false;
         }
 
         $raw = lgre_get_login_protect_whitelist_raw();
-        return lgre_ip_in_list( $ip, $raw );
+        return lgre_is_login_protect_ip_whitelisted( $ip );
     }
 }
 
 if ( ! function_exists( 'lgre_is_ip_whitelisted_for_recaptcha' ) ) {
-    /**
-     * Check if IP is whitelisted for reCAPTCHA.
-     *
-     * @param string $ip IP address.
-     * @return bool
-     */
     function lgre_is_ip_whitelisted_for_recaptcha( $ip ) {
         if ( '' === $ip ) {
             return false;
@@ -104,11 +77,6 @@ if ( ! function_exists( 'lgre_is_ip_whitelisted_for_recaptcha' ) ) {
 }
 
 if ( ! function_exists( 'lgre_is_wp_login_post_attempt' ) ) {
-    /**
-     * True only for a real wp-login.php login POST attempt.
-     *
-     * @return bool
-     */
     function lgre_is_wp_login_post_attempt() {
 
         if ( defined( 'REST_REQUEST' ) && REST_REQUEST ) {
@@ -138,14 +106,12 @@ if ( ! function_exists( 'lgre_is_wp_login_post_attempt' ) ) {
         }
 
         // phpcs:disable WordPress.Security.NonceVerification.Missing
-        $action   = isset( $_POST['action'] ) ? sanitize_key( wp_unslash( $_POST['action'] ) ) : '';
+        // Match core action names exactly; normalization could turn a login into an excluded action.
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- Raw action is validated by the strict allowlist below, matching core routing.
+        $action   = isset( $_POST['action'] ) && is_string( $_POST['action'] ) ? $_POST['action'] : '';
         $has_user = isset( $_POST['log'] );
         $has_pass = isset( $_POST['pwd'] );
         // phpcs:enable WordPress.Security.NonceVerification.Missing
-
-        if ( strlen( $action ) > 40 ) {
-            $action = substr( $action, 0, 40 );
-        }
 
         if ( in_array( $action, array( 'lostpassword', 'retrievepassword', 'resetpass', 'rp', 'register', 'logout' ), true ) ) {
             return false;
@@ -156,14 +122,6 @@ if ( ! function_exists( 'lgre_is_wp_login_post_attempt' ) ) {
 }
 
 if ( ! function_exists( 'lgre_verify_recaptcha_response' ) ) {
-    /**
-     * Verify reCAPTCHA response with Google.
-     *
-     * @param string $token         Sanitized token value.
-     * @param string $remote_ip     Client IP.
-     * @param bool   $token_present Whether the POST field existed at all.
-     * @return true|WP_Error
-     */
     function lgre_verify_recaptcha_response( $token, $remote_ip, $token_present = true ) {
 
         if ( ! $token_present ) {
@@ -253,7 +211,7 @@ if ( ! function_exists( 'lgre_verify_recaptcha_response' ) ) {
             );
         }
 
-        if ( ! empty( $body['success'] ) ) {
+        if ( isset( $body['success'] ) && true === $body['success'] ) {
             $hostname = isset( $body['hostname'] ) && is_string( $body['hostname'] ) ? $body['hostname'] : '';
 
             if ( ! lgre_is_recaptcha_hostname_allowed( $hostname ) ) {
@@ -311,12 +269,6 @@ if ( ! function_exists( 'lgre_verify_recaptcha_response' ) ) {
 }
 
 if ( ! function_exists( 'lgre_login_protect_applies_for_source' ) ) {
-    /**
-     * Check if Login Protect should apply for the current context.
-     *
-     * @param string $source 'wp-login', 'rest', 'xmlrpc'.
-     * @return bool
-     */
     function lgre_login_protect_applies_for_source( $source ) {
         if ( 'rest' === $source ) {
             return (bool) lgre_is_rest_protection_enabled();
@@ -331,11 +283,6 @@ if ( ! function_exists( 'lgre_login_protect_applies_for_source' ) ) {
 }
 
 if ( ! function_exists( 'lgre_login_protect_is_effectively_enabled' ) ) {
-    /**
-     * Check whether Login Protect can create lockouts.
-     *
-     * @return bool
-     */
     function lgre_login_protect_is_effectively_enabled() {
         return lgre_login_protect_enabled()
             && (int) lgre_get_login_protect_max_attempts() > 0
@@ -344,11 +291,6 @@ if ( ! function_exists( 'lgre_login_protect_is_effectively_enabled' ) ) {
 }
 
 if ( ! function_exists( 'lgre_get_request_source' ) ) {
-    /**
-     * Get request source identifier for logging.
-     *
-     * @return string 'wp-login'|'elementor'|'rest'|'xmlrpc'
-     */
     function lgre_get_request_source() {
         if ( defined( 'LGRE_ELEMENTOR_LOGIN_AJAX' ) && LGRE_ELEMENTOR_LOGIN_AJAX ) {
             return 'elementor';
@@ -367,11 +309,6 @@ if ( ! function_exists( 'lgre_get_request_source' ) ) {
 }
 
 if ( ! function_exists( 'lgre_get_raw_login_protect_state' ) ) {
-    /**
-     * Get current Login Protect state (raw array).
-     *
-     * @return array
-     */
     function lgre_get_raw_login_protect_state() {
         $state = get_option( LGRE_OPTION_LOGIN_PROTECT_STATE, array() );
         return is_array( $state ) ? $state : array();
@@ -379,12 +316,6 @@ if ( ! function_exists( 'lgre_get_raw_login_protect_state' ) ) {
 }
 
 if ( ! function_exists( 'lgre_set_raw_login_protect_state' ) ) {
-    /**
-     * Save Login Protect state under the shared state lock.
-     *
-     * @param array $state State array.
-     * @return bool|WP_Error
-     */
     function lgre_set_raw_login_protect_state( $state ) {
         $state = is_array( $state ) ? $state : array();
 
@@ -416,13 +347,6 @@ if ( ! function_exists( 'lgre_set_raw_login_protect_state' ) ) {
 }
 
 if ( ! function_exists( 'lgre_is_ip_currently_locked' ) ) {
-    /**
-     * Check if IP is currently locked.
-     *
-     * @param string $ip    IP address.
-     * @param array  $state Login Protect state.
-     * @return bool
-     */
     function lgre_is_ip_currently_locked( $ip, $state ) {
         if ( '' === $ip || empty( $state[ $ip ] ) ) {
             return false;
@@ -441,12 +365,6 @@ if ( ! function_exists( 'lgre_is_ip_currently_locked' ) ) {
 }
 
 if ( ! function_exists( 'lgre_login_protect_is_required_for_request' ) ) {
-    /**
-     * Check whether the current authentication request requires Login Protect.
-     *
-     * @param string $source Request source.
-     * @return bool
-     */
     function lgre_login_protect_is_required_for_request( $source ) {
         if ( ! lgre_login_protect_is_effectively_enabled() || ! lgre_login_protect_applies_for_source( $source ) ) {
             return false;
@@ -461,13 +379,6 @@ if ( ! function_exists( 'lgre_login_protect_is_required_for_request' ) ) {
 }
 
 if ( ! function_exists( 'lgre_login_protect_applies_to_request' ) ) {
-    /**
-     * Check whether Login Protect applies to the current request and IP.
-     *
-     * @param string $ip     Client IP.
-     * @param string $source Request source.
-     * @return bool
-     */
     function lgre_login_protect_applies_to_request( $ip, $source ) {
         return lgre_login_protect_is_required_for_request( $source )
             && '' !== $ip
@@ -477,14 +388,6 @@ if ( ! function_exists( 'lgre_login_protect_applies_to_request' ) ) {
 }
 
 if ( ! function_exists( 'lgre_set_login_protect_response_headers' ) ) {
-    /**
-     * Set response headers for an interactive Login Protect rejection.
-     *
-     * @param int    $status_code HTTP status code.
-     * @param int    $retry_after Retry delay in seconds.
-     * @param string $source      Request source.
-     * @return void
-     */
     function lgre_set_login_protect_response_headers( $status_code, $retry_after, $source ) {
         if ( in_array( $source, array( 'rest', 'xmlrpc' ), true ) || ! lgre_is_wp_login_post_attempt() || headers_sent() ) {
             return;
@@ -497,16 +400,7 @@ if ( ! function_exists( 'lgre_set_login_protect_response_headers' ) ) {
 }
 
 if ( ! function_exists( 'lgre_login_protect_request_reservation_state' ) ) {
-    /**
-     * Track whether this PHP request owns an active reservation for an IP.
-     *
-     * The state lock protects shared storage, while this request-local marker
-     * prevents duplicate preflight callbacks from incrementing the counter.
-     *
-     * @param string $ip        Client IP.
-     * @param string $operation Operation: has, set, or clear.
-     * @return bool
-     */
+    // The request-local reservation prevents duplicate callbacks from incrementing shared state.
     function lgre_login_protect_request_reservation_state( $ip, $operation = 'has' ) {
         static $active = array();
 
@@ -518,7 +412,7 @@ if ( ! function_exists( 'lgre_login_protect_request_reservation_state' ) ) {
         }
 
         if ( 'set' === $operation ) {
-            $active[ $ip ] = true;
+            $active[ $ip ] = time() + 120;
             return true;
         }
 
@@ -527,18 +421,11 @@ if ( ! function_exists( 'lgre_login_protect_request_reservation_state' ) ) {
             return false;
         }
 
-        return ! empty( $active[ $ip ] );
+        return ! empty( $active[ $ip ] ) && $active[ $ip ] > time();
     }
 }
 
 if ( ! function_exists( 'lgre_consume_login_protect_entry_reservation' ) ) {
-    /**
-     * Consume one in-flight reservation from a normalized state entry.
-     *
-     * @param array $entry Login Protect entry.
-     * @param int   $now   Current Unix timestamp.
-     * @return array
-     */
     function lgre_consume_login_protect_entry_reservation( array $entry, $now ) {
         $now               = max( 0, (int) $now );
         $reservation_until = isset( $entry['reservation_until'] ) ? max( 0, (int) $entry['reservation_until'] ) : 0;
@@ -562,16 +449,7 @@ if ( ! function_exists( 'lgre_consume_login_protect_entry_reservation' ) ) {
 }
 
 if ( ! function_exists( 'lgre_prepare_login_protect_request' ) ) {
-    /**
-     * Atomically verify that an IP can be tracked before password verification.
-     *
-     * Every in-flight authentication owns one reservation, including requests
-     * for IPs that already have a failure history. Active entries therefore
-     * cannot be evicted while password verification is still running.
-     *
-     * @param string $ip Client IP.
-     * @return array|WP_Error
-     */
+    // Reserve every in-flight authentication so active IP entries cannot be evicted.
     function lgre_prepare_login_protect_request( $ip ) {
         if ( '' === $ip || false === filter_var( $ip, FILTER_VALIDATE_IP ) ) {
             return new WP_Error(
@@ -595,9 +473,27 @@ if ( ! function_exists( 'lgre_prepare_login_protect_request' ) ) {
             $now   = time();
             $state = lgre_prune_login_protect_state( $state, $now );
 
-            // wp_authenticate_user and authenticate may both invoke preflight
-            // during one login. Reuse this request's still-active reservation
-            // so a concurrent lockout cannot change the result mid-verification.
+            if ( isset( $state[ $ip ] ) && lgre_is_ip_currently_locked( $ip, $state ) ) {
+                $lockout_until = isset( $state[ $ip ]['lockout_until'] ) ? (int) $state[ $ip ]['lockout_until'] : 0;
+
+                if ( lgre_login_protect_request_reservation_state( $ip ) ) {
+                    $state[ $ip ] = lgre_consume_login_protect_entry_reservation( $state[ $ip ], $now );
+                    if ( lgre_update_option_noautoload( LGRE_OPTION_LOGIN_PROTECT_STATE, $state ) ) {
+                        lgre_login_protect_request_reservation_state( $ip, 'clear' );
+                    }
+                }
+
+                return new WP_Error(
+                    'lgre_ip_locked',
+                    lgre_get_login_protect_message(),
+                    array(
+                        'lockout_until'     => $lockout_until,
+                        'remaining_seconds' => max( 0, $lockout_until - $now ),
+                    )
+                );
+            }
+
+            // Both authentication hooks may run; reuse the reservation to keep the result stable.
             if ( lgre_login_protect_request_reservation_state( $ip ) ) {
                 $owned_entry             = isset( $state[ $ip ] ) && is_array( $state[ $ip ] ) ? $state[ $ip ] : array();
                 $owned_reservation_until = isset( $owned_entry['reservation_until'] ) ? (int) $owned_entry['reservation_until'] : 0;
@@ -610,19 +506,6 @@ if ( ! function_exists( 'lgre_prepare_login_protect_request' ) ) {
                 }
 
                 lgre_login_protect_request_reservation_state( $ip, 'clear' );
-            }
-
-            if ( isset( $state[ $ip ] ) && lgre_is_ip_currently_locked( $ip, $state ) ) {
-                $lockout_until = isset( $state[ $ip ]['lockout_until'] ) ? (int) $state[ $ip ]['lockout_until'] : 0;
-
-                return new WP_Error(
-                    'lgre_ip_locked',
-                    lgre_get_login_protect_message(),
-                    array(
-                        'lockout_until'     => $lockout_until,
-                        'remaining_seconds' => max( 0, $lockout_until - $now ),
-                    )
-                );
             }
 
             if ( ! isset( $state[ $ip ] ) ) {
@@ -653,7 +536,7 @@ if ( ! function_exists( 'lgre_prepare_login_protect_request' ) ) {
             $entry         = $state[ $ip ];
             $current_count = isset( $entry['reservation_count'] ) ? max( 0, (int) $entry['reservation_count'] ) : 0;
 
-            if ( $current_count >= 100000 ) {
+            if ( $current_count >= 100000 || (int) $entry['attempts'] + $current_count >= lgre_get_login_protect_max_attempts() ) {
                 return new WP_Error(
                     'lgre_login_protect_capacity',
                     __( 'Login protection is temporarily unavailable. Please try again.', 'webart-login-shield-recaptcha' )
@@ -686,12 +569,6 @@ if ( ! function_exists( 'lgre_prepare_login_protect_request' ) ) {
 }
 
 if ( ! function_exists( 'lgre_release_login_protect_reservation' ) ) {
-    /**
-     * Remove this request's unused pre-authentication reservation.
-     *
-     * @param string $ip Client IP.
-     * @return bool|WP_Error
-     */
     function lgre_release_login_protect_reservation( $ip ) {
         if ( '' === $ip || false === filter_var( $ip, FILTER_VALIDATE_IP ) ) {
             return false;
@@ -749,14 +626,6 @@ if ( ! function_exists( 'lgre_release_login_protect_reservation' ) ) {
 }
 
 if ( ! function_exists( 'lgre_register_failed_login_attempt' ) ) {
-    /**
-     * Register a failed login attempt atomically.
-     *
-     * @param string $ip       IP address.
-     * @param string $username Username.
-     * @param string $source   Source identifier.
-     * @return array|WP_Error
-     */
     function lgre_register_failed_login_attempt( $ip, $username, $source ) {
         if ( '' === $ip || false === filter_var( $ip, FILTER_VALIDATE_IP ) ) {
             return new WP_Error(
@@ -853,18 +722,8 @@ if ( ! function_exists( 'lgre_register_failed_login_attempt' ) ) {
                 );
             }
 
-            if ( $lockout_until > 0 ) {
-                $entry['attempts']      = 0;
-                $entry['lockout_until'] = 0;
-                $entry['last_username'] = '';
-            }
-
-            $time_window = (int) lgre_get_login_protect_time_window();
-            if ( $time_window > 0 && ! empty( $entry['last_attempt'] ) ) {
-                $diff = $now - (int) $entry['last_attempt'];
-                if ( $diff > ( $time_window * 60 ) ) {
-                    $entry['attempts'] = 0;
-                }
+            if ( empty( $entry['attempts'] ) ) {
+                $entry['window_started_at'] = $now;
             }
 
             $entry['attempts']      = isset( $entry['attempts'] ) ? ( (int) $entry['attempts'] + 1 ) : 1;
@@ -924,13 +783,7 @@ if ( ! function_exists( 'lgre_register_failed_login_attempt' ) ) {
 }
 
 if ( ! function_exists( 'lgre_reset_login_attempts_for_ip' ) ) {
-    /**
-     * Reset failure state after successful authentication without deleting
-     * reservations owned by other concurrent requests from the same IP.
-     *
-     * @param string $ip IP address.
-     * @return bool|WP_Error
-     */
+    // Preserve reservations owned by concurrent requests from the same IP.
     function lgre_reset_login_attempts_for_ip( $ip ) {
         if ( '' === $ip || false === filter_var( $ip, FILTER_VALIDATE_IP ) ) {
             return false;
@@ -962,6 +815,15 @@ if ( ! function_exists( 'lgre_reset_login_attempts_for_ip' ) ) {
                     $entry = lgre_consume_login_protect_entry_reservation( $entry, $now );
                 }
 
+                if ( (int) $entry['lockout_until'] > $now ) {
+                    $state[ $ip ] = $entry;
+                    if ( lgre_update_option_noautoload( LGRE_OPTION_LOGIN_PROTECT_STATE, $state ) ) {
+                        lgre_login_protect_request_reservation_state( $ip, 'clear' );
+                    }
+                    return new WP_Error( 'lgre_ip_locked', lgre_get_login_protect_message(), array( 'lockout_until' => (int) $entry['lockout_until'], 'remaining_seconds' => (int) $entry['lockout_until'] - $now ) );
+                }
+
+                $entry['window_started_at'] = 0;
                 $entry['attempts']          = 0;
                 $entry['last_attempt']      = 0;
                 $entry['lockout_until']     = 0;
@@ -992,13 +854,6 @@ if ( ! function_exists( 'lgre_reset_login_attempts_for_ip' ) ) {
 }
 
 if ( ! function_exists( 'lgre_verify_login_recaptcha_for_request' ) ) {
-    /**
-     * Verify reCAPTCHA for one interactive login authentication attempt.
-     *
-     * @param string $username Submitted username or email.
-     * @param string $phase    Verification phase: prepare, consume, or direct.
-     * @return true|WP_Error
-     */
     function lgre_verify_login_recaptcha_for_request( $username, $phase = 'direct' ) {
         static $cached_results = array();
 
@@ -1009,6 +864,9 @@ if ( ! function_exists( 'lgre_verify_login_recaptcha_for_request' ) ) {
         $username_safe = sanitize_text_field( substr( (string) $username, 0, 100 ) );
 
         $applies = lgre_is_recaptcha_enabled()
+            // The AJAX endpoint also serves Login Protect without Elementor reCAPTCHA.
+            // Use the server-side context, never a client-supplied form flag.
+            && ( 'elementor' !== $source || '1' === (string) get_option( LGRE_OPTION_ELEMENTOR_LOGIN_RECAPTCHA_ENABLED, '0' ) )
             && ! lgre_is_ip_whitelisted_for_recaptcha( $ip )
             && ! $is_rest
             && ! $is_xml
@@ -1233,13 +1091,6 @@ if ( ! function_exists( 'lgre_verify_login_recaptcha_for_request' ) ) {
 }
 
 if ( ! function_exists( 'lgre_wp_authenticate_user_recaptcha_gate' ) ) {
-    /**
-     * Reject locked or untrackable IPs and invalid reCAPTCHA before password hashing.
-     *
-     * @param WP_User|WP_Error $user     User object or previous error.
-     * @param string           $password Submitted password.
-     * @return WP_User|WP_Error
-     */
     function lgre_wp_authenticate_user_recaptcha_gate( $user, $password ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed
         if ( is_wp_error( $user ) || ! $user instanceof WP_User ) {
             return $user;
@@ -1301,14 +1152,6 @@ if ( ! function_exists( 'lgre_wp_authenticate_user_recaptcha_gate' ) ) {
 add_filter( 'wp_authenticate_user', 'lgre_wp_authenticate_user_recaptcha_gate', 1, 2 );
 
 if ( ! function_exists( 'lgre_authenticate_security_layer' ) ) {
-    /**
-     * Main authentication filter: reCAPTCHA + Login Protect.
-     *
-     * @param WP_User|WP_Error|null $user     User object or error.
-     * @param string                $username Username/email.
-     * @param string                $password Password.
-     * @return WP_User|WP_Error|null
-     */
     function lgre_authenticate_security_layer( $user, $username, $password ) {
 
         $credential_error_codes = array(
@@ -1477,7 +1320,15 @@ if ( ! function_exists( 'lgre_authenticate_security_layer' ) ) {
 
         if ( $applies ) {
             if ( $user instanceof WP_User ) {
-                lgre_reset_login_attempts_for_ip( $ip );
+                $reset = lgre_reset_login_attempts_for_ip( $ip );
+                if ( is_wp_error( $reset ) ) {
+                    $data = $reset->get_error_data();
+                    lgre_set_login_protect_response_headers( 'lgre_ip_locked' === $reset->get_error_code() ? 429 : 503, isset( $data['remaining_seconds'] ) ? (int) $data['remaining_seconds'] : 2, $source );
+                    return $reset;
+                }
+                if ( ! $reset ) {
+                    return new WP_Error( 'lgre_login_protect_busy', __( 'Login protection is temporarily unavailable. Please try again.', 'webart-login-shield-recaptcha' ) );
+                }
             } else {
                 lgre_release_login_protect_reservation( $ip );
             }
@@ -1501,12 +1352,6 @@ if ( ! function_exists( 'lgre_authenticate_security_layer' ) ) {
 add_filter( 'authenticate', 'lgre_authenticate_security_layer', PHP_INT_MAX, 3 );
 
 if ( ! function_exists( 'lgre_application_password_login_protect_context' ) ) {
-    /**
-     * Store per-request Login Protect context for REST Application Passwords.
-     *
-     * @param array|null $context Context to store.
-     * @return array|null
-     */
     function lgre_application_password_login_protect_context( $context = null ) {
         static $stored_context = null;
 
@@ -1519,12 +1364,6 @@ if ( ! function_exists( 'lgre_application_password_login_protect_context' ) ) {
 }
 
 if ( ! function_exists( 'lgre_prepare_application_password_login_protect' ) ) {
-    /**
-     * Reserve Login Protect state before REST Application Password authentication.
-     *
-     * @param int|false $input_user Existing user ID or false.
-     * @return int|false
-     */
     function lgre_prepare_application_password_login_protect( $input_user ) {
         if ( ! empty( $input_user ) || lgre_application_password_login_protect_context() ) {
             return $input_user;
@@ -1589,12 +1428,6 @@ if ( ! function_exists( 'lgre_prepare_application_password_login_protect' ) ) {
 add_filter( 'determine_current_user', 'lgre_prepare_application_password_login_protect', 19 );
 
 if ( ! function_exists( 'lgre_cleanup_unused_application_password_login_protect_reservation' ) ) {
-    /**
-     * Release an unused reservation when another authentication method resolved the user.
-     *
-     * @param int|false $input_user Existing user ID or false.
-     * @return int|false
-     */
     function lgre_cleanup_unused_application_password_login_protect_reservation( $input_user ) {
         $context = lgre_application_password_login_protect_context();
 
@@ -1619,12 +1452,6 @@ if ( ! function_exists( 'lgre_cleanup_unused_application_password_login_protect_
 add_filter( 'determine_current_user', 'lgre_cleanup_unused_application_password_login_protect_reservation', 21 );
 
 if ( ! function_exists( 'lgre_cleanup_rejected_application_password_api_request' ) ) {
-    /**
-     * Release an unused reservation when Application Passwords reject the request context.
-     *
-     * @param bool $is_api_request Whether Application Passwords may authenticate the request.
-     * @return bool
-     */
     function lgre_cleanup_rejected_application_password_api_request( $is_api_request ) {
         if ( $is_api_request ) {
             return $is_api_request;
@@ -1652,13 +1479,6 @@ if ( ! function_exists( 'lgre_cleanup_rejected_application_password_api_request'
 add_filter( 'application_password_is_api_request', 'lgre_cleanup_rejected_application_password_api_request', PHP_INT_MAX );
 
 if ( ! function_exists( 'lgre_set_application_password_login_protect_error' ) ) {
-    /**
-     * Replace an Application Password error with a Login Protect response.
-     *
-     * @param WP_Error $error         Error returned by WordPress.
-     * @param WP_Error $protect_error Login Protect error.
-     * @return void
-     */
     function lgre_set_application_password_login_protect_error( $error, $protect_error ) {
         if ( ! is_wp_error( $error ) || ! is_wp_error( $protect_error ) ) {
             return;
@@ -1693,34 +1513,25 @@ if ( ! function_exists( 'lgre_set_application_password_login_protect_error' ) ) 
 }
 
 if ( ! function_exists( 'lgre_block_application_password_when_login_protect_rejects' ) ) {
-    /**
-     * Block a valid Application Password when Login Protect preflight rejected the request.
-     *
-     * @param WP_Error $error    Authentication error container.
-     * @param WP_User  $user     User being authenticated.
-     * @param array    $item     Application Password details.
-     * @param string   $password Raw Application Password.
-     * @return void
-     */
     function lgre_block_application_password_when_login_protect_rejects( $error, $user, $item, $password ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed
         $context = lgre_application_password_login_protect_context();
 
-        if ( ! is_array( $context ) || empty( $context['applies'] ) || ! is_wp_error( $context['preflight_error'] ) ) {
+        if ( ! is_array( $context ) || empty( $context['applies'] ) ) {
             return;
         }
 
-        lgre_set_application_password_login_protect_error( $error, $context['preflight_error'] );
+        if ( ! is_wp_error( $context['preflight_error'] ) ) {
+            $context['preflight_error'] = lgre_prepare_login_protect_request( $context['ip'] );
+            lgre_application_password_login_protect_context( $context );
+        }
+        if ( is_wp_error( $context['preflight_error'] ) ) {
+            lgre_set_application_password_login_protect_error( $error, $context['preflight_error'] );
+        }
     }
 }
 add_action( 'wp_authenticate_application_password_errors', 'lgre_block_application_password_when_login_protect_rejects', 1, 4 );
 
 if ( ! function_exists( 'lgre_handle_application_password_failed_authentication' ) ) {
-    /**
-     * Register failed REST Application Password authentication attempts.
-     *
-     * @param WP_Error $error Authentication error.
-     * @return void
-     */
     function lgre_handle_application_password_failed_authentication( $error ) {
         $context = lgre_application_password_login_protect_context();
 
@@ -1823,13 +1634,6 @@ if ( ! function_exists( 'lgre_handle_application_password_failed_authentication'
 add_action( 'application_password_failed_authentication', 'lgre_handle_application_password_failed_authentication', 1 );
 
 if ( ! function_exists( 'lgre_handle_application_password_success' ) ) {
-    /**
-     * Reset Login Protect state after successful REST Application Password authentication.
-     *
-     * @param WP_User $user User who authenticated.
-     * @param array   $item Application Password details.
-     * @return void
-     */
     function lgre_handle_application_password_success( $user, $item ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed
         $context = lgre_application_password_login_protect_context();
 

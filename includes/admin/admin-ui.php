@@ -1,7 +1,4 @@
 <?php
-/**
- * Admin UI bootstrap (menu + assets) for Web-Art Login Shield with reCAPTCHA.
- */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -15,11 +12,6 @@ if ( ! defined( 'LGRE_SETTINGS_PAGE_SLUG' ) ) {
 	define( 'LGRE_SETTINGS_PAGE_SLUG', 'webart-login-shield-recaptcha' );
 }
 
-/**
- * Register top-level admin menu.
- *
- * @return void
- */
 if ( ! function_exists( 'lgre_register_admin_menu' ) ) {
 	function lgre_register_admin_menu() {
 		add_menu_page(
@@ -35,12 +27,6 @@ if ( ! function_exists( 'lgre_register_admin_menu' ) ) {
 }
 add_action( 'admin_menu', 'lgre_register_admin_menu' );
 
-/**
- * Add settings link on the plugins list screen.
- *
- * @param array $links Plugin action links.
- * @return array
- */
 if ( ! function_exists( 'lgre_plugin_action_links' ) ) {
 	function lgre_plugin_action_links( $links ) {
 		$links = is_array( $links ) ? $links : array();
@@ -58,12 +44,6 @@ if ( '' !== $lgre_basename ) {
 	add_filter( 'plugin_action_links_' . $lgre_basename, 'lgre_plugin_action_links' );
 }
 
-/**
- * Find first readable asset among candidates.
- *
- * @param string[] $candidates Relative paths from plugin root.
- * @return array{rel:string,url:string,path:string}|null
- */
 if ( ! function_exists( 'lgre_find_asset' ) ) {
 	function lgre_find_asset( $candidates ) {
 		if ( ! defined( 'LGRE_PLUGIN_DIR' ) || ! defined( 'LGRE_PLUGIN_URL' ) ) {
@@ -92,12 +72,6 @@ if ( ! function_exists( 'lgre_find_asset' ) ) {
 	}
 }
 
-/**
- * Enqueue admin assets for the plugin settings screen only.
- *
- * @param string $hook_suffix Current admin page hook.
- * @return void
- */
 if ( ! function_exists( 'lgre_admin_enqueue_assets' ) ) {
 	function lgre_admin_enqueue_assets( $hook_suffix ) {
 		$hook_suffix   = is_string( $hook_suffix ) ? $hook_suffix : '';
@@ -124,7 +98,7 @@ if ( ! function_exists( 'lgre_admin_enqueue_assets' ) ) {
 			)
 		);
 
-		$ver_fallback = defined( 'LGRE_VERSION' ) ? (string) LGRE_VERSION : '1.2.2';
+		$ver_fallback = defined( 'LGRE_VERSION' ) ? (string) LGRE_VERSION : '1.2.3';
 
 		if ( $css ) {
 			$css_ver = is_readable( $css['path'] ) ? (string) filemtime( $css['path'] ) : $ver_fallback;

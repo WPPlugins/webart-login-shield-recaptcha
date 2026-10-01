@@ -5,7 +5,7 @@ Tags: security, login, recaptcha, elementor, brute-force
 Requires at least: 5.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.2.2
+Stable tag: 1.2.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -32,8 +32,8 @@ No ads, author telemetry or external dashboard. All modules are opt-in and disab
 
 = Elementor support =
 
-* protection for Elementor Login and Elementor Pro Forms
-* native Elementor reCAPTCHA fields are skipped to avoid duplication
+* protection for Elementor Login, classic Elementor Pro Forms and Atomic Forms
+* classic forms containing native Elementor reCAPTCHA fields are skipped to avoid duplication
 * v2 alignment controls
 * login errors and lockouts remain inside the Login widget
 * dynamic content and Elementor popup support
@@ -68,6 +68,8 @@ Optional blocking of:
 * system.multicall
 
 == Security Model ==
+
+Compatibility scope: the Elementor Forms integration supports the classic Elementor Pro Form widget and Atomic Forms with reCAPTCHA v2 and v3. Atomic submissions are verified server-side before form actions run, and internal CAPTCHA fields are removed from submission data. Native WooCommerce My Account/checkout login, registration and password reset forms do not currently have a dedicated reCAPTCHA integration. Login Protect's interactive attempt detection covers WordPress login and this plugin's Elementor Login AJAX flow, not native WooCommerce login. REST protection refers to WordPress authentication (including Application Passwords), not a dedicated WooCommerce consumer-key authentication integration.
 
 Protected flows use fail-closed handling. If an enabled check cannot be completed safely, the request is rejected instead of bypassing protection.
 
@@ -126,7 +128,7 @@ Plugin data can be removed during uninstall when uninstall cleanup is enabled.
 A request is accepted only when its score meets the configured threshold and its action is valid.
 
 = What if an Elementor Form already uses native reCAPTCHA? =
-The plugin skips its own handling when a native Elementor reCAPTCHA v2 or v3 field is present.
+For the classic Elementor Pro Form widget, the plugin skips its own handling when a native Elementor reCAPTCHA v2 or v3 field is present. Atomic Forms use a separate integration and do not use this native-field bypass.
 
 = What happens if Google reCAPTCHA is unreachable? =
 The affected protected request is rejected instead of bypassing enabled protection.
@@ -156,6 +158,31 @@ No. The plugin marks the custom login endpoint as non-cacheable using WordPress 
 6. Elementor Form
 
 == Changelog ==
+
+= 1.2.3 =
+
+* Documentation: Update the implemented Atomic Forms support scope and clarify that native CAPTCHA field detection applies to classic Elementor Pro Forms.
+* Security: Compare reCAPTCHA v3 actions exactly without case folding or character removal in login, form and admin verification.
+* Security: Require a boolean true success value in both reCAPTCHA v2 server-side validators; reject non-boolean verification responses.
+* Security: Match login action exclusions exactly so noncanonical action values cannot bypass reCAPTCHA or Login Protect on WordPress login requests.
+* Fix: Match equivalent IPv6 spellings in the global IP blocklist, including compressed, expanded and mixed-case forms, while keeping IPv4 and IPv6 address families distinct.
+* Fix: Count in-flight Login Protect requests toward the attempt limit and preserve active blocks during concurrent authentication.
+* Fix: Count failed logins within a fixed window starting at the first failure, without extending the window on subsequent failures.
+* Fix: Match equivalent IPv6 addresses in the Login Protect allowlist.
+* Fix: Bound Elementor Login lockout-status requests, allow retries after timeouts, and ignore late responses.
+* Fix: Recover reCAPTCHA v3 admin verification after empty or invalid tokens and deferred API errors, bound server requests, and ignore late token callbacks.
+* Security: Require a boolean success response and a finite numeric score from 0 to 1 for reCAPTCHA v3 verification, including when the configured threshold is zero.
+* Fix: Refresh Elementor Login v3 session nonces before authentication, recognize sessions opened in another tab, and bound API loading and login requests while ignoring late responses.
+* Fix: Prevent overlapping WP Login v3 token requests, bound Google API waits, handle deferred API exceptions, and preserve server-side rejection when token acquisition fails.
+* Fix: Respect the Elementor Login CAPTCHA setting independently of Login Protect so disabling CAPTCHA does not block logins while attempt limiting remains active.
+* Compatibility: Add reCAPTCHA v2/v3 integration for Elementor Atomic Forms, including Atomic field serialization, server-side verification before form actions, and removal of internal CAPTCHA fields from submission data.
+* Reliability: Reset Atomic Forms CAPTCHA tokens after submissions and validation failures, and prevent overlapping submissions while a request is pending.
+* Fix: Bound classic Elementor Forms v3 token requests, ignore late callbacks, isolate concurrent forms, and recover from API errors or browser validation failures without reusing stale tokens.
+* Fix: Refresh the Elementor Login v2 session nonce before submitting credentials and reload stale login forms when another tab is already signed in.
+* Reliability: Bound Elementor Login v2 session and authentication requests, recover the form after timeouts, and ignore late responses without automatically replaying credentials.
+* Fix: Reset classic Elementor Forms reCAPTCHA v2 after successful submissions and submission errors so retries obtain a fresh token while preserving entered fields and other forms.
+* Maintenance: Correct input-handling warnings in the Atomic Forms integration, keep essential code comments in English, and invalidate cached frontend assets when their files change.
+* Maintenance: Synchronize version 1.2.3 across the plugin header, runtime constant, readme stable tag, admin fallback and translation metadata.
 
 = 1.2.2 =
 

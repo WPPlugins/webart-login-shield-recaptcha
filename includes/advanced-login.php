@@ -1,7 +1,4 @@
 <?php
-/**
- * Advanced login URL handling for Web-Art Login Shield with reCAPTCHA.
- */
 
 if ( ! defined( 'ABSPATH' ) ) {
     exit;
@@ -21,14 +18,6 @@ if ( ! function_exists( 'lgre_is_advanced_login_disabled_by_config' ) ) {
     }
 }
 
-/**
- * One-time migration/cleanup from legacy checkbox options to the single Advanced toggle.
- *
- * - If legacy options were enabled, turns Advanced ON to preserve behavior.
- * - Removes legacy *_ENABLED options so they do not linger in the database.
- *
- * @return void
- */
 function lgre_maybe_migrate_advanced_settings_schema() {
     $migrated = get_option( 'lgre_adv_schema_migrated', '0' );
     if ( '1' === (string) $migrated ) {
@@ -66,15 +55,7 @@ function lgre_maybe_migrate_advanced_settings_schema() {
 }
 add_action( 'init', 'lgre_maybe_migrate_advanced_settings_schema', -1 );
 
-/**
- * Disallow dangerous Advanced Login slugs:
- * Disallow slugs that collide with WordPress core/system endpoints.
- *
- * Note: sanitize_title('wp-login.php') => 'wp-login-php', so we block sanitized forms.
- *
- * @param string $slug Candidate slug (already sanitized or raw).
- * @return bool
- */
+// Block sanitized core endpoint names too: wp-login.php becomes wp-login-php.
 function lgre_is_disallowed_advanced_slug( $slug ) {
     $slug = sanitize_title( (string) $slug );
     $slug = trim( $slug, '/' );
@@ -118,40 +99,19 @@ function lgre_is_disallowed_advanced_slug( $slug ) {
     return in_array( $slug, array_unique( $disallowed ), true );
 }
 
-/**
- * Get the maximum supported custom login slug length.
- *
- * @return int
- */
 function lgre_get_advanced_login_slug_max_length() {
     return 100;
 }
 
-/**
- * Check whether a sanitized custom login slug exceeds the supported length.
- *
- * @param string $slug Candidate slug.
- * @return bool
- */
 function lgre_is_advanced_login_slug_too_long( $slug ) {
     $slug = sanitize_title( (string) $slug );
     return strlen( $slug ) > lgre_get_advanced_login_slug_max_length();
 }
 
-/**
- * Resolve the effective login action using the same initial precedence as wp-login.php.
- *
- * WordPress reads the action from $_REQUEST, then forces reset-password and
- * check-email actions when their dedicated GET parameters are present. Routing
- * decisions must use the same effective value so a logout query parameter
- * cannot expose another wp-login.php action.
- *
- * @return string
- */
+// Match wp-login.php action precedence so a logout parameter cannot expose another action.
 function lgre_get_login_action() {
     $action = 'login';
 
-    // Read-only routing values intentionally mirror wp-login.php before strict comparison.
     // phpcs:disable WordPress.Security.NonceVerification.Recommended
     // phpcs:disable WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
     // phpcs:disable WordPress.Security.ValidatedSanitizedInput.MissingUnslash
@@ -173,16 +133,8 @@ function lgre_get_login_action() {
     return $action;
 }
 
-/**
- * Check whether the current login request explicitly forces reauthentication.
- *
- * WordPress treats a non-empty reauth value from either GET or POST as a
- * request to ignore the current authentication cookie and show the login form.
- *
- * @return bool
- */
+// Mirror core reauth handling before nonce-protected actions run.
 function lgre_is_login_reauthentication_requested() {
-    // Read-only login routing flag; WordPress evaluates reauth before nonce-protected actions run.
     // phpcs:disable WordPress.Security.NonceVerification.Recommended,WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
     $get_reauth  = isset( $_GET['reauth'] ) ? wp_unslash( $_GET['reauth'] ) : '';
     $post_reauth = isset( $_POST['reauth'] ) ? wp_unslash( $_POST['reauth'] ) : '';
@@ -191,14 +143,6 @@ function lgre_is_login_reauthentication_requested() {
     return ! empty( $get_reauth ) || ! empty( $post_reauth );
 }
 
-/**
- * Read an option for the current or specified site.
- *
- * @param string $option_name Option name.
- * @param mixed  $default     Default value.
- * @param int    $blog_id     Site ID. Zero uses the current site.
- * @return mixed
- */
 function lgre_get_advanced_login_blog_option( $option_name, $default, $blog_id = 0 ) {
     $blog_id = absint( $blog_id );
 
@@ -209,12 +153,6 @@ function lgre_get_advanced_login_blog_option( $option_name, $default, $blog_id =
     return get_option( $option_name, $default );
 }
 
-/**
- * Check if Advanced section is enabled.
- *
- * @param int $blog_id Site ID. Zero uses the current site.
- * @return bool
- */
 function lgre_is_advanced_section_enabled( $blog_id = 0 ) {
     if ( lgre_is_advanced_login_disabled_by_config() ) {
         return false;
@@ -224,12 +162,6 @@ function lgre_is_advanced_section_enabled( $blog_id = 0 ) {
     return ( '1' === (string) $enabled );
 }
 
-/**
- * Get sanitized custom login slug.
- *
- * @param int $blog_id Site ID. Zero uses the current site.
- * @return string
- */
 function lgre_get_advanced_login_slug( $blog_id = 0 ) {
     $slug = lgre_get_advanced_login_blog_option( LGRE_OPTION_ADV_LOGIN_URL_SLUG, '', $blog_id );
     $slug = is_string( $slug ) ? $slug : '';
@@ -242,12 +174,6 @@ function lgre_get_advanced_login_slug( $blog_id = 0 ) {
     return $slug;
 }
 
-/**
- * Get sanitized protect-default slug.
- *
- * @param int $blog_id Site ID. Zero uses the current site.
- * @return string
- */
 function lgre_get_protect_default_slug( $blog_id = 0 ) {
     $slug = lgre_get_advanced_login_blog_option( LGRE_OPTION_ADV_PROTECT_DEFAULT_SLUG, '', $blog_id );
     $slug = is_string( $slug ) ? $slug : '';
@@ -260,12 +186,6 @@ function lgre_get_protect_default_slug( $blog_id = 0 ) {
     return $slug;
 }
 
-/**
- * Check if Advanced custom login is active.
- *
- * @param int $blog_id Site ID. Zero uses the current site.
- * @return bool
- */
 function lgre_is_advanced_login_active( $blog_id = 0 ) {
     if ( ! lgre_is_advanced_section_enabled( $blog_id ) ) {
         return false;
@@ -281,22 +201,10 @@ function lgre_is_advanced_login_active( $blog_id = 0 ) {
     return true;
 }
 
-/**
- * Check if default login URL protection is active.
- *
- * @param int $blog_id Site ID. Zero uses the current site.
- * @return bool
- */
 function lgre_is_protect_default_login_active( $blog_id = 0 ) {
     return lgre_is_advanced_login_active( $blog_id );
 }
 
-/**
- * Check whether a site uses PATHINFO permalinks containing index.php.
- *
- * @param int $blog_id Site ID. Zero uses the current site.
- * @return bool
- */
 function lgre_advanced_login_uses_index_permalinks( $blog_id = 0 ) {
     $structure = lgre_get_advanced_login_blog_option( 'permalink_structure', '', $blog_id );
     $structure = is_string( $structure ) ? trim( $structure ) : '';
@@ -308,15 +216,7 @@ function lgre_advanced_login_uses_index_permalinks( $blog_id = 0 ) {
     return 1 === preg_match( '#^/*index\.php(?:/|$)#i', $structure );
 }
 
-/**
- * Check whether a site can use a custom path without index.php.
- *
- * Plain and PATHINFO permalink modes use the query-string endpoint because
- * they cannot reliably route /custom-slug/ on every supported web server.
- *
- * @param int $blog_id Site ID. Zero uses the current site.
- * @return bool
- */
+// Plain and PATHINFO permalinks require the query-string login endpoint.
 function lgre_advanced_login_uses_pretty_permalinks( $blog_id = 0 ) {
     $structure = lgre_get_advanced_login_blog_option( 'permalink_structure', '', $blog_id );
     $structure = is_string( $structure ) ? trim( $structure ) : '';
@@ -324,13 +224,6 @@ function lgre_advanced_login_uses_pretty_permalinks( $blog_id = 0 ) {
     return '' !== $structure && ! lgre_advanced_login_uses_index_permalinks( $blog_id );
 }
 
-/**
- * Resolve the effective scheme already selected by WordPress.
- *
- * @param string      $source_url Source URL.
- * @param string|null $scheme     Requested scheme context.
- * @return string|null
- */
 function lgre_get_advanced_login_effective_scheme( $source_url = '', $scheme = null ) {
     $source_url = is_string( $source_url ) ? trim( $source_url ) : '';
 
@@ -356,14 +249,6 @@ function lgre_get_advanced_login_effective_scheme( $source_url = '', $scheme = n
     return null;
 }
 
-/**
- * Custom login base URL.
- *
- * @param int         $blog_id    Site ID. Zero uses the current site.
- * @param string      $source_url Source URL whose effective scheme should be preserved.
- * @param string|null $scheme     Requested scheme context.
- * @return string|false
- */
 function lgre_get_advanced_login_base_url( $blog_id = 0, $source_url = '', $scheme = null ) {
     $blog_id = absint( $blog_id );
 
@@ -391,15 +276,6 @@ function lgre_get_advanced_login_base_url( $blog_id = 0, $source_url = '', $sche
 }
 
 
-/**
- * Build a cache-purge URL for a custom login slug without requiring the
- * Advanced Login module to be currently active.
- *
- * @param string      $slug                Login slug.
- * @param int         $blog_id             Site ID. Zero uses the current site.
- * @param string|null $permalink_structure Optional permalink structure override.
- * @return string|false
- */
 function lgre_get_advanced_login_cache_url( $slug, $blog_id = 0, $permalink_structure = null ) {
     $blog_id = absint( $blog_id );
     $slug    = is_string( $slug ) ? sanitize_title( $slug ) : '';
@@ -424,26 +300,13 @@ function lgre_get_advanced_login_cache_url( $slug, $blog_id = 0, $permalink_stru
     return add_query_arg( 'lgre_login', $slug, trailingslashit( $home_base ) );
 }
 
-/**
- * Get the request-local list of custom login URLs queued for cache purge.
- *
- * @return array<string,bool>
- */
 function &lgre_get_advanced_login_cache_purge_queue() {
     static $queue = array();
 
     return $queue;
 }
 
-/**
- * Queue a custom login URL for a targeted LiteSpeed cache purge.
- *
- * The action is intentionally optional. Without LiteSpeed Cache it is a safe
- * no-op and the standard no-cache response headers remain authoritative.
- *
- * @param string|false $url URL to purge.
- * @return void
- */
+// LiteSpeed purge is optional; no-cache headers still apply without the plugin.
 function lgre_schedule_advanced_login_cache_purge( $url ) {
     if ( ! is_string( $url ) || '' === trim( $url ) ) {
         return;
@@ -464,11 +327,6 @@ function lgre_schedule_advanced_login_cache_purge( $url ) {
     }
 }
 
-/**
- * Execute each queued targeted LiteSpeed purge once.
- *
- * @return void
- */
 function lgre_flush_advanced_login_cache_purge_queue() {
     $queue =& lgre_get_advanced_login_cache_purge_queue();
     $urls  = array_keys( $queue );
@@ -480,14 +338,6 @@ function lgre_flush_advanced_login_cache_purge_queue() {
     }
 }
 
-/**
- * Purge affected custom login URLs after a relevant option changes.
- *
- * @param string $option    Option name.
- * @param mixed  $old_value Previous value.
- * @param mixed  $value     New value.
- * @return void
- */
 function lgre_maybe_schedule_advanced_login_cache_purge_after_option_update( $option, $old_value, $value ) {
     if ( $old_value === $value ) {
         return;
@@ -534,27 +384,12 @@ function lgre_maybe_schedule_advanced_login_cache_purge_after_option_update( $op
 }
 add_action( 'updated_option', 'lgre_maybe_schedule_advanced_login_cache_purge_after_option_update', 10, 3 );
 
-/**
- * Purge the custom login URL when a relevant option is created for the first time.
- *
- * @param string $option Option name.
- * @param mixed  $value  Added value.
- * @return void
- */
 function lgre_maybe_schedule_advanced_login_cache_purge_after_option_add( $option, $value ) {
     lgre_maybe_schedule_advanced_login_cache_purge_after_option_update( $option, null, $value );
 }
 add_action( 'added_option', 'lgre_maybe_schedule_advanced_login_cache_purge_after_option_add', 10, 2 );
 
-/**
- * Purge any page-cache entry created before the cache-isolation upgrade.
- *
- * Version 4 removes persistent LiteSpeed configuration writes. The one-time
- * targeted purge is retained so an older cached custom-login response cannot
- * survive the upgrade.
- *
- * @return void
- */
+// Purge legacy cached login responses once without writing persistent LiteSpeed settings.
 function lgre_maybe_purge_advanced_login_cache_after_cache_guard_upgrade() {
     $guard_version = (string) get_option( LGRE_OPTION_ADV_LOGIN_CACHE_GUARD_VERSION, '' );
     if ( '4' === $guard_version ) {
@@ -570,12 +405,6 @@ function lgre_maybe_purge_advanced_login_cache_after_cache_guard_upgrade() {
 }
 add_action( 'admin_init', 'lgre_maybe_purge_advanced_login_cache_after_cache_guard_upgrade', 1 );
 
-/**
- * Normalize a URI path without destroying valid percent-encoded octets.
- *
- * @param string $path Raw URI path.
- * @return string|false Normalized path, or false for an invalid path.
- */
 function lgre_normalize_advanced_login_uri_path( $path ) {
     $path = is_string( $path ) ? $path : '';
 
@@ -618,13 +447,6 @@ function lgre_normalize_advanced_login_uri_path( $path ) {
     return trim( $path, '/' );
 }
 
-/**
- * Make a normalized path relative to a WordPress base URL.
- *
- * @param string $path     Raw URI path.
- * @param string $base_url Base URL.
- * @return string|false
- */
 function lgre_make_advanced_login_path_relative( $path, $base_url ) {
     $path = lgre_normalize_advanced_login_uri_path( $path );
     if ( false === $path ) {
@@ -655,12 +477,6 @@ function lgre_make_advanced_login_path_relative( $path, $base_url ) {
     return $path;
 }
 
-/**
- * Get request path relative to a WordPress base URL.
- *
- * @param string $base_url Base URL. Defaults to home_url().
- * @return string|false
- */
 function lgre_get_relative_request_path( $base_url = '' ) {
     // Keep the URI otherwise unmodified until the dedicated parser validates
     // literal backslashes and percent-encoded octets.
@@ -690,15 +506,6 @@ function lgre_get_relative_request_path( $base_url = '' ) {
     return lgre_make_advanced_login_path_relative( $path, $base_url );
 }
 
-/**
- * Get the executed script path relative to a WordPress base URL.
- *
- * This supplements REQUEST_URI checks when a web server has already decoded
- * an encoded wp-login.php path before handing the request to PHP.
- *
- * @param string $base_url Base URL.
- * @return string
- */
 function lgre_get_relative_server_script_path( $base_url = '' ) {
     $candidates = array( 'SCRIPT_NAME', 'PHP_SELF' );
 
@@ -733,13 +540,6 @@ function lgre_get_relative_server_script_path( $base_url = '' ) {
     return '';
 }
 
-/**
- * Test if the relative request path exactly matches the login slug.
- *
- * @param string $relative_path Path.
- * @param string $slug          Slug.
- * @return bool
- */
 function lgre_request_matches_login_slug( $relative_path, $slug ) {
     if ( ! is_string( $relative_path ) ) {
         return false;
@@ -755,12 +555,6 @@ function lgre_request_matches_login_slug( $relative_path, $slug ) {
     return rawurldecode( $slug ) === $relative_path;
 }
 
-/**
- * Check whether a request path is an exact canonical WordPress system endpoint.
- *
- * @param string $relative_path Path relative to site_url().
- * @return bool
- */
 function lgre_is_allowed_advanced_login_system_endpoint( $relative_path ) {
     $relative_path = is_string( $relative_path ) ? trim( $relative_path, '/' ) : '';
 
@@ -780,13 +574,6 @@ function lgre_is_allowed_advanced_login_system_endpoint( $relative_path ) {
     );
 }
 
-/**
- * Test if the current request matches the active custom login endpoint.
- *
- * @param string $relative_path Path relative to home_url().
- * @param string $slug          Login slug.
- * @return bool
- */
 function lgre_request_matches_advanced_login( $relative_path, $slug ) {
     if ( ! is_string( $relative_path ) ) {
         return false;
@@ -796,10 +583,7 @@ function lgre_request_matches_advanced_login( $relative_path, $slug ) {
         return lgre_request_matches_login_slug( $relative_path, $slug );
     }
 
-    /*
-     * This public query parameter only selects a read-only login route. A nonce
-     * would make the public login URL session-specific and is not appropriate.
-     */
+    // This read-only public login route must not require a session-specific nonce.
     // phpcs:disable WordPress.Security.NonceVerification.Recommended
     if ( ! isset( $_GET['lgre_login'] ) || ! is_string( $_GET['lgre_login'] ) ) {
         return false;
@@ -812,11 +596,6 @@ function lgre_request_matches_advanced_login( $relative_path, $slug ) {
     return in_array( $relative_path, array( '', 'index.php' ), true ) && '' !== $slug && $requested_slug === $slug;
 }
 
-/**
- * Get the custom endpoint path used as the current script context.
- *
- * @return string
- */
 function lgre_get_advanced_login_context_script_name() {
     $base = lgre_get_advanced_login_base_url( 0, '', 'login' );
     if ( ! $base ) {
@@ -837,12 +616,6 @@ function lgre_get_advanced_login_context_script_name() {
     return $path;
 }
 
-/**
- * Strengthen no-cache headers only for the custom login proxy request.
- *
- * @param array<string,string> $headers WordPress no-cache headers.
- * @return array<string,string>
- */
 function lgre_filter_advanced_login_nocache_headers( $headers ) {
     if ( ! defined( 'LGRE_LOGIN_PROXY_REQUEST' ) || ! LGRE_LOGIN_PROXY_REQUEST ) {
         return $headers;
@@ -860,11 +633,6 @@ function lgre_filter_advanced_login_nocache_headers( $headers ) {
 }
 add_filter( 'nocache_headers', 'lgre_filter_advanced_login_nocache_headers' );
 
-/**
- * Mark the current custom login request as non-cacheable.
- *
- * @return void
- */
 function lgre_mark_advanced_login_request_nocache() {
     if ( ! defined( 'LGRE_LOGIN_PROXY_REQUEST' ) || ! LGRE_LOGIN_PROXY_REQUEST ) {
         return;
@@ -890,11 +658,6 @@ function lgre_mark_advanced_login_request_nocache() {
 }
 add_action( 'init', 'lgre_mark_advanced_login_request_nocache', PHP_INT_MIN );
 
-/**
- * Establish the standard WordPress login-screen context for the custom route.
- *
- * @return void
- */
 function lgre_set_advanced_login_request_context() {
     global $pagenow;
 
@@ -905,11 +668,6 @@ function lgre_set_advanced_login_request_context() {
     $_SERVER['PHP_SELF']    = $script_name; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotValidated -- Internal request context, not user-controlled output.
 }
 
-/**
- * Detect the custom login endpoint and establish its context before init.
- *
- * @return bool True when the current request is the custom login endpoint.
- */
 function lgre_prepare_advanced_login_request_context() {
     if ( defined( 'LGRE_LOGIN_PROXY_REQUEST' ) && LGRE_LOGIN_PROXY_REQUEST ) {
         lgre_set_advanced_login_request_context();
@@ -1064,11 +822,6 @@ function lgre_handle_advanced_login_routing() {
 }
 add_action( 'init', 'lgre_handle_advanced_login_routing', 0 );
 
-/**
- * Serve wp-login.php after init/wp_loaded and before frontend redirects.
- *
- * @return void
- */
 function lgre_serve_advanced_login_request() {
     if ( ! defined( 'LGRE_LOGIN_PROXY_REQUEST' ) || ! LGRE_LOGIN_PROXY_REQUEST ) {
         return;
@@ -1108,17 +861,7 @@ function lgre_serve_advanced_login_request() {
 }
 add_action( 'parse_request', 'lgre_serve_advanced_login_request', PHP_INT_MIN, 0 );
 
-/**
- * Keep core email-confirmation redirects on the custom login endpoint.
- *
- * WordPress core uses relative wp-login.php URLs after successful password
- * recovery and user registration. Rewrite only those exact core redirects
- * while serving the custom login endpoint.
- *
- * @param string $location Redirect location.
- * @param int    $status   HTTP status code.
- * @return string
- */
+// Rewrite only core relative login redirects while serving the custom endpoint.
 function lgre_filter_advanced_login_lostpassword_redirect( $location, $status ) {
     if ( ! defined( 'LGRE_LOGIN_PROXY_REQUEST' ) || ! LGRE_LOGIN_PROXY_REQUEST ) {
         return $location;
@@ -1160,15 +903,7 @@ function lgre_filter_advanced_login_lostpassword_redirect( $location, $status ) 
 }
 add_filter( 'wp_redirect', 'lgre_filter_advanced_login_lostpassword_redirect', 10, 2 );
 
-/**
- * Keep the default lost-password success screen on the custom login endpoint.
- *
- * Preserve explicit redirect targets supplied by callers and replace only the
- * empty WordPress default used by the native lost-password form.
- *
- * @param string $redirect_to Redirect destination URL.
- * @return string
- */
+// Preserve caller-supplied redirects; replace only the empty WordPress default.
 function lgre_filter_advanced_login_lostpassword_success_redirect( $redirect_to ) {
     if ( lgre_is_advanced_login_disabled_by_config() ) {
         return $redirect_to;
@@ -1187,19 +922,7 @@ function lgre_filter_advanced_login_lostpassword_success_redirect( $redirect_to 
 }
 add_filter( 'lostpassword_redirect', 'lgre_filter_advanced_login_lostpassword_success_redirect', 10, 1 );
 
-/**
- * Normalize the native password-reset URL after custom-login rewriting.
- *
- * WordPress URL-encodes the user login before generating the reset message.
- * URL filters may decode query values while rebuilding the custom endpoint,
- * so normalize the exact reset URL again before the message is sent.
- *
- * @param string  $message    Email message body.
- * @param string  $key        Password reset key.
- * @param string  $user_login User login.
- * @param WP_User $user_data  User object.
- * @return string
- */
+// URL filters may decode the reset login; encode it again before sending the email.
 function lgre_filter_advanced_login_retrieve_password_message( $message, $key, $user_login, $user_data ) {
     if ( lgre_is_advanced_login_disabled_by_config() ) {
         return $message;
@@ -1286,14 +1009,6 @@ function lgre_filter_advanced_login_retrieve_password_message( $message, $key, $
 }
 add_filter( 'retrieve_password_message', 'lgre_filter_advanced_login_retrieve_password_message', PHP_INT_MAX, 4 );
 
-/**
- * Filter login URL to use custom login slug.
- *
- * @param string $login_url    Default URL.
- * @param string $redirect      Redirect target.
- * @param bool   $force_reauth  Force reauth.
- * @return string
- */
 function lgre_filter_login_url( $login_url, $redirect, $force_reauth ) {
     if ( lgre_is_advanced_login_disabled_by_config() ) {
         return $login_url;
@@ -1319,13 +1034,6 @@ function lgre_filter_login_url( $login_url, $redirect, $force_reauth ) {
 }
 add_filter( 'login_url', 'lgre_filter_login_url', 10, 3 );
 
-/**
- * Filter lostpassword URL.
- *
- * @param string $lostpassword_url Default URL.
- * @param string $redirect         Redirect target.
- * @return string
- */
 function lgre_filter_lostpassword_url( $lostpassword_url, $redirect ) {
     if ( lgre_is_advanced_login_disabled_by_config() ) {
         return $lostpassword_url;
@@ -1347,12 +1055,6 @@ function lgre_filter_lostpassword_url( $lostpassword_url, $redirect ) {
 }
 add_filter( 'lostpassword_url', 'lgre_filter_lostpassword_url', 10, 2 );
 
-/**
- * Filter register URL.
- *
- * @param string $register_url Default URL.
- * @return string
- */
 function lgre_filter_register_url( $register_url ) {
     if ( lgre_is_advanced_login_disabled_by_config() ) {
         return $register_url;
@@ -1373,15 +1075,6 @@ function lgre_filter_register_url( $register_url ) {
 }
 add_filter( 'register_url', 'lgre_filter_register_url', 10, 1 );
 
-/**
- * Filter site_url() calls for wp-login.php to use the custom login slug.
- *
- * @param string $url    URL.
- * @param string $path   Path.
- * @param string $scheme Scheme.
- * @param int    $blog_id Blog ID.
- * @return string
- */
 function lgre_filter_site_url_for_login( $url, $path, $scheme, $blog_id ) {
     if ( lgre_is_advanced_login_disabled_by_config() ) {
         return $url;
@@ -1423,14 +1116,6 @@ function lgre_filter_site_url_for_login( $url, $path, $scheme, $blog_id ) {
 }
 add_filter( 'site_url', 'lgre_filter_site_url_for_login', 10, 4 );
 
-/**
- * Filter network_site_url() calls for wp-login.php to use the custom login slug.
- *
- * @param string      $url    URL.
- * @param string      $path   Path.
- * @param string|null $scheme Scheme.
- * @return string
- */
 function lgre_filter_network_site_url_for_login( $url, $path, $scheme ) {
     if ( ! is_multisite() ) {
         $path_parts = wp_parse_url( '/' . ltrim( (string) $path, '/' ) );
@@ -1467,11 +1152,6 @@ function lgre_filter_network_site_url_for_login( $url, $path, $scheme ) {
 }
 add_filter( 'network_site_url', 'lgre_filter_network_site_url_for_login', 10, 3 );
 
-/**
- * Redirect already logged-in users away from the core wp-login.php screen.
- *
- * @return void
- */
 function lgre_redirect_logged_in_from_login_screen() {
     if ( ! lgre_is_advanced_login_active() ) {
         return;

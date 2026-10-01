@@ -1,19 +1,10 @@
 <?php
-/**
- * Privacy policy integration for Web-Art Login Shield with reCAPTCHA.
- */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
 if ( ! function_exists( 'lgre_get_privacy_identifiers' ) ) {
-	/**
-	 * Get login identifiers associated with an email address.
-	 *
-	 * @param string $email_address Email address.
-	 * @return string[]
-	 */
 	function lgre_get_privacy_identifiers( $email_address ) {
 		$email_address = sanitize_email( (string) $email_address );
 		$identifiers   = array();
@@ -33,13 +24,6 @@ if ( ! function_exists( 'lgre_get_privacy_identifiers' ) ) {
 }
 
 if ( ! function_exists( 'lgre_privacy_identifier_matches' ) ) {
-	/**
-	 * Check whether a stored username or email matches a privacy identifier.
-	 *
-	 * @param string   $value       Stored value.
-	 * @param string[] $identifiers Identifiers.
-	 * @return bool
-	 */
 	function lgre_privacy_identifier_matches( $value, array $identifiers ) {
 		$value = strtolower( trim( (string) $value ) );
 
@@ -48,12 +32,6 @@ if ( ! function_exists( 'lgre_privacy_identifier_matches' ) ) {
 }
 
 if ( ! function_exists( 'lgre_privacy_format_timestamp' ) ) {
-	/**
-	 * Format a Unix timestamp in the site timezone.
-	 *
-	 * @param int $timestamp Unix timestamp.
-	 * @return string
-	 */
 	function lgre_privacy_format_timestamp( $timestamp ) {
 		$timestamp = max( 0, (int) $timestamp );
 		if ( 0 === $timestamp ) {
@@ -69,13 +47,6 @@ if ( ! function_exists( 'lgre_privacy_format_timestamp' ) ) {
 }
 
 if ( ! function_exists( 'lgre_build_privacy_event_export_item' ) ) {
-	/**
-	 * Build a privacy export item for a security event.
-	 *
-	 * @param array  $event    Event data.
-	 * @param string $item_key Stable item key.
-	 * @return array
-	 */
 	function lgre_build_privacy_event_export_item( array $event, $item_key ) {
 		$data = array(
 			array(
@@ -120,12 +91,6 @@ if ( ! function_exists( 'lgre_build_privacy_event_export_item' ) ) {
 }
 
 if ( ! function_exists( 'lgre_register_privacy_exporter' ) ) {
-	/**
-	 * Register the personal data exporter.
-	 *
-	 * @param array $exporters Exporters.
-	 * @return array
-	 */
 	function lgre_register_privacy_exporter( $exporters ) {
 		$exporters['webart-login-shield-recaptcha'] = array(
 			'exporter_friendly_name' => __( 'Web-Art Login Shield security data', 'webart-login-shield-recaptcha' ),
@@ -138,13 +103,6 @@ if ( ! function_exists( 'lgre_register_privacy_exporter' ) ) {
 add_filter( 'wp_privacy_personal_data_exporters', 'lgre_register_privacy_exporter' );
 
 if ( ! function_exists( 'lgre_export_personal_data' ) ) {
-	/**
-	 * Export security records that can be matched to a login or email address.
-	 *
-	 * @param string $email_address Email address.
-	 * @param int    $page          Page number.
-	 * @return array
-	 */
 	function lgre_export_personal_data( $email_address, $page = 1 ) {
 		$page        = max( 1, (int) $page );
 		$per_page    = 50;
@@ -239,12 +197,6 @@ if ( ! function_exists( 'lgre_export_personal_data' ) ) {
 }
 
 if ( ! function_exists( 'lgre_register_privacy_eraser' ) ) {
-	/**
-	 * Register the personal data eraser.
-	 *
-	 * @param array $erasers Erasers.
-	 * @return array
-	 */
 	function lgre_register_privacy_eraser( $erasers ) {
 		$erasers['webart-login-shield-recaptcha'] = array(
 			'eraser_friendly_name' => __( 'Web-Art Login Shield security data', 'webart-login-shield-recaptcha' ),
@@ -257,13 +209,6 @@ if ( ! function_exists( 'lgre_register_privacy_eraser' ) ) {
 add_filter( 'wp_privacy_personal_data_erasers', 'lgre_register_privacy_eraser' );
 
 if ( ! function_exists( 'lgre_erase_personal_data' ) ) {
-	/**
-	 * Erase login identifiers linked to an email address without disabling active protection.
-	 *
-	 * @param string $email_address Email address.
-	 * @param int    $page          Page number.
-	 * @return array
-	 */
 	function lgre_erase_personal_data( $email_address, $page = 1 ) {
 		$page        = max( 1, (int) $page );
 		$identifiers = lgre_get_privacy_identifiers( $email_address );
@@ -376,11 +321,6 @@ if ( ! function_exists( 'lgre_erase_personal_data' ) ) {
 }
 
 if ( ! function_exists( 'lgre_add_privacy_policy_content' ) ) {
-	/**
-	 * Add privacy policy content to the site privacy policy guide.
-	 *
-	 * @return void
-	 */
 	function lgre_add_privacy_policy_content() {
 		if ( ! is_admin() || ! function_exists( 'wp_add_privacy_policy_content' ) ) {
 			return;

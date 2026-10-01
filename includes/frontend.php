@@ -1,7 +1,4 @@
 <?php
-/**
- * Frontend & login assets for Web-Art Login Shield with reCAPTCHA.
- */
 
 if ( ! defined( 'ABSPATH' ) ) {
     exit;
@@ -9,11 +6,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 
 if ( ! function_exists( 'lgre_is_elementor_login_frontend_ajax_enabled' ) ) {
-    /**
-     * Check whether the frontend Elementor Login AJAX flow is allowed to run.
-     *
-     * @return bool
-     */
     function lgre_is_elementor_login_frontend_ajax_enabled() {
         if ( is_user_logged_in() ) {
             return false;
@@ -29,11 +21,6 @@ if ( ! function_exists( 'lgre_is_elementor_login_frontend_ajax_enabled' ) ) {
     }
 }
 
-/**
- * Enqueue scripts and styles for the Elementor Login widget (frontend).
- *
- * @return void
- */
 function lgre_enqueue_elementor_login_assets() {
     $logout_redirect = lgre_get_logout_redirect_url();
     $logout_enabled  = is_user_logged_in()
@@ -98,12 +85,14 @@ function lgre_enqueue_elementor_login_assets() {
 
     if ( $elementor_recaptcha_enabled && lgre_is_recaptcha_v3() ) {
         $site_key = lgre_get_recaptcha_v3_site_key();
+        $login_v3_path = LGRE_PLUGIN_DIR . 'assets/js/frontend-login-v3.js';
+        $login_v3_version = is_file( $login_v3_path ) ? LGRE_VERSION . '.' . (string) filemtime( $login_v3_path ) : LGRE_VERSION;
 
         wp_enqueue_script(
             'lgre-frontend-login-v3',
             LGRE_PLUGIN_URL . 'assets/js/frontend-login-v3.js',
             array(),
-            LGRE_VERSION,
+            $login_v3_version,
             true
         );
 
@@ -130,12 +119,14 @@ function lgre_enqueue_elementor_login_assets() {
     }
 
     $site_key = $elementor_recaptcha_enabled ? lgre_get_site_key() : '';
+    $login_script_path = LGRE_PLUGIN_DIR . 'assets/js/frontend-login.js';
+    $login_script_version = is_file( $login_script_path ) ? LGRE_VERSION . '.' . (string) filemtime( $login_script_path ) : LGRE_VERSION;
 
     wp_enqueue_script(
         'lgre-frontend-login',
         LGRE_PLUGIN_URL . 'assets/js/frontend-login.js',
         array(),
-        LGRE_VERSION,
+        $login_script_version,
         true
     );
 
@@ -165,11 +156,6 @@ function lgre_enqueue_elementor_login_assets() {
 }
 add_action( 'wp_enqueue_scripts', 'lgre_enqueue_elementor_login_assets', 20 ); // Priority 20 to let Elementor go first.
 
-/**
- * Enqueue scripts and styles for Elementor Forms reCAPTCHA (frontend).
- *
- * @return void
- */
 function lgre_enqueue_elementor_forms_assets() {
 
     if ( '1' !== (string) get_option( LGRE_OPTION_ELEMENTOR_FORMS_RECAPTCHA_ENABLED, '0' ) ) {
@@ -193,11 +179,14 @@ function lgre_enqueue_elementor_forms_assets() {
             return;
         }
 
+        $forms_v3_path = LGRE_PLUGIN_DIR . 'assets/js/frontend-forms-v3.js';
+        $forms_v3_version = is_file( $forms_v3_path ) ? LGRE_VERSION . '.' . (string) filemtime( $forms_v3_path ) : LGRE_VERSION;
+
         wp_enqueue_script(
             'lgre-frontend-forms-v3',
             LGRE_PLUGIN_URL . 'assets/js/frontend-forms-v3.js',
             $deps,
-            LGRE_VERSION,
+            $forms_v3_version,
             true
         );
 
@@ -256,11 +245,6 @@ function lgre_enqueue_elementor_forms_assets() {
 add_action( 'wp_enqueue_scripts', 'lgre_enqueue_elementor_forms_assets', 20 );
 
 
-/**
- * Enqueue scripts and styles for the default wp-login.php screen.
- *
- * @return void
- */
 function lgre_enqueue_wp_login_assets() {
 
     if ( ! lgre_is_recaptcha_enabled() ) {
@@ -286,11 +270,14 @@ function lgre_enqueue_wp_login_assets() {
             true
         );
 
+        $wp_login_v3_path = LGRE_PLUGIN_DIR . 'assets/js/wp-login-v3.js';
+        $wp_login_v3_version = is_file( $wp_login_v3_path ) ? LGRE_VERSION . '.' . (string) filemtime( $wp_login_v3_path ) : LGRE_VERSION;
+
         wp_enqueue_script(
             'lgre-wp-login-v3',
             LGRE_PLUGIN_URL . 'assets/js/wp-login-v3.js',
             array( 'lgre-google-recaptcha-login-v3' ),
-            LGRE_VERSION,
+            $wp_login_v3_version,
             true
         );
 
@@ -338,12 +325,6 @@ function lgre_enqueue_wp_login_assets() {
 add_action( 'login_enqueue_scripts', 'lgre_enqueue_wp_login_assets' );
 
 if ( ! function_exists( 'lgre_get_login_protect_lockout_data_for_ip' ) ) {
-    /**
-     * Get Login Protect lockout data for a specific IP.
-     *
-     * @param string $ip IP address.
-     * @return array{lockout_until:int,server_now:int,remaining_seconds:int}
-     */
     function lgre_get_login_protect_lockout_data_for_ip( $ip ) {
         if ( ! function_exists( 'lgre_login_protect_is_effectively_enabled' ) || ! lgre_login_protect_is_effectively_enabled() ) {
             return array();
@@ -389,16 +370,10 @@ if ( ! function_exists( 'lgre_get_login_protect_lockout_data_for_ip' ) ) {
 }
 
 if ( ! function_exists( 'lgre_get_login_protect_lockout_data_for_current_ip' ) ) {
-    /**
-     * Get Login Protect lockout data for the current IP (login screen only).
-     *
-     * @return array{lockout_until:int,server_now:int,remaining_seconds:int}
-     */
     function lgre_get_login_protect_lockout_data_for_current_ip() {
-        // Do not show lockout UI on non-login wp-login actions (lostpassword/resetpass/register, etc.).
         $action = '';
         // phpcs:disable WordPress.Security.NonceVerification.Recommended
-        // Reading wp-login.php routing parameter only to decide whether to display lockout UI; no state change occurs here.
+        // Read-only routing for the lockout notice; no state changes.
         if ( isset( $_GET['action'] ) ) {
             $action = sanitize_key( wp_unslash( $_GET['action'] ) );
             if ( strlen( $action ) > 40 ) {
@@ -418,11 +393,6 @@ if ( ! function_exists( 'lgre_get_login_protect_lockout_data_for_current_ip' ) )
     }
 }
 
-/**
- * Enqueue Login Protect lockout UI assets on wp-login (independent of reCAPTCHA).
- *
- * @return void
- */
 function lgre_enqueue_login_protect_lockout_assets() {
     $lockout = lgre_get_login_protect_lockout_data_for_current_ip();
     if ( empty( $lockout ) ) {
@@ -460,12 +430,6 @@ function lgre_enqueue_login_protect_lockout_assets() {
 }
 add_action( 'login_enqueue_scripts', 'lgre_enqueue_login_protect_lockout_assets', 11 );
 
-/**
- * Add Login Protect lockout countdown notice on the login screen.
- *
- * @param string $message Existing login message HTML.
- * @return string
- */
 function lgre_login_protect_lockout_login_message( $message ) {
     $lockout = lgre_get_login_protect_lockout_data_for_current_ip();
     if ( empty( $lockout ) ) {
@@ -486,12 +450,6 @@ function lgre_login_protect_lockout_login_message( $message ) {
 add_filter( 'login_message', 'lgre_login_protect_lockout_login_message', 20, 1 );
 
 if ( ! function_exists( 'lgre_elementor_login_error_html' ) ) {
-    /**
-     * Build safe login error HTML for frontend Elementor Login responses.
-     *
-     * @param WP_Error $error Error object returned by WordPress authentication.
-     * @return string
-     */
     function lgre_elementor_login_error_html( WP_Error $error ) {
         $messages = $error->get_error_messages();
 
@@ -530,17 +488,8 @@ if ( ! function_exists( 'lgre_elementor_login_error_html' ) ) {
 }
 
 if ( ! function_exists( 'lgre_get_elementor_login_redirect_url' ) ) {
-    /**
-     * Resolve a safe post-login redirect URL for Elementor Login AJAX.
-     *
-     * @param WP_User $user Authenticated user.
-     * @return string
-     */
     function lgre_get_elementor_login_redirect_url( WP_User $user ) {
-        /*
-         * The AJAX handler verifies the request nonce before calling this helper.
-         * Reject malformed array input before unslashing and sanitizing the URL.
-         */
+        // The AJAX handler verifies the nonce before calling this helper.
         // phpcs:disable WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended
         $requested_redirect_to = ( isset( $_POST['redirect_to'] ) && is_string( $_POST['redirect_to'] ) )
             ? esc_url_raw( wp_unslash( $_POST['redirect_to'] ) )
@@ -556,12 +505,29 @@ if ( ! function_exists( 'lgre_get_elementor_login_redirect_url' ) ) {
     }
 }
 
+function lgre_ajax_elementor_login_session() {
+    nocache_headers();
+
+    $method = isset( $_SERVER['REQUEST_METHOD'] ) ? strtoupper( sanitize_key( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) ) : '';
+    if ( ! wp_doing_ajax() || 'POST' !== $method ) {
+        wp_send_json_error( array(), 405 );
+    }
+
+    // This read-only bootstrap cannot require the expired nonce it replaces.
+    if ( is_user_logged_in() ) {
+        wp_send_json_success( array( 'authenticated' => true ) );
+    }
+
+    if ( ! lgre_is_elementor_login_frontend_ajax_enabled() ) {
+        wp_send_json_error( array(), 403 );
+    }
+
+    wp_send_json_success( array( 'nonce' => wp_create_nonce( 'lgre_elementor_login' ) ) );
+}
+add_action( 'wp_ajax_nopriv_lgre_elementor_login_session', 'lgre_ajax_elementor_login_session' );
+add_action( 'wp_ajax_lgre_elementor_login_session', 'lgre_ajax_elementor_login_session' );
+
 if ( ! function_exists( 'lgre_ajax_elementor_login' ) ) {
-    /**
-     * Handle Elementor Login submissions on the frontend without redirecting to wp-login.php.
-     *
-     * @return void
-     */
     function lgre_ajax_elementor_login() {
         if ( ! wp_doing_ajax() ) {
             wp_send_json_error(
@@ -686,11 +652,6 @@ add_action( 'wp_ajax_lgre_elementor_login', 'lgre_ajax_elementor_login' );
 
 
 if ( ! function_exists( 'lgre_ajax_elementor_login_lockout_status' ) ) {
-    /**
-     * Return the current Login Protect lockout status for the visitor IP.
-     *
-     * @return void
-     */
     function lgre_ajax_elementor_login_lockout_status() {
         if ( ! check_ajax_referer( 'lgre_elementor_login', 'nonce', false ) ) {
             wp_send_json_error(
@@ -756,18 +717,8 @@ if ( ! function_exists( 'lgre_ajax_elementor_login_lockout_status' ) ) {
 add_action( 'wp_ajax_nopriv_lgre_elementor_login_lockout_status', 'lgre_ajax_elementor_login_lockout_status' );
 add_action( 'wp_ajax_lgre_elementor_login_lockout_status', 'lgre_ajax_elementor_login_lockout_status' );
 
-/**
- * Server-side reCAPTCHA validation for Elementor Forms.
- *
- * IMPORTANT:
- * This MUST run during the validation phase to stop submission.
- * Hooking into "new_record" is too late (emails/webhooks may already fire).
- *
- * @param mixed $record  Form record object (Elementor Pro).
- * @param mixed $handler Ajax handler object (Elementor Pro).
- * @return void
- */
-function lgre_elementor_forms_validate_recaptcha( $record, $handler ) {
+// Validate before Elementor actions; new_record fires too late to prevent email or webhooks.
+function lgre_elementor_forms_validate_recaptcha( $record, $handler, $captcha_input = null ) {
 
     if ( '1' !== (string) get_option( LGRE_OPTION_ELEMENTOR_FORMS_RECAPTCHA_ENABLED, '0' ) ) {
         return;
@@ -784,7 +735,6 @@ function lgre_elementor_forms_validate_recaptcha( $record, $handler ) {
     }
 
     
-    // If Elementor form already has a native Recaptcha field (V2 or V3), do not interfere.
     if ( is_object( $record ) && method_exists( $record, 'get' ) ) {
         $raw_fields = $record->get( 'fields' );
         if ( is_array( $raw_fields ) ) {
@@ -814,14 +764,12 @@ function lgre_elementor_forms_validate_recaptcha( $record, $handler ) {
         return;
     }
 
-    /**
-     * Elementor Forms validation does not expose a stable plugin-specific nonce for this custom token.
-     * We only READ POST values (no state changes) to validate reCAPTCHA with Google.
-     */
+    // Elementor owns the form nonce; this callback only reads and verifies CAPTCHA values.
     // phpcs:disable WordPress.Security.NonceVerification.Missing
-    $status        = isset( $_POST['lgre_recaptcha_status'] ) ? sanitize_text_field( wp_unslash( $_POST['lgre_recaptcha_status'] ) ) : '';
-    $token_present = isset( $_POST['g-recaptcha-response'] );
-    $token         = $token_present ? sanitize_text_field( wp_unslash( $_POST['g-recaptcha-response'] ) ) : '';
+    $captcha_input = is_array( $captcha_input ) ? $captcha_input : $_POST;
+    $status        = isset( $captcha_input['lgre_recaptcha_status'] ) && is_string( $captcha_input['lgre_recaptcha_status'] ) ? sanitize_text_field( wp_unslash( $captcha_input['lgre_recaptcha_status'] ) ) : '';
+    $token_present = isset( $captcha_input['g-recaptcha-response'] ) && is_string( $captcha_input['g-recaptcha-response'] );
+    $token         = $token_present ? sanitize_text_field( wp_unslash( $captcha_input['g-recaptcha-response'] ) ) : '';
     // phpcs:enable WordPress.Security.NonceVerification.Missing
 
     if ( strlen( $status ) > 50 ) {
@@ -1063,11 +1011,6 @@ function lgre_elementor_forms_validate_recaptcha( $record, $handler ) {
     );
 }
 
-/**
- * Attach Elementor Forms reCAPTCHA validation only when Elementor Pro is loaded.
- *
- * @return void
- */
 function lgre_maybe_hook_elementor_forms_recaptcha() {
     if ( ! did_action( 'elementor_pro/init' ) ) {
         return;
@@ -1079,3 +1022,5 @@ function lgre_maybe_hook_elementor_forms_recaptcha() {
 }
 add_action( 'elementor_pro/init', 'lgre_maybe_hook_elementor_forms_recaptcha', 20 );
 add_action( 'init', 'lgre_maybe_hook_elementor_forms_recaptcha', 20 );
+
+require_once __DIR__ . '/atomic-forms.php';

@@ -1,4 +1,10 @@
-document.addEventListener('DOMContentLoaded', function () {
+(function (init) {
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init, { once: true });
+    } else {
+        init();
+    }
+})(function () {
 	'use strict';
 
 	if (typeof window.LGREWpLoginRecaptchaV3 === 'undefined') {
@@ -54,6 +60,7 @@ document.addEventListener('DOMContentLoaded', function () {
 	}
 
 	var isSubmitting = false;
+	var pending = false;
 
 	function setStatus(value) {
 		if (statusInput) {
@@ -77,65 +84,70 @@ document.addEventListener('DOMContentLoaded', function () {
 	}
 
 	function submitForm() {
-		isSubmitting = true;
+        isSubmitting = true;
+        try {
+            if (typeof loginForm.requestSubmit === 'function') {
+                loginForm.requestSubmit(submitButton || undefined);
+            } else if (typeof loginForm.submit === 'function') {
+                loginForm.submit();
+            }
+        } finally {
+            // Browser validation can prevent the nested submit event.
+            isSubmitting = false;
+            pending = false;
+        }
+    }
 
-		if (typeof loginForm.requestSubmit === 'function') {
-			if (submitButton) {
-				loginForm.requestSubmit(submitButton);
-			} else {
-				loginForm.requestSubmit();
-			}
-			return;
-		}
-
-		if (typeof loginForm.submit === 'function') {
-			loginForm.submit();
-		}
-	}
-
-	function onSubmit(event) {
-		if (isSubmitting) {
-			return;
-		}
-
-		if (submitButton && submitButton.disabled) {
-			return;
-		}
-
-		event.preventDefault();
-		event.stopPropagation();
-
-		setToken('');
-		setStatus('');
-
-		if (!hasGrecaptchaExecute()) {
-			setStatus('widget_error');
-			submitForm();
-			return;
-		}
-
-		try {
-			window.grecaptcha.ready(function () {
-				window.grecaptcha.execute(siteKey, { action: action }).then(function (token) {
-					if (typeof token !== 'string' || token === '') {
-						setStatus('widget_error');
-						submitForm();
-						return;
-					}
-
-					setToken(token);
-					setStatus('ok');
-					submitForm();
-				}, function () {
-					setStatus('widget_error');
-					submitForm();
-				});
-			});
-		} catch (e) {
-			setStatus('widget_error');
-			submitForm();
-		}
-	}
+    function onSubmit(event) {
+        if (isSubmitting) {
+            isSubmitting = false;
+            return;
+        }
+        event.preventDefault();
+        event.stopPropagation();
+        if (pending || (submitButton && submitButton.disabled)) {
+            return;
+        }
+        pending = true;
+        setToken('');
+        setStatus('');
+        var completed = false;
+        var timer = window.setTimeout(function () { complete(''); }, 10000);
+        function complete(token) {
+            if (completed) {
+                return;
+            }
+            completed = true;
+            window.clearTimeout(timer);
+            var valid = typeof token === 'string' && token.trim() !== '';
+            setToken(valid ? token : '');
+            setStatus(valid ? 'ok' : 'widget_error');
+            submitForm();
+        }
+        if (!hasGrecaptchaExecute()) {
+            complete('');
+            return;
+        }
+        try {
+            window.grecaptcha.ready(function () {
+                if (completed) {
+                    return;
+                }
+                try {
+                    var request = window.grecaptcha.execute(siteKey, { action: action });
+                    if (!request || typeof request.then !== 'function') {
+                        complete('');
+                        return;
+                    }
+                    request.then(complete, function () { complete(''); });
+                } catch (e) {
+                    complete('');
+                }
+            });
+        } catch (e) {
+            complete('');
+        }
+    }
 
 	loginForm.addEventListener('submit', onSubmit, true);
 });

@@ -1,7 +1,4 @@
 <?php
-/**
- * Settings page renderer for Web-Art Login Shield with reCAPTCHA.
- */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -15,11 +12,6 @@ require_once LGRE_PLUGIN_DIR . 'includes/admin/settings-logs.php';
 require_once LGRE_PLUGIN_DIR . 'includes/admin/settings-advanced.php';
 
 if ( ! function_exists( 'lgre_get_advanced_login_notice_data' ) ) {
-	/**
-	 * Get admin notice data for Advanced Login URL.
-	 *
-	 * @return array{show_notice:bool, url:string}
-	 */
 	function lgre_get_advanced_login_notice_data() {
 
 		$adv_enabled = ( '1' === (string) get_option( LGRE_OPTION_ADVANCED_SECTION_ENABLED, '0' ) );
@@ -71,11 +63,6 @@ if ( ! function_exists( 'lgre_get_advanced_login_notice_data' ) ) {
 }
 
 if ( ! function_exists( 'lgre_render_settings_page' ) ) {
-	/**
-	 * Render plugin settings page.
-	 *
-	 * @return void
-	 */
 	function lgre_render_settings_page() {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			return;
