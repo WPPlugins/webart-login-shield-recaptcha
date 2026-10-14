@@ -5,7 +5,7 @@ Tags: security, login, recaptcha, elementor, brute-force
 Requires at least: 5.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.2.3
+Stable tag: 1.2.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -24,7 +24,7 @@ No ads, author telemetry or external dashboard. All modules are opt-in and disab
 = reCAPTCHA v2/v3 =
 
 * selectable v2 checkbox or v3 score-based verification
-* protection for wp-login.php, Elementor Login and Elementor Forms
+* protection for wp-login.php, native WordPress password reset requests, Elementor Login and Elementor Forms
 * server-side token, action, score and hostname validation where applicable
 * configurable v3 score threshold
 * one active type at a time
@@ -70,27 +70,18 @@ Optional blocking of:
 == Security Model ==
 
 Compatibility scope: the Elementor Forms integration supports the classic Elementor Pro Form widget and Atomic Forms with reCAPTCHA v2 and v3. Atomic submissions are verified server-side before form actions run, and internal CAPTCHA fields are removed from submission data. Native WooCommerce My Account/checkout login, registration and password reset forms do not currently have a dedicated reCAPTCHA integration. Login Protect's interactive attempt detection covers WordPress login and this plugin's Elementor Login AJAX flow, not native WooCommerce login. REST protection refers to WordPress authentication (including Application Passwords), not a dedicated WooCommerce consumer-key authentication integration.
-
 Protected flows use fail-closed handling. If an enabled check cannot be completed safely, the request is rejected instead of bypassing protection.
-
 Login Protect preserves active lockouts and safely handles concurrent requests. Setting Maximum login attempts or Lockout duration to 0 disables lockout enforcement.
-
 All modules remain disabled until enabled. Recovery constants are available in wp-config.php for selected modules.
 
 == External Services ==
 
 This plugin integrates with Google reCAPTCHA v2 and v3, services provided by Google LLC.
-
 reCAPTCHA is disabled by default. Google scripts or verification requests are used only after an administrator enables reCAPTCHA or runs a settings-page verification test.
-
 Google's reCAPTCHA JavaScript (https://www.google.com/recaptcha/api.js) may load on protected wp-login.php requests, pages containing protected Elementor widgets or forms, and the settings page during a verification test. Allowlisted visitors bypass frontend loading where applicable.
-
 When reCAPTCHA runs, the visitor's browser connects directly to Google. Google may process browser, device and interaction information and may set the necessary _GRECAPTCHA cookie under its policies.
-
 For server-side verification, the plugin sends the token, configured Secret Key and visitor IP address when available to Google's siteverify endpoint. It does not include usernames, passwords, email addresses or form contents in that request.
-
 The plugin sends no telemetry, analytics or usage data to its author.
-
 Google policies:
 
 * https://policies.google.com/privacy
@@ -158,6 +149,16 @@ No. The plugin marks the custom login endpoint as non-cacheable using WordPress 
 6. Elementor Form
 
 == Changelog ==
+
+= 1.2.4 =
+
+* Diagnostics: Include only the failed option name in administrator reCAPTCHA v3 activation errors; keep activation and rollback behavior unchanged.
+* Security: Add reCAPTCHA v2/v3 protection to native WordPress password reset requests.
+* Fix: Wait up to 10 seconds for the password reset reCAPTCHA v2 API and allow initialization to be retried on submit without creating duplicate widgets.
+* Fix: Share a 10-second deadline between reCAPTCHA v3 API availability and token acquisition on password reset requests, ignoring late callbacks.
+* Security: Reject password reset CAPTCHA tokens longer than 8192 bytes before sanitization and Google verification, without adding a CAPTCHA failure event.
+* Documentation: Normalize spacing in the readme security and external service sections and changelog without changing their substantive content.
+* Documentation: Clarify essential English comments about admin module loading and XML-RPC filter ordering without changing runtime behavior.
 
 = 1.2.3 =
 

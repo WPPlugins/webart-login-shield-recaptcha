@@ -123,7 +123,8 @@ if ( ! function_exists( 'lgre_admin_update_option_and_confirm' ) ) {
 }
 
 if ( ! function_exists( 'lgre_admin_persist_recaptcha_option_set' ) ) {
-	function lgre_admin_persist_recaptcha_option_set( array $expected ) {
+	function lgre_admin_persist_recaptcha_option_set( array $expected, &$failed_option = null ) {
+		$failed_option = '';
 		$snapshot = array();
 
 		foreach ( array_keys( $expected ) as $option_name ) {
@@ -140,6 +141,7 @@ if ( ! function_exists( 'lgre_admin_persist_recaptcha_option_set' ) ) {
 				continue;
 			}
 
+			$failed_option = sanitize_key( $option_name );
 			foreach ( $snapshot as $restore_option_name => $restore_value ) {
 				lgre_admin_update_option_and_confirm( $restore_option_name, $restore_value );
 			}
@@ -189,7 +191,8 @@ if ( ! function_exists( 'lgre_admin_persist_recaptcha_v2_activation' ) ) {
 }
 
 if ( ! function_exists( 'lgre_admin_persist_recaptcha_v3_activation' ) ) {
-	function lgre_admin_persist_recaptcha_v3_activation( $site_key = null, $secret_key = null, $score_threshold = null, $fingerprint = null ) {
+	function lgre_admin_persist_recaptcha_v3_activation( $site_key = null, $secret_key = null, $score_threshold = null, $fingerprint = null, &$failed_option = null ) {
+		$failed_option = '';
 		if (
 			! defined( 'LGRE_RECAPTCHA_TYPE_V3' ) ||
 			! defined( 'LGRE_OPTION_RECAPTCHA_V3_SITE_KEY' ) ||
@@ -243,7 +246,8 @@ if ( ! function_exists( 'lgre_admin_persist_recaptcha_v3_activation' ) ) {
 				LGRE_OPTION_RECAPTCHA_CONFIG_TYPE             => LGRE_RECAPTCHA_TYPE_V3,
 				LGRE_OPTION_RECAPTCHA_ENABLED                 => '1',
 				LGRE_OPTION_RECAPTCHA_TYPE                    => LGRE_RECAPTCHA_TYPE_V3,
-			)
+			),
+			$failed_option
 		);
 	}
 }
@@ -453,9 +457,10 @@ if ( ! function_exists( 'lgre_ajax_verify_recaptcha_v3_admin' ) ) {
 		if ( ! empty( $result['success'] ) ) {
 			$fingerprint = lgre_recaptcha_keys_fingerprint( $site_key, $secret_key );
 
-			if ( ! lgre_admin_persist_recaptcha_v3_activation( $site_key, $secret_key, $score_threshold, $fingerprint ) ) {
+			$failed_option = '';
+			if ( ! lgre_admin_persist_recaptcha_v3_activation( $site_key, $secret_key, $score_threshold, $fingerprint, $failed_option ) ) {
 				wp_send_json_error(
-					array( 'message' => __( 'Verification succeeded, but reCAPTCHA v3 could not be enabled. Please try again.', 'webart-login-shield-recaptcha' ) ),
+					array( 'message' => __( 'Verification succeeded, but reCAPTCHA v3 could not be enabled. Please try again.', 'webart-login-shield-recaptcha' ) . ( '' !== $failed_option ? ' [' . $failed_option . ']' : '' ) ),
 					500
 				);
 			}

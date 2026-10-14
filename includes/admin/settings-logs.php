@@ -34,6 +34,8 @@ if ( ! function_exists( 'lgre_get_event_source_label' ) ) {
                 return __( 'Elementor Form', 'webart-login-shield-recaptcha' );
             case 'wp-login':
                 return __( 'WordPress login form', 'webart-login-shield-recaptcha' );
+            case 'password-reset':
+                return __( 'WordPress password reset', 'webart-login-shield-recaptcha' );
             case 'rest':
                 return __( 'REST API', 'webart-login-shield-recaptcha' );
             case 'xmlrpc':

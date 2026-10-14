@@ -12,7 +12,7 @@ if ( ! function_exists( 'lgre_require_module' ) || ! is_callable( 'lgre_require_
 	return;
 }
 
-/* Capability checks must stay in menu registration/renderers to avoid breaking menu registration. */
+// Load admin modules before checking capabilities in menu registration and render callbacks.
 
 $lgre_is_allowed_admin_module = static function ( $path ) {
 	$path = is_string( $path ) ? $path : '';

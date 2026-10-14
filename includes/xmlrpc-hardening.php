@@ -53,5 +53,5 @@ if ( ! function_exists( 'lgre_harden_xmlrpc_methods' ) ) {
     }
 }
 
-// Priority 1000 ensures this runs after other XML-RPC method filters.
+// Run late to remove blocked methods added by earlier filters.
 add_filter( 'xmlrpc_methods', 'lgre_harden_xmlrpc_methods', 1000 );

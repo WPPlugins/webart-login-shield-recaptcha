@@ -2,7 +2,7 @@
 /**
  * Plugin Name:  Web-Art Login Shield with reCAPTCHA
  * Description:  Protects WordPress and Elementor login forms with Google reCAPTCHA v2/v3 and optional IP-based Login Protect.
- * Version:      1.2.3
+ * Version:      1.2.4
  * Requires at least: 5.8
  * Tested up to: 7.1
  * Requires PHP: 7.4
@@ -32,7 +32,7 @@ if ( ! defined( 'LGRE_PLUGIN_BASENAME' ) ) {
 }
 
 if ( ! defined( 'LGRE_VERSION' ) ) {
-    define( 'LGRE_VERSION', '1.2.3' );
+    define( 'LGRE_VERSION', '1.2.4' );
 }
 
 if ( ! defined( 'LGRE_TEXT_DOMAIN' ) ) {
@@ -563,6 +563,7 @@ if ( ! function_exists( 'lgre_bootstrap_modules' ) ) {
 
         if ( ! is_admin() || wp_doing_ajax() ) {
             lgre_require_module( 'includes/frontend.php' );
+            lgre_require_module( 'includes/password-reset.php' );
         }
 
         if ( is_admin() ) {

@@ -561,7 +561,7 @@ if ( ! function_exists( 'lgre_render_settings_page' ) ) {
 							</label>
 
 							<p class="description">
-								<?php esc_html_e( 'Enables or disables Google reCAPTCHA on login forms. Login Protect can work independently.', 'webart-login-shield-recaptcha' ); ?>
+								<?php esc_html_e( 'Enables or disables Google reCAPTCHA on the native WordPress login and password reset request forms. Login Protect can work independently.', 'webart-login-shield-recaptcha' ); ?>
 							</p>
 
 							<?php if ( $recaptcha_toggle_disabled ) : ?>
