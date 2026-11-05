@@ -260,14 +260,20 @@ if ( ! function_exists( 'lgre_render_settings_page' ) ) {
 			}
 		}
 		?>
-		<div class="wrap">
+		<div class="wrap lgre-admin-layout">
+			<div class="lgre-page-header">
 			<h1>
-				<span class="dashicons dashicons-shield-alt lgre-heading-icon"></span>
+				<span class="lgre-brand-logo-frame" aria-hidden="true">
+					<img class="lgre-brand-logo" src="<?php echo esc_url( LGRE_PLUGIN_URL . 'assets/images/webart-shield-dark-256.png' ); ?>" alt="" width="256" height="256" />
+				</span>
 				<?php esc_html_e( 'Web-Art Login Shield with reCAPTCHA', 'webart-login-shield-recaptcha' ); ?>
 			</h1>
+			</div>
 
-			<hr class="lgre-top-separator" />
-
+			<section class="lgre-panel lgre-panel--overview">
+				<span class="lgre-panel-icon dashicons dashicons-shield-alt" aria-hidden="true"></span>
+				<div class="lgre-overview-grid">
+					<div class="lgre-overview-modes">
 			<h2><?php esc_html_e( 'Protection modes', 'webart-login-shield-recaptcha' ); ?></h2>
 
 			<p class="description">
@@ -305,6 +311,8 @@ if ( ! function_exists( 'lgre_render_settings_page' ) ) {
 				</div>
 			<?php endif; ?>
 
+					</div>
+					<div class="lgre-overview-status">
 			<h2><?php esc_html_e( 'Configuration status', 'webart-login-shield-recaptcha' ); ?></h2>
 
 			<?php
@@ -498,27 +506,28 @@ if ( ! function_exists( 'lgre_render_settings_page' ) ) {
 							<?php if ( ! empty( $item['icon'] ) ) : ?>
 								<span class="lgre-status-icon dashicons <?php echo esc_attr( $item['icon'] ); ?>"></span>
 							<?php endif; ?>
-							<?php echo esc_html( $item['label'] ); ?>
+							<span class="lgre-status-label"><?php echo esc_html( $item['label'] ); ?></span>
+							<?php if ( ! empty( $item['details'] ) ) : ?>
+								<span class="lgre-status-details"><?php echo esc_html( $item['details'] ); ?></span>
+							<?php endif; ?>
 							<?php if ( ! empty( $item['state'] ) ) : ?>
 								<span class="lgre-status-state <?php echo esc_attr( $item['class'] ); ?>"><?php echo esc_html( $item['state'] ); ?></span>
 							<?php elseif ( isset( $item['text'] ) ) : ?>
-								<?php echo esc_html( $item['text'] ); ?>
-							<?php endif; ?>
-							<?php if ( ! empty( $item['details'] ) ) : ?>
-								<span class="lgre-status-details"><?php echo esc_html( $item['details'] ); ?></span>
+								<span class="lgre-status-count"><?php echo esc_html( $item['text'] ); ?></span>
 							<?php endif; ?>
 						</li>
 					<?php endforeach; ?>
 				</ul>
 			<?php endif; ?>
-
-			<hr />
+					</div>
+				</div>
+			</section>
 
 			<form id="lgre-settings-form" method="post" action="options.php">
 				<?php settings_fields( 'lgre_recaptcha_group' ); ?>
 
-				<?php submit_button( null, 'primary', 'submit', false, array( 'form' => 'lgre-settings-form' ) ); ?>
-
+				<section class="lgre-panel lgre-panel--recaptcha">
+					<span class="lgre-panel-icon dashicons dashicons-update" aria-hidden="true"></span>
 				<h2 id="lgre-recaptcha-settings"><?php esc_html_e( 'reCAPTCHA Settings', 'webart-login-shield-recaptcha' ); ?></h2>
 
 				<p class="description">
@@ -808,9 +817,10 @@ if ( ! function_exists( 'lgre_render_settings_page' ) ) {
 						</td>
 					</tr>
 				</table>
+				</section>
 
-				<hr />
-
+				<section class="lgre-panel lgre-panel--elementor-login">
+					<span class="lgre-panel-icon dashicons dashicons-admin-users" aria-hidden="true"></span>
 				<h2><?php esc_html_e( 'Elementor Login reCAPTCHA', 'webart-login-shield-recaptcha' ); ?></h2>
 
 				<table class="form-table" role="presentation">
@@ -874,9 +884,10 @@ if ( ! function_exists( 'lgre_render_settings_page' ) ) {
 						</td>
 					</tr>
 				</table>
+				</section>
 
-				<hr />
-
+				<section class="lgre-panel lgre-panel--elementor-forms">
+					<span class="lgre-panel-icon dashicons dashicons-feedback" aria-hidden="true"></span>
 				<h2><?php esc_html_e( 'Elementor Forms reCAPTCHA', 'webart-login-shield-recaptcha' ); ?></h2>
 
 				<table class="form-table" role="presentation">
@@ -919,9 +930,10 @@ if ( ! function_exists( 'lgre_render_settings_page' ) ) {
 						</td>
 					</tr>
 				</table>
+				</section>
 
-				<hr />
-
+				<section class="lgre-panel lgre-panel--login-protect">
+					<span class="lgre-panel-icon dashicons dashicons-admin-network" aria-hidden="true"></span>
 				<h2><?php esc_html_e( 'Login Protect', 'webart-login-shield-recaptcha' ); ?></h2>
 
 				<table class="form-table" role="presentation">
@@ -1085,9 +1097,10 @@ if ( ! function_exists( 'lgre_render_settings_page' ) ) {
 						</td>
 					</tr>
 				</table>
+				</section>
 
-				<hr />
-
+				<section class="lgre-panel lgre-panel--advanced">
+					<span class="lgre-panel-icon dashicons dashicons-admin-generic" aria-hidden="true"></span>
 				<?php
 				
 				lgre_render_advanced_section(
@@ -1096,9 +1109,10 @@ if ( ! function_exists( 'lgre_render_settings_page' ) ) {
 					$adv_protect_default_slug
 				);
 				?>
+				</section>
 
-				<hr />
-
+				<section class="lgre-panel lgre-panel--ip-blocklist">
+					<span class="lgre-panel-icon dashicons dashicons-shield" aria-hidden="true"></span>
 				<h2><?php esc_html_e( 'IP Blocklist (Site-wide)', 'webart-login-shield-recaptcha' ); ?></h2>
 
 				<p class="description">
@@ -1150,18 +1164,25 @@ if ( ! function_exists( 'lgre_render_settings_page' ) ) {
 						</td>
 					</tr>
 				</table>
+				</section>
 			</form>
 
-			<hr />
+			<section class="lgre-panel lgre-panel--events">
+				<span class="lgre-panel-icon dashicons dashicons-list-view" aria-hidden="true"></span>
 			<h2><?php esc_html_e( 'Recent protection events', 'webart-login-shield-recaptcha' ); ?></h2>
 
 			<?php lgre_render_event_log_table( $event_log ); ?>
+			</section>
 
+			<section class="lgre-panel lgre-panel--blocked-ips">
+				<span class="lgre-panel-icon dashicons dashicons-lock" aria-hidden="true"></span>
 			<h2><?php esc_html_e( 'Blocked IP addresses', 'webart-login-shield-recaptcha' ); ?></h2>
 
 			<?php lgre_render_blocked_ips_table( $blocked_list ); ?>
+			</section>
 
-			<hr />
+			<section class="lgre-panel lgre-panel--uninstall">
+				<span class="lgre-panel-icon dashicons dashicons-trash" aria-hidden="true"></span>
 			<h2><?php esc_html_e( 'Delete data on uninstall', 'webart-login-shield-recaptcha' ); ?></h2>
 
 			<table class="form-table" role="presentation">
@@ -1183,10 +1204,11 @@ if ( ! function_exists( 'lgre_render_settings_page' ) ) {
 					</td>
 				</tr>
 			</table>
+			</section>
 
-			<?php submit_button( null, 'primary', 'submit', true, array( 'form' => 'lgre-settings-form' ) ); ?>
-
-			<hr />
+			<div class="lgre-save-toolbar lgre-save-toolbar--bottom">
+				<?php submit_button( null, 'primary', 'submit', true, array( 'form' => 'lgre-settings-form' ) ); ?>
+			</div>
 		</div>
 		<?php
 	}

@@ -228,7 +228,7 @@ body.toplevel_page_webart-login-shield-recaptcha .wrap .lgre-status-messages {
 }
 
 .lgre-ip-status-ok {
-    color: #299647;
+    color: #FEAE06;
     font-weight: 400;
 }
 
@@ -237,3 +237,612 @@ body.toplevel_page_webart-login-shield-recaptcha .wrap .lgre-status-messages {
     font-weight: 400;
 }
 
+
+
+body.toplevel_page_webart-login-shield-recaptcha #wpcontent {
+    background: #f1f3f7;
+}
+
+body.toplevel_page_webart-login-shield-recaptcha .lgre-admin-layout {
+    --lgre-blue: #2271B1;
+    --lgre-icon: #FEAE06;
+    --lgre-icon-bg: #fff6df;
+    --lgre-icon-border: #ffe3a5;
+    --lgre-ink: #182235;
+    --lgre-muted: #64748b;
+    --lgre-border: #e0e6ee;
+    --lgre-card-bg: #fff;
+    max-width: 1540px;
+    margin: 22px 20px 45px 2px;
+    color: var(--lgre-ink);
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+body.toplevel_page_webart-login-shield-recaptcha .lgre-admin-layout *,
+body.toplevel_page_webart-login-shield-recaptcha .lgre-admin-layout *::before,
+body.toplevel_page_webart-login-shield-recaptcha .lgre-admin-layout *::after {
+    box-sizing: border-box;
+}
+
+.lgre-admin-layout .lgre-page-header,
+.lgre-admin-layout .lgre-panel {
+    background: var(--lgre-card-bg);
+    border: 1px solid var(--lgre-border);
+    border-radius: 14px;
+    box-shadow: 0 3px 12px rgba(24, 34, 53, 0.045);
+}
+
+.lgre-admin-layout .lgre-page-header {
+    padding: 17px 26px;
+    margin-bottom: 30px;
+}
+
+body.toplevel_page_webart-login-shield-recaptcha .lgre-admin-layout .lgre-page-header h1 {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--lgre-ink);
+    font-size: 23px;
+    font-weight: 700;
+    line-height: 1.35;
+    padding: 0;
+    margin: 0;
+}
+
+
+.lgre-admin-layout .lgre-brand-logo-frame {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 48px;
+    width: 48px;
+    height: 48px;
+    overflow: hidden;
+    background: #fff;
+    border-radius: 10px;
+}
+
+.lgre-admin-layout .lgre-brand-logo {
+    display: block;
+    flex: 0 0 48px;
+    width: 48px;
+    height: 48px;
+    max-width: none;
+    object-fit: contain;
+}
+
+.lgre-admin-layout .lgre-heading-icon {
+    top: auto;
+    margin: 0;
+    display: inline-grid;
+    place-items: center;
+    flex: 0 0 39px;
+    width: 39px;
+    height: 39px;
+    font-size: 25px;
+    line-height: 39px;
+    color: var(--lgre-icon);
+    background: var(--lgre-icon-bg);
+    border-radius: 11px;
+}
+
+.lgre-admin-layout .lgre-panel {
+    position: relative;
+    margin: 0 0 30px;
+    padding: 27px 31px 27px 83px;
+    min-width: 0;
+}
+
+.lgre-admin-layout .lgre-panel-icon {
+    position: absolute;
+    z-index: 1;
+    top: 25px;
+    left: 26px;
+    display: inline-grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    font-size: 21px;
+    line-height: 38px;
+    color: var(--lgre-icon);
+    background: var(--lgre-icon-bg);
+    border: 1px solid var(--lgre-icon-border);
+    border-radius: 10px;
+}
+
+body.toplevel_page_webart-login-shield-recaptcha .lgre-admin-layout .lgre-panel h2 {
+    font-size: 18px;
+    line-height: 1.4;
+    font-weight: 700;
+    color: var(--lgre-ink);
+    margin: 0 0 15px;
+    padding: 0;
+}
+
+.lgre-admin-layout .lgre-panel .description,
+.lgre-admin-layout .lgre-panel p.description {
+    font-size: 13px;
+    line-height: 1.65;
+    color: var(--lgre-muted);
+}
+
+.lgre-admin-layout .lgre-panel > p.description {
+    margin: 0 0 19px;
+}
+
+
+.lgre-admin-layout .lgre-overview-grid {
+    display: grid;
+    grid-template-columns: minmax(280px, 0.82fr) minmax(520px, 1.18fr);
+    gap: 34px;
+    align-items: stretch;
+}
+
+.lgre-admin-layout .lgre-overview-modes {
+    order: 2;
+    min-width: 0;
+}
+
+.lgre-admin-layout .lgre-overview-modes > .description {
+    margin: 0;
+    padding: 15px 17px;
+    background: #f8fafc;
+    border: 1px solid #e9eef5;
+    border-radius: 9px;
+    line-height: 2.05;
+}
+
+.lgre-admin-layout .lgre-overview-status {
+    order: 1;
+    border-right: 1px solid #e6ebf2;
+    padding-right: 32px;
+    min-width: 0;
+}
+
+.lgre-admin-layout .lgre-active-mode-box,
+body.toplevel_page_webart-login-shield-recaptcha .wrap .lgre-active-mode-box {
+    margin: 19px 0 0;
+    border-left: 4px solid #FEAE06;
+    border-radius: 8px;
+    background: #fff3d6;
+    color: #5f4300;
+    padding: 13px 17px;
+}
+
+.lgre-admin-layout .lgre-status-messages,
+body.toplevel_page_webart-login-shield-recaptcha .wrap .lgre-status-messages {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+}
+
+.lgre-admin-layout .lgre-status-messages li {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    column-gap: 8px;
+    row-gap: 3px;
+    margin: 0;
+    padding: 9px 0;
+    border-bottom: 1px solid #f0f3f8;
+    line-height: 1.5;
+    min-width: 0;
+}
+
+.lgre-admin-layout .lgre-status-messages li:last-child {
+    border-bottom: 0;
+}
+
+.lgre-admin-layout .lgre-status-messages .lgre-status-icon {
+    display: inline-flex;
+    flex: 0 0 21px;
+    align-items: center;
+    justify-content: center;
+    position: static;
+    top: auto;
+    color: #58677e;
+    margin-right: 3px;
+}
+
+.lgre-admin-layout .lgre-status-label {
+    flex: 1 1 155px;
+    min-width: 0;
+    font-weight: 500;
+}
+
+.lgre-admin-layout .lgre-status-state,
+.lgre-admin-layout .lgre-status-count {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    flex: 0 0 auto;
+    font-weight: 700;
+    font-size: 12px;
+    line-height: 1.35;
+    padding: 5px 12px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    box-shadow: none;
+}
+
+.lgre-admin-layout .lgre-status-state {
+    min-width: 108px;
+    margin-left: auto;
+    text-align: center;
+}
+
+.lgre-admin-layout .lgre-status-state--active {
+    color: #5f4300;
+    background: #fff3d6;
+    border-color: #ffd67a;
+}
+
+.lgre-admin-layout .lgre-status-state--inactive {
+    color: #5b6472;
+    background: #f3f4f6;
+    border-color: #d7dce3;
+}
+
+.lgre-admin-layout .lgre-status-count {
+    color: #475569;
+    background: #eef1f5;
+    border-color: #dde3ea;
+}
+
+.lgre-admin-layout .lgre-status-details {
+    color: var(--lgre-muted);
+    font-size: 12px;
+    margin-left: auto;
+    margin-right: 10px;
+    white-space: nowrap;
+}
+
+
+body.toplevel_page_webart-login-shield-recaptcha .lgre-admin-layout .form-table {
+    border-collapse: separate;
+    border-spacing: 0;
+    width: 100%;
+    margin: 0;
+    table-layout: auto;
+}
+
+.lgre-admin-layout .form-table tr + tr > th,
+.lgre-admin-layout .form-table tr + tr > td {
+    border-top: 1px solid #f0f3f7;
+}
+
+.lgre-admin-layout .form-table th,
+.lgre-admin-layout .form-table td {
+    vertical-align: top;
+    padding: 17px 12px;
+}
+
+
+.lgre-admin-layout .form-table th {
+    width: 305px;
+    min-width: 305px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #334155;
+    padding-left: 0;
+}
+
+.lgre-admin-layout .form-table td {
+    padding-right: 0;
+}
+
+.lgre-admin-layout .form-table tr:first-child th,
+.lgre-admin-layout .form-table tr:first-child td {
+    padding-top: 4px;
+}
+
+.lgre-admin-layout .form-table tr:last-child th,
+.lgre-admin-layout .form-table tr:last-child td {
+    padding-bottom: 2px;
+}
+
+.lgre-admin-layout .form-table td > .description,
+.lgre-admin-layout .form-table td > p.description {
+    margin-top: 8px;
+    margin-bottom: 5px;
+}
+
+.lgre-admin-layout input[type="text"],
+.lgre-admin-layout input[type="number"],
+.lgre-admin-layout input[type="url"],
+.lgre-admin-layout input[type="password"],
+.lgre-admin-layout select,
+.lgre-admin-layout textarea {
+    border-color: #cdd6e2;
+    border-radius: 7px;
+    min-height: 35px;
+    box-shadow: none;
+    max-width: 100%;
+}
+
+.lgre-admin-layout input[type="text"]:focus,
+.lgre-admin-layout input[type="number"]:focus,
+.lgre-admin-layout input[type="url"]:focus,
+.lgre-admin-layout input[type="password"]:focus,
+.lgre-admin-layout select:focus,
+.lgre-admin-layout textarea:focus {
+    border-color: #2271B1;
+    box-shadow: 0 0 0 1px #2271B1;
+}
+
+.lgre-admin-layout textarea {
+    padding: 9px 12px;
+}
+
+.lgre-admin-layout .lgre-recaptcha-key-field {
+    width: min(100%, 500px);
+}
+
+.lgre-admin-layout .lgre-switch {
+    vertical-align: middle;
+}
+
+.lgre-admin-layout .lgre-switch input:checked + .lgre-slider {
+    background-color: var(--lgre-blue);
+}
+
+.lgre-admin-layout .lgre-switch input:focus-visible + .lgre-slider {
+    outline-color: var(--lgre-blue);
+}
+
+.lgre-admin-layout .lgre-badge {
+    font-size: 12px;
+    border-radius: 999px;
+    padding: 5px 10px;
+}
+
+.lgre-admin-layout .lgre-badge--success {
+    color: #5f4300;
+    background: #fff3d6;
+    border-color: #ffd67a;
+}
+
+.lgre-admin-layout .lgre-badge--danger {
+    color: #5b6472;
+    background: #f3f4f6;
+    border-color: #d7dce3;
+}
+
+.lgre-admin-layout .button,
+.lgre-admin-layout .button-primary,
+.lgre-admin-layout .button-secondary {
+    border-radius: 7px;
+    min-height: 35px;
+    padding: 2px 14px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.4;
+    letter-spacing: 0;
+}
+
+.lgre-admin-layout .button-primary,
+.lgre-admin-layout .button.button-primary {
+    background: var(--lgre-blue);
+    border-color: var(--lgre-blue);
+    color: #fff;
+}
+
+.lgre-admin-layout .button-primary:hover,
+.lgre-admin-layout .button.button-primary:hover {
+    background: var(--lgre-blue);
+    border-color: var(--lgre-blue);
+}
+
+
+.lgre-admin-layout .widefat {
+    border: 1px solid #e5eaf2;
+    border-radius: 9px;
+    overflow: hidden;
+    box-shadow: none;
+    background: #fff;
+}
+
+.lgre-admin-layout .widefat thead th,
+.lgre-admin-layout .widefat tfoot th {
+    background: #f6f8fb;
+    color: #475569;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 10px 12px;
+}
+
+
+.lgre-admin-layout .lgre-panel--events .widefat thead th {
+    border-bottom: 1px solid #edf1f6;
+}
+
+.lgre-admin-layout .widefat tbody td {
+    padding: 10px 12px;
+    border-bottom: 1px solid #eef1f6;
+    line-height: 1.55;
+}
+
+.lgre-admin-layout .widefat tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.lgre-admin-layout .widefat.striped > tbody > :nth-child(odd) {
+    background: #fcfdff;
+}
+
+
+.lgre-admin-layout .lgre-panel--events .widefat.striped > tbody > tr:nth-child(odd) {
+    background: #fff;
+}
+
+.lgre-admin-layout .lgre-panel--events .widefat.striped > tbody > tr:nth-child(even) {
+    background: #f6f9fc;
+}
+
+.lgre-admin-layout .widefat .dashicons {
+    color: #64748b;
+}
+
+
+.lgre-admin-layout .lgre-panel--events .widefat .lgre-status-icon.dashicons {
+    color: #FEAE06;
+}
+
+.lgre-admin-layout .lgre-save-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    margin: 0 0 20px;
+}
+
+.lgre-admin-layout .lgre-save-toolbar--bottom {
+    justify-content: flex-start;
+    margin: 0 0 20px;
+}
+
+.lgre-admin-layout .lgre-save-toolbar .submit {
+    padding: 0;
+    margin: 0;
+}
+
+.lgre-admin-layout .lgre-save-toolbar .button-primary {
+    min-height: 39px;
+    padding: 4px 19px;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+
+@media screen and (min-width: 783px) and (max-width: 1120px) {
+    .lgre-admin-layout .form-table th {
+        width: 265px;
+        min-width: 265px;
+    }
+}
+
+
+@media screen and (max-width: 1050px) {
+    .lgre-admin-layout .lgre-overview-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 20px;
+    }
+
+    .lgre-admin-layout .lgre-overview-status {
+        border-right: 0;
+        border-bottom: 1px solid #e6ebf2;
+        padding-right: 0;
+        padding-bottom: 22px;
+    }
+}
+
+@media screen and (max-width: 782px) {
+    body.toplevel_page_webart-login-shield-recaptcha .lgre-admin-layout {
+        margin: 16px 10px 30px 0;
+    }
+
+    .lgre-admin-layout .lgre-page-header {
+        padding: 14px 18px;
+        margin-bottom: 20px;
+    }
+
+    body.toplevel_page_webart-login-shield-recaptcha .lgre-admin-layout .lgre-page-header h1 {
+        font-size: 18px;
+    }
+
+    .lgre-admin-layout .lgre-panel {
+        padding: 70px 18px 23px;
+        margin-bottom: 20px;
+    }
+
+    .lgre-admin-layout .lgre-panel-icon {
+        top: 20px;
+        left: 18px;
+    }
+
+    body.toplevel_page_webart-login-shield-recaptcha .lgre-admin-layout .lgre-panel h2 {
+        font-size: 17px;
+    }
+
+    .lgre-admin-layout .form-table th,
+    .lgre-admin-layout .form-table td {
+        padding: 10px 0;
+        width: auto;
+        min-width: 0;
+    }
+
+    .lgre-admin-layout .form-table tr + tr > td {
+        border-top: 0;
+    }
+
+    .lgre-admin-layout .form-table tr + tr > th {
+        padding-top: 18px;
+    }
+
+    .lgre-admin-layout .lgre-status-label {
+        flex-basis: 130px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lgre-admin-layout * {
+        scroll-behavior: auto;
+    }
+}
+
+
+.lgre-admin-layout .button,
+.lgre-admin-layout .button-secondary {
+    border-color: #d0d7e2;
+    background: #fff;
+    color: #243041;
+}
+
+.lgre-admin-layout .button:hover,
+.lgre-admin-layout .button-secondary:hover {
+    border-color: #b8c2d1;
+    background: #f8fafc;
+    color: #182235;
+}
+
+
+.lgre-admin-layout .button-primary,
+.lgre-admin-layout .button.button-primary,
+.lgre-admin-layout input[type="submit"].button-primary,
+.lgre-admin-layout input[type="submit"].button.button-primary {
+    color: #fff;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.lgre-admin-layout .button-primary:hover,
+.lgre-admin-layout .button.button-primary:hover,
+.lgre-admin-layout input[type="submit"].button-primary:hover,
+.lgre-admin-layout input[type="submit"].button.button-primary:hover,
+.lgre-admin-layout .button-primary:focus,
+.lgre-admin-layout .button.button-primary:focus,
+.lgre-admin-layout input[type="submit"].button-primary:focus,
+.lgre-admin-layout input[type="submit"].button.button-primary:focus {
+    color: #fff;
+}
+
+
+
+.lgre-admin-layout .lgre-clear-event-log-actions {
+    margin-top: 10px;
+}
+
+.lgre-admin-layout .lgre-clear-event-log-actions .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    padding: 0 16px;
+    line-height: 1.4;
+    white-space: nowrap;
+    vertical-align: top;
+}
