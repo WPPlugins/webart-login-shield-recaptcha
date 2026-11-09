@@ -5,7 +5,7 @@ Tags: security, login, recaptcha, elementor, brute-force
 Requires at least: 5.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.2.5
+Stable tag: 1.2.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -149,6 +149,12 @@ No. The plugin marks the custom login endpoint as non-cacheable using WordPress 
 6. Elementor Form
 
 == Changelog ==
+
+= 1.2.6 =
+
+* UI: Added the plugin version, changelog and support links to the admin header.
+* UI: Improved mobile responsiveness of the redesigned admin settings interface.
+* Localization: Refined English interface text and Polish translations for clarity and consistency.
 
 = 1.2.5 =
 

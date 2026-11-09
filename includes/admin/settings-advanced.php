@@ -28,7 +28,7 @@ if ( ! function_exists( 'lgre_render_advanced_section' ) ) {
 		<p class="description">
 			<?php
 			esc_html_e(
-				'These options change the default WordPress login URL behavior and may conflict with other “hide login” or security plugins.',
+				'Changes WordPress login URL behavior. May conflict with other login-hiding or security plugins.',
 				'webart-login-shield-recaptcha'
 			);
 			?>
@@ -52,7 +52,7 @@ if ( ! function_exists( 'lgre_render_advanced_section' ) ) {
 						<span class="lgre-slider"></span>
 					</label>
 					<p class="description">
-						<?php esc_html_e( 'When enabled, wp-login.php and wp-admin are protected for non-authenticated visitors. The login screen is served only under the custom URL below.', 'webart-login-shield-recaptcha' ); ?>
+						<?php esc_html_e( 'Restricts wp-login.php and wp-admin for logged-out visitors. Login remains available at the custom URL.', 'webart-login-shield-recaptcha' ); ?>
 					</p>
 				</td>
 			</tr>
@@ -76,7 +76,7 @@ if ( ! function_exists( 'lgre_render_advanced_section' ) ) {
 						</span>
 					</span>
 					<p class="description">
-						<?php esc_html_e( 'Custom login URL slug. Example: "secure-login-1234". When Advanced is enabled, this must not be empty.', 'webart-login-shield-recaptcha' ); ?>
+						<?php esc_html_e( 'Custom login path, e.g. "secure-login-1234". Required when advanced login is enabled.', 'webart-login-shield-recaptcha' ); ?>
 					</p>
 				</td>
 			</tr>
@@ -100,13 +100,13 @@ if ( ! function_exists( 'lgre_render_advanced_section' ) ) {
 					</span>
 
 					<p class="description">
-						<?php esc_html_e( 'Default recommended value: "404" (redirects to /404/ so your theme can display its 404 template). When Advanced is enabled, this must not be empty.', 'webart-login-shield-recaptcha' ); ?>
+						<?php esc_html_e( 'Recommended: "404" (redirects to /404/). Required when advanced login is enabled.', 'webart-login-shield-recaptcha' ); ?>
 					</p>
 
 					<p class="description">
 						<?php
 						esc_html_e(
-							'Do not enable this if you already use plugins that change the login URL (e.g. WPS Hide Login, iThemes Security, All in One WP Security, or similar tools).',
+							'Do not combine this with another plugin that changes the login URL (e.g. WPS Hide Login).',
 							'webart-login-shield-recaptcha'
 						);
 						?>

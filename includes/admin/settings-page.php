@@ -78,21 +78,6 @@ if ( ! function_exists( 'lgre_render_settings_page' ) ) {
 
 		$notice_data = lgre_get_advanced_login_notice_data();
 
-		if ( ! empty( $notice_data['show_notice'] ) && ! empty( $notice_data['url'] ) ) {
-			?>
-			<div class="notice notice-info is-dismissible lgre-advanced-login-notice">
-				<p>
-					<strong><?php esc_html_e( 'Custom login URL is active.', 'webart-login-shield-recaptcha' ); ?></strong><br />
-					<?php esc_html_e( 'Your current login URL is:', 'webart-login-shield-recaptcha' ); ?>
-					<code><?php echo esc_html( $notice_data['url'] ); ?></code>
-					<button type="button" class="button lgre-copy-login-url" data-login-url="<?php echo esc_attr( $notice_data['url'] ); ?>">
-						<?php esc_html_e( 'Copy URL', 'webart-login-shield-recaptcha' ); ?>
-					</button>
-				</p>
-			</div>
-			<?php
-		}
-
 		$site_key          = lgre_get_site_key();
 		$secret_key        = lgre_get_secret_key();
 		$recaptcha_enabled = lgre_is_recaptcha_enabled();
@@ -262,43 +247,56 @@ if ( ! function_exists( 'lgre_render_settings_page' ) ) {
 		?>
 		<div class="wrap lgre-admin-layout">
 			<div class="lgre-page-header">
-			<h1>
-				<span class="lgre-brand-logo-frame" aria-hidden="true">
-					<img class="lgre-brand-logo" src="<?php echo esc_url( LGRE_PLUGIN_URL . 'assets/images/webart-shield-dark-256.png' ); ?>" alt="" width="256" height="256" />
-				</span>
-				<?php esc_html_e( 'Web-Art Login Shield with reCAPTCHA', 'webart-login-shield-recaptcha' ); ?>
-			</h1>
+				<h1>
+					<span class="lgre-brand-logo-frame" aria-hidden="true">
+						<img class="lgre-brand-logo" src="<?php echo esc_url( LGRE_PLUGIN_URL . 'assets/images/icon-256x256.png' ); ?>" alt="" width="256" height="256" />
+					</span>
+					<?php esc_html_e( 'Web-Art Login Shield with reCAPTCHA', 'webart-login-shield-recaptcha' ); ?>
+				</h1>
+				<nav class="lgre-header-meta" aria-label="<?php esc_attr_e( 'Plugin information', 'webart-login-shield-recaptcha' ); ?>">
+					<span class="lgre-header-version"><?php echo esc_html( 'v' . LGRE_VERSION ); ?></span>
+					<a href="<?php echo esc_url( 'https://wordpress.org/plugins/webart-login-shield-recaptcha/#developers' ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Changelog', 'webart-login-shield-recaptcha' ); ?></a>
+					<a href="<?php echo esc_url( 'https://wordpress.org/support/plugin/webart-login-shield-recaptcha/' ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Support', 'webart-login-shield-recaptcha' ); ?></a>
+				</nav>
+				<?php if ( ! empty( $notice_data['show_notice'] ) && ! empty( $notice_data['url'] ) ) : ?>
+					<div class="notice notice-info is-dismissible lgre-advanced-login-notice">
+						<p>
+							<strong><?php esc_html_e( 'Custom login URL is active.', 'webart-login-shield-recaptcha' ); ?></strong><br />
+							<?php esc_html_e( 'Your current login URL is:', 'webart-login-shield-recaptcha' ); ?>
+							<code><?php echo esc_html( $notice_data['url'] ); ?></code>
+							<button type="button" class="button lgre-copy-login-url" data-login-url="<?php echo esc_attr( $notice_data['url'] ); ?>">
+								<?php esc_html_e( 'Copy URL', 'webart-login-shield-recaptcha' ); ?>
+							</button>
+						</p>
+					</div>
+				<?php endif; ?>
 			</div>
 
 			<section class="lgre-panel lgre-panel--overview">
 				<span class="lgre-panel-icon dashicons dashicons-shield-alt" aria-hidden="true"></span>
 				<div class="lgre-overview-grid">
 					<div class="lgre-overview-modes">
-			<h2><?php esc_html_e( 'Protection modes', 'webart-login-shield-recaptcha' ); ?></h2>
+						<div class="lgre-overview-heading">
+							<span class="lgre-overview-heading-icon dashicons dashicons-screenoptions" aria-hidden="true"></span>
+							<h2><?php esc_html_e( 'Protection modes', 'webart-login-shield-recaptcha' ); ?></h2>
+						</div>
 
-			<p class="description">
-				<?php
-				echo wp_kses_post(
-					sprintf(
-						'%1$s<br />%2$s<br />%3$s',
-						esc_html__( 'MODE 1 – configured reCAPTCHA keys, Login Protect disabled – only reCAPTCHA is active (no IP protection).', 'webart-login-shield-recaptcha' ),
-						esc_html__( 'MODE 2 – configured reCAPTCHA keys, Login Protect enabled – both reCAPTCHA and IP protection are active.', 'webart-login-shield-recaptcha' ),
-						esc_html__( 'MODE 3 – no reCAPTCHA keys, Login Protect enabled – only IP-based protection is active (no reCAPTCHA).', 'webart-login-shield-recaptcha' )
-					)
-				);
-				?>
-			</p>
+						<p class="description lgre-overview-modes-list">
+							<span class="lgre-overview-mode-item"><?php esc_html_e( 'MODE 1 – reCAPTCHA', 'webart-login-shield-recaptcha' ); ?></span>
+							<span class="lgre-overview-mode-item"><?php esc_html_e( 'MODE 2 – reCAPTCHA + Login Protection', 'webart-login-shield-recaptcha' ); ?></span>
+							<span class="lgre-overview-mode-item"><?php esc_html_e( 'MODE 3 – Login Protection', 'webart-login-shield-recaptcha' ); ?></span>
+						</p>
 
 			<?php
 			$has_recaptcha     = ( $recaptcha_enabled && $has_recaptcha_keys );
 			$active_mode_label = '';
 
 			if ( $has_recaptcha && ! $login_protect_effectively_enabled ) {
-				$active_mode_label = __( 'MODE 1 – reCAPTCHA only', 'webart-login-shield-recaptcha' );
+				$active_mode_label = __( 'MODE 1 – reCAPTCHA', 'webart-login-shield-recaptcha' );
 			} elseif ( $has_recaptcha && $login_protect_effectively_enabled ) {
-				$active_mode_label = __( 'MODE 2 – reCAPTCHA + Login Protect', 'webart-login-shield-recaptcha' );
+				$active_mode_label = __( 'MODE 2 – reCAPTCHA + Login Protection', 'webart-login-shield-recaptcha' );
 			} elseif ( ! $has_recaptcha && $login_protect_effectively_enabled ) {
-				$active_mode_label = __( 'MODE 3 – Login Protect only', 'webart-login-shield-recaptcha' );
+				$active_mode_label = __( 'MODE 3 – Login Protection', 'webart-login-shield-recaptcha' );
 			}
 			?>
 
@@ -417,7 +415,7 @@ if ( ! function_exists( 'lgre_render_settings_page' ) ) {
 				}
 
 				$status_item = $status_active(
-					__( 'Login Protect:', 'webart-login-shield-recaptcha' ),
+					__( 'Login Protection:', 'webart-login-shield-recaptcha' ),
 					_x( 'Active', 'Login Protect status', 'webart-login-shield-recaptcha' ),
 					$login_protect_details
 				);
@@ -427,7 +425,7 @@ if ( ! function_exists( 'lgre_render_settings_page' ) ) {
 					: '';
 
 				$status_item = $status_inactive(
-					__( 'Login Protect:', 'webart-login-shield-recaptcha' ),
+					__( 'Login Protection:', 'webart-login-shield-recaptcha' ),
 					_x( 'Inactive', 'Login Protect status', 'webart-login-shield-recaptcha' ),
 					$login_protect_details
 				);
@@ -536,17 +534,14 @@ if ( ! function_exists( 'lgre_render_settings_page' ) ) {
 						wp_kses_post(
 							'<strong>%1$s</strong> %2$s<br />' .
 							'<strong>%3$s</strong> %4$s<br />' .
-							'<strong>%5$s</strong> %6$s<br />' .
-							'<strong>%7$s</strong> %8$s'
+							'<strong>%5$s</strong> %6$s'
 						),
 						esc_html__( 'Step 1:', 'webart-login-shield-recaptcha' ),
-						esc_html__( 'Enter your Site Key and Secret Key.', 'webart-login-shield-recaptcha' ),
+						esc_html__( 'Enter your reCAPTCHA Site Key and Secret Key.', 'webart-login-shield-recaptcha' ),
 						esc_html__( 'Step 2:', 'webart-login-shield-recaptcha' ),
-						esc_html__( 'Click “Save keys”.', 'webart-login-shield-recaptcha' ),
+						esc_html__( 'Save the keys.', 'webart-login-shield-recaptcha' ),
 						esc_html__( 'Step 3:', 'webart-login-shield-recaptcha' ),
-						esc_html__( 'Click “Verify reCAPTCHA”.', 'webart-login-shield-recaptcha' ),
-						esc_html__( 'Step 4:', 'webart-login-shield-recaptcha' ),
-						esc_html__( 'After a successful verification, reCAPTCHA will be enabled automatically.', 'webart-login-shield-recaptcha' )
+						esc_html__( 'Verify the keys to enable reCAPTCHA.', 'webart-login-shield-recaptcha' )
 					);
 					?>
 				</p>
@@ -570,12 +565,12 @@ if ( ! function_exists( 'lgre_render_settings_page' ) ) {
 							</label>
 
 							<p class="description">
-								<?php esc_html_e( 'Enables or disables Google reCAPTCHA on the native WordPress login and password reset request forms. Login Protect can work independently.', 'webart-login-shield-recaptcha' ); ?>
+								<?php esc_html_e( 'Protects WordPress login and password reset requests.', 'webart-login-shield-recaptcha' ); ?>
 							</p>
 
 							<?php if ( $recaptcha_toggle_disabled ) : ?>
 								<p class="description">
-									<strong><?php esc_html_e( 'To enable reCAPTCHA, first complete a successful verification below.', 'webart-login-shield-recaptcha' ); ?></strong>
+									<strong><?php esc_html_e( 'Verify the saved keys below before enabling reCAPTCHA.', 'webart-login-shield-recaptcha' ); ?></strong>
 								</p>
 							<?php endif; ?>
 						</td>
@@ -591,7 +586,7 @@ if ( ! function_exists( 'lgre_render_settings_page' ) ) {
 								<option value="<?php echo esc_attr( $recaptcha_type_v3 ); ?>" <?php selected( $recaptcha_type, $recaptcha_type_v3 ); ?>><?php esc_html_e( 'reCAPTCHA v3', 'webart-login-shield-recaptcha' ); ?></option>
 							</select>
 							<p class="description">
-								<?php esc_html_e( 'Choose the active reCAPTCHA type. Only one type can be active at a time.', 'webart-login-shield-recaptcha' ); ?>
+								<?php esc_html_e( 'Only one reCAPTCHA version can be active at a time.', 'webart-login-shield-recaptcha' ); ?>
 							</p>
 						</td>
 					</tr>
@@ -608,14 +603,14 @@ if ( ! function_exists( 'lgre_render_settings_page' ) ) {
 								value="<?php echo esc_attr( $site_key ); ?>"
 								class="regular-text lgre-recaptcha-key-field" />
 							<p class="description">
-								<?php esc_html_e( 'Public key — paste your Site Key from Google reCAPTCHA v2.', 'webart-login-shield-recaptcha' ); ?>
+								<?php esc_html_e( 'Paste your Google reCAPTCHA v2 Site Key.', 'webart-login-shield-recaptcha' ); ?>
 							</p>
 						</td>
 					</tr>
 
 					<tr class="lgre-recaptcha-row lgre-recaptcha-v2-row">
 						<th scope="row">
-							<label for="lgre_recaptcha_secret_key"><?php esc_html_e( 'Secret key (reCAPTCHA v2)', 'webart-login-shield-recaptcha' ); ?></label>
+							<label for="lgre_recaptcha_secret_key"><?php esc_html_e( 'Secret Key (reCAPTCHA v2)', 'webart-login-shield-recaptcha' ); ?></label>
 						</th>
 						<td>
 							<input
@@ -625,7 +620,7 @@ if ( ! function_exists( 'lgre_render_settings_page' ) ) {
 								value="<?php echo esc_attr( $secret_key ); ?>"
 								class="regular-text lgre-recaptcha-key-field" />
 							<p class="description">
-								<?php esc_html_e( 'Private key — paste your Secret Key from Google reCAPTCHA v2.', 'webart-login-shield-recaptcha' ); ?>
+								<?php esc_html_e( 'Paste your Google reCAPTCHA v2 Secret Key.', 'webart-login-shield-recaptcha' ); ?>
 							</p>
 						</td>
 					</tr>
@@ -674,13 +669,13 @@ if ( ! function_exists( 'lgre_render_settings_page' ) ) {
 							</p>
 
 							<p class="description" style="margin-top:10px;">
-								<?php esc_html_e( 'Verification must succeed before reCAPTCHA can be enabled. The “Verify reCAPTCHA” button becomes available after keys have been saved at least once.', 'webart-login-shield-recaptcha' ); ?>
+								<?php esc_html_e( 'Save the keys to unlock verification. Protection requires successful verification.', 'webart-login-shield-recaptcha' ); ?>
 							</p>
 
 							<div id="lgre-recaptcha-verify-modal" style="display:none;">
 								<div class="lgre-tb-verify">
 									<p class="lgre-tb-verify__title">
-										<strong><?php esc_html_e( 'Complete the reCAPTCHA checkbox to verify your configuration.', 'webart-login-shield-recaptcha' ); ?></strong>
+										<strong><?php esc_html_e( 'Complete the reCAPTCHA challenge to verify your keys.', 'webart-login-shield-recaptcha' ); ?></strong>
 									</p>
 
 									<div id="lgre-recaptcha-verify-widget" class="lgre-tb-verify__widget"></div>
@@ -709,14 +704,14 @@ if ( ! function_exists( 'lgre_render_settings_page' ) ) {
 								value="<?php echo esc_attr( $v3_site_key ); ?>"
 								class="regular-text lgre-recaptcha-key-field lgre-recaptcha-v3-key-field" />
 							<p class="description">
-								<?php esc_html_e( 'Public key — paste your Site Key from Google reCAPTCHA v3.', 'webart-login-shield-recaptcha' ); ?>
+								<?php esc_html_e( 'Paste your Google reCAPTCHA v3 Site Key.', 'webart-login-shield-recaptcha' ); ?>
 							</p>
 						</td>
 					</tr>
 
 					<tr class="lgre-recaptcha-row lgre-recaptcha-v3-row">
 						<th scope="row">
-							<label for="lgre_recaptcha_v3_secret_key"><?php esc_html_e( 'Secret key (reCAPTCHA v3)', 'webart-login-shield-recaptcha' ); ?></label>
+							<label for="lgre_recaptcha_v3_secret_key"><?php esc_html_e( 'Secret Key (reCAPTCHA v3)', 'webart-login-shield-recaptcha' ); ?></label>
 						</th>
 						<td>
 							<input
@@ -726,7 +721,7 @@ if ( ! function_exists( 'lgre_render_settings_page' ) ) {
 								value="<?php echo esc_attr( $v3_secret_key ); ?>"
 								class="regular-text lgre-recaptcha-key-field lgre-recaptcha-v3-key-field" />
 							<p class="description">
-								<?php esc_html_e( 'Private key — paste your Secret Key from Google reCAPTCHA v3.', 'webart-login-shield-recaptcha' ); ?>
+								<?php esc_html_e( 'Paste your Google reCAPTCHA v3 Secret Key.', 'webart-login-shield-recaptcha' ); ?>
 							</p>
 						</td>
 					</tr>
@@ -745,7 +740,7 @@ if ( ! function_exists( 'lgre_render_settings_page' ) ) {
 								step="0.1"
 								value="<?php echo esc_attr( $v3_score_threshold ); ?>" />
 							<p class="description">
-								<?php esc_html_e( 'Lower values are less strict, higher values are more strict. Recommended starting value: 0.5.', 'webart-login-shield-recaptcha' ); ?>
+								<?php esc_html_e( 'Lower thresholds are less strict; higher thresholds are stricter. Recommended: 0.5.', 'webart-login-shield-recaptcha' ); ?>
 							</p>
 						</td>
 					</tr>
@@ -796,7 +791,7 @@ if ( ! function_exists( 'lgre_render_settings_page' ) ) {
 							<p id="lgre-recaptcha-v3-verify-message" class="lgre-tb-verify__message" aria-live="polite"></p>
 
 							<p class="description" style="margin-top:10px;">
-								<?php esc_html_e( 'reCAPTCHA v3 uses score-based verification and runs with the native Google badge. Save keys first. Verification must succeed before reCAPTCHA v3 can be enabled.', 'webart-login-shield-recaptcha' ); ?>
+								<?php esc_html_e( 'reCAPTCHA v3 uses risk scores and displays a Google badge. Save and verify the keys to enable it.', 'webart-login-shield-recaptcha' ); ?>
 							</p>
 						</td>
 					</tr>
@@ -812,7 +807,7 @@ if ( ! function_exists( 'lgre_render_settings_page' ) ) {
 								rows="6"
 								class="large-text"><?php echo esc_textarea( $recaptcha_whitelist_raw ); ?></textarea>
 							<p class="description">
-								<?php esc_html_e( 'One IP address per line. Optional note format: IP | reason. Whitelisted IPs do not need to solve reCAPTCHA, but can still be limited or blocked by Login Protect.', 'webart-login-shield-recaptcha' ); ?>
+								<?php esc_html_e( 'One IP per line (optional: IP | reason). These IPs bypass reCAPTCHA.', 'webart-login-shield-recaptcha' ); ?>
 							</p>
 						</td>
 					</tr>
@@ -842,7 +837,7 @@ if ( ! function_exists( 'lgre_render_settings_page' ) ) {
 								<span class="lgre-slider"></span>
 							</label>
 							<p class="description">
-								<?php esc_html_e( 'Automatically injects reCAPTCHA into any Elementor Login widget on the site. Requires reCAPTCHA to be enabled and configured above.', 'webart-login-shield-recaptcha' ); ?>
+								<?php esc_html_e( 'Automatically protects Elementor Login widgets. Requires active, configured reCAPTCHA.', 'webart-login-shield-recaptcha' ); ?>
 							</p>
 						</td>
 					</tr>
@@ -863,7 +858,7 @@ if ( ! function_exists( 'lgre_render_settings_page' ) ) {
 								class="regular-text"
 								<?php disabled( '1' !== (string) $login_toggle_raw ); ?> />
 							<p class="description">
-								<?php esc_html_e( 'Optional URL to redirect users to after logging out via the Elementor Login widget.', 'webart-login-shield-recaptcha' ); ?>
+								<?php esc_html_e( 'Optional destination after logging out through Elementor Login.', 'webart-login-shield-recaptcha' ); ?>
 							</p>
 						</td>
 					</tr>
@@ -879,7 +874,7 @@ if ( ! function_exists( 'lgre_render_settings_page' ) ) {
 								<option value="right" <?php selected( $elementor_login_align, 'right' ); ?>><?php esc_html_e( 'Right', 'webart-login-shield-recaptcha' ); ?></option>
 							</select>
 							<p class="description">
-								<?php esc_html_e( 'Choose the visual alignment of the reCAPTCHA v2 checkbox widget relative to the login form.', 'webart-login-shield-recaptcha' ); ?>
+								<?php esc_html_e( 'Set the horizontal alignment of the reCAPTCHA v2 checkbox in the login form.', 'webart-login-shield-recaptcha' ); ?>
 							</p>
 						</td>
 					</tr>
@@ -909,7 +904,7 @@ if ( ! function_exists( 'lgre_render_settings_page' ) ) {
 								<span class="lgre-slider"></span>
 							</label>
 							<p class="description">
-								<?php esc_html_e( 'Adds Google reCAPTCHA protection to Elementor Forms. Recommended if you frequently receive spam submissions.', 'webart-login-shield-recaptcha' ); ?>
+								<?php esc_html_e( 'Protects Elementor forms with reCAPTCHA to help reduce spam.', 'webart-login-shield-recaptcha' ); ?>
 							</p>
 						</td>
 					</tr>
@@ -925,7 +920,7 @@ if ( ! function_exists( 'lgre_render_settings_page' ) ) {
 								<option value="right" <?php selected( $elementor_forms_align, 'right' ); ?>><?php esc_html_e( 'Right', 'webart-login-shield-recaptcha' ); ?></option>
 							</select>
 							<p class="description">
-								<?php esc_html_e( 'Choose the visual alignment of the reCAPTCHA v2 checkbox widget relative to the form.', 'webart-login-shield-recaptcha' ); ?>
+								<?php esc_html_e( 'Set the horizontal alignment of the reCAPTCHA v2 checkbox in the form.', 'webart-login-shield-recaptcha' ); ?>
 							</p>
 						</td>
 					</tr>
@@ -952,7 +947,7 @@ if ( ! function_exists( 'lgre_render_settings_page' ) ) {
 								<span class="lgre-slider"></span>
 							</label>
 							<p class="description">
-								<?php esc_html_e( 'Enables IP-based login protection (Login Protect). Works independently of reCAPTCHA – if reCAPTCHA is configured, it will be used alongside.', 'webart-login-shield-recaptcha' ); ?>
+								<?php esc_html_e( 'Limits failed login attempts by IP address.', 'webart-login-shield-recaptcha' ); ?>
 							</p>
 						</td>
 					</tr>
@@ -972,7 +967,7 @@ if ( ! function_exists( 'lgre_render_settings_page' ) ) {
 								value="<?php echo esc_attr( $max_attempts ); ?>"
 								<?php disabled( ! $login_protect_enabled ); ?> />
 							<p class="description">
-								<?php esc_html_e( 'Number of failed login attempts allowed before blocking the IP. 0 means no limit (no blocking). Default: 5.', 'webart-login-shield-recaptcha' ); ?>
+								<?php esc_html_e( 'Failed attempts allowed before an IP is locked. 0 disables the limit. Default: 5.', 'webart-login-shield-recaptcha' ); ?>
 							</p>
 						</td>
 					</tr>
@@ -992,7 +987,7 @@ if ( ! function_exists( 'lgre_render_settings_page' ) ) {
 								value="<?php echo esc_attr( $time_window ); ?>"
 								<?php disabled( ! $login_protect_enabled ); ?> />
 							<p class="description">
-								<?php esc_html_e( 'How long to count attempts for (in minutes). 0 means no time window (all attempts are counted). Default: 15.', 'webart-login-shield-recaptcha' ); ?>
+								<?php esc_html_e( 'Period for counting failed attempts. 0 counts all attempts without a time window. Default: 15 min.', 'webart-login-shield-recaptcha' ); ?>
 							</p>
 						</td>
 					</tr>
@@ -1012,7 +1007,7 @@ if ( ! function_exists( 'lgre_render_settings_page' ) ) {
 								value="<?php echo esc_attr( $lockout_time ); ?>"
 								<?php disabled( ! $login_protect_enabled ); ?> />
 							<p class="description">
-								<?php esc_html_e( 'How long (in minutes) to block an IP after exceeding the limit. 0 means no lockout. Default: 30.', 'webart-login-shield-recaptcha' ); ?>
+								<?php esc_html_e( 'IP lockout duration. 0 disables lockouts. Default: 30 min.', 'webart-login-shield-recaptcha' ); ?>
 							</p>
 						</td>
 					</tr>
@@ -1029,14 +1024,14 @@ if ( ! function_exists( 'lgre_render_settings_page' ) ) {
 								class="large-text lgre-login-protect-field"
 								<?php disabled( ! $login_protect_enabled ); ?>><?php echo esc_textarea( $block_message ); ?></textarea>
 							<p class="description">
-								<?php esc_html_e( 'Custom message shown to blocked users. (Uses the system default message when empty.)', 'webart-login-shield-recaptcha' ); ?>
+								<?php esc_html_e( 'Message shown to blocked users. Leave blank to use the default.', 'webart-login-shield-recaptcha' ); ?>
 							</p>
 						</td>
 					</tr>
 
 					<tr class="lgre-login-protect-row <?php echo esc_attr( $login_protect_enabled ? '' : 'lgre-login-protect-disabled' ); ?>">
 						<th scope="row">
-							<label for="lgre_login_protect_whitelist"><?php esc_html_e( 'Trusted IPs (Login Protect)', 'webart-login-shield-recaptcha' ); ?></label>
+							<label for="lgre_login_protect_whitelist"><?php esc_html_e( 'Whitelist IPs (Login Protect)', 'webart-login-shield-recaptcha' ); ?></label>
 						</th>
 						<td>
 							<textarea
@@ -1046,7 +1041,7 @@ if ( ! function_exists( 'lgre_render_settings_page' ) ) {
 								class="large-text lgre-login-protect-field"
 								<?php disabled( ! $login_protect_enabled ); ?>><?php echo esc_textarea( $whitelist_raw ); ?></textarea>
 							<p class="description">
-								<?php esc_html_e( 'One IP address per line. Optional note format: IP | reason. Whitelisted IPs bypass Login Protect limits. reCAPTCHA still applies unless also whitelisted.', 'webart-login-shield-recaptcha' ); ?>
+								<?php esc_html_e( 'One IP per line (optional: IP | reason). These IPs bypass Login Protect limits.', 'webart-login-shield-recaptcha' ); ?>
 							</p>
 						</td>
 					</tr>
@@ -1066,10 +1061,10 @@ if ( ! function_exists( 'lgre_render_settings_page' ) ) {
 									class="lgre-login-protect-field"
 									<?php checked( $protect_rest ); ?>
 									<?php disabled( ! $login_protect_enabled ); ?> />
-								<?php esc_html_e( 'Apply Login Protect limits to REST API login requests', 'webart-login-shield-recaptcha' ); ?>
+								<?php esc_html_e( 'Apply Login Protect limits to REST API logins', 'webart-login-shield-recaptcha' ); ?>
 							</label>
 							<p class="description">
-								<?php esc_html_e( 'Recommended if you do not use external integrations that log in via the REST API.', 'webart-login-shield-recaptcha' ); ?>
+								<?php esc_html_e( 'Enable only if no external integrations depend on REST API logins.', 'webart-login-shield-recaptcha' ); ?>
 							</p>
 						</td>
 					</tr>
@@ -1089,10 +1084,10 @@ if ( ! function_exists( 'lgre_render_settings_page' ) ) {
 									class="lgre-login-protect-field"
 									<?php checked( $protect_xmlrpc ); ?>
 									<?php disabled( ! $login_protect_enabled ); ?> />
-								<?php esc_html_e( 'Apply Login Protect limits to XML-RPC login requests', 'webart-login-shield-recaptcha' ); ?>
+								<?php esc_html_e( 'Apply Login Protect limits to XML-RPC logins', 'webart-login-shield-recaptcha' ); ?>
 							</label>
 							<p class="description">
-								<?php esc_html_e( 'May affect mobile apps or external tools using XML-RPC. Enable only if you know you do not rely on them.', 'webart-login-shield-recaptcha' ); ?>
+								<?php esc_html_e( 'May affect mobile apps and integrations using XML-RPC. Enable only if they are not needed.', 'webart-login-shield-recaptcha' ); ?>
 							</p>
 						</td>
 					</tr>
@@ -1116,7 +1111,7 @@ if ( ! function_exists( 'lgre_render_settings_page' ) ) {
 				<h2><?php esc_html_e( 'IP Blocklist (Site-wide)', 'webart-login-shield-recaptcha' ); ?></h2>
 
 				<p class="description">
-					<?php esc_html_e( 'Block IP addresses from accessing your WordPress site.', 'webart-login-shield-recaptcha' ); ?>
+					<?php esc_html_e( 'Blocks selected IP addresses from accessing the entire WordPress site.', 'webart-login-shield-recaptcha' ); ?>
 				</p>
 
 				<table class="form-table" role="presentation">
@@ -1137,7 +1132,7 @@ if ( ! function_exists( 'lgre_render_settings_page' ) ) {
 							</label>
 
 							<p class="description">
-								<?php esc_html_e( 'When enabled, blocked IPs receive an access denied response (403) across the site.', 'webart-login-shield-recaptcha' ); ?>
+								<?php esc_html_e( 'Blocked IPs receive an HTTP 403 response across the site.', 'webart-login-shield-recaptcha' ); ?>
 							</p>
 						</td>
 					</tr>
@@ -1155,11 +1150,11 @@ if ( ! function_exists( 'lgre_render_settings_page' ) ) {
 								<?php disabled( ! $ip_blocklist_enabled ); ?>><?php echo esc_textarea( $ip_blocklist_raw ); ?></textarea>
 
 							<p class="description">
-								<?php esc_html_e( 'One IP address per line. Optional note format: IP | reason.', 'webart-login-shield-recaptcha' ); ?>
+								<?php esc_html_e( 'One IP per line (optional: IP | reason).', 'webart-login-shield-recaptcha' ); ?>
 							</p>
 
 							<p class="description">
-								<strong><?php esc_html_e( 'Do not add your own IP address unless you have alternative access (e.g. FTP) to disable the plugin.', 'webart-login-shield-recaptcha' ); ?></strong>
+								<strong><?php esc_html_e( 'Do not block your own IP unless you can disable the plugin using FTP or another access method.', 'webart-login-shield-recaptcha' ); ?></strong>
 							</p>
 						</td>
 					</tr>
@@ -1199,7 +1194,7 @@ if ( ! function_exists( 'lgre_render_settings_page' ) ) {
 								id="lgre_delete_data_on_uninstall"
 								name="<?php echo esc_attr( LGRE_OPTION_DELETE_DATA ); ?>"
 								value="1" <?php checked( '1', $delete_data ); ?> />
-							<?php esc_html_e( 'Delete plugin settings when the plugin is uninstalled.', 'webart-login-shield-recaptcha' ); ?>
+							<?php esc_html_e( 'Remove saved plugin data when the plugin is uninstalled.', 'webart-login-shield-recaptcha' ); ?>
 						</label>
 					</td>
 				</tr>

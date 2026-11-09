@@ -337,84 +337,86 @@ if ( ! function_exists( 'lgre_render_event_log_table' ) ) {
             return;
         endif;
         ?>
-        <table class="widefat striped">
-            <thead>
-                <tr>
-                    <th><?php esc_html_e( 'Time', 'webart-login-shield-recaptcha' ); ?></th>
-                    <th><?php esc_html_e( 'IP address', 'webart-login-shield-recaptcha' ); ?></th>
-                    <th><?php esc_html_e( 'Login / email', 'webart-login-shield-recaptcha' ); ?></th>
-                    <th><?php esc_html_e( 'Source', 'webart-login-shield-recaptcha' ); ?></th>
-                    <th><?php esc_html_e( 'Event', 'webart-login-shield-recaptcha' ); ?></th>
-                </tr>
-            </thead>
-            <tbody>
-                <?php foreach ( $event_log as $event ) : ?>
-                    <?php
-                    if ( ! is_array( $event ) ) {
-                        continue;
-                    }
+        <div class="lgre-events-table-scroll" role="region" aria-label="<?php esc_attr_e( 'Recent protection events', 'webart-login-shield-recaptcha' ); ?>" tabindex="0">
+            <table class="widefat striped">
+                <thead>
+                    <tr>
+                        <th><?php esc_html_e( 'Time', 'webart-login-shield-recaptcha' ); ?></th>
+                        <th><?php esc_html_e( 'IP address', 'webart-login-shield-recaptcha' ); ?></th>
+                        <th><?php esc_html_e( 'Login / email', 'webart-login-shield-recaptcha' ); ?></th>
+                        <th><?php esc_html_e( 'Source', 'webart-login-shield-recaptcha' ); ?></th>
+                        <th><?php esc_html_e( 'Event', 'webart-login-shield-recaptcha' ); ?></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ( $event_log as $event ) : ?>
+                        <?php
+                        if ( ! is_array( $event ) ) {
+                            continue;
+                        }
 
-                    $type = isset( $event['type'] ) ? sanitize_key( (string) $event['type'] ) : '';
+                        $type = isset( $event['type'] ) ? sanitize_key( (string) $event['type'] ) : '';
 
-                    if ( 'captcha_missing' === $type ) {
-                        continue;
-                    }
+                        if ( 'captcha_missing' === $type ) {
+                            continue;
+                        }
 
                     
-                    $event_ip       = isset( $event['ip'] ) ? (string) $event['ip'] : '';
-                    $event_username = isset( $event['username'] ) ? (string) $event['username'] : '';
+                        $event_ip       = isset( $event['ip'] ) ? (string) $event['ip'] : '';
+                        $event_username = isset( $event['username'] ) ? (string) $event['username'] : '';
 
-                    $event_ip       = sanitize_text_field( $event_ip );
-                    $event_username = sanitize_text_field( $event_username );
+                        $event_ip       = sanitize_text_field( $event_ip );
+                        $event_username = sanitize_text_field( $event_username );
 
-                    $event_ip       = substr( $event_ip, 0, 45 );
-                    $event_username = substr( $event_username, 0, 100 );
-                    ?>
-                    <tr>
-                        <td>
-                            <?php
-                            $time = isset( $event['time'] ) ? (int) $event['time'] : 0;
-
-                            if ( $time > 0 ) {
-                                echo esc_html(
-                                    wp_date(
-                                        get_option( 'date_format' ) . ' ' . get_option( 'time_format' ),
-                                        $time,
-                                        wp_timezone()
-                                    )
-                                );
-                            } else {
-                                esc_html_e( 'N/A', 'webart-login-shield-recaptcha' );
-                            }
-                            ?>
-                        </td>
-                        <td><?php echo esc_html( $event_ip ); ?></td>
-                        <td><?php echo esc_html( $event_username ); ?></td>
-                        <td>
-                            <?php
-                            $source       = isset( $event['source'] ) ? (string) $event['source'] : '';
-                            $source_label = lgre_get_event_source_label( $source );
-                            echo esc_html( $source_label );
-                            ?>
-                        </td>
-                        <td>
-                            <?php
-                            $label      = lgre_get_event_type_label( $type );
-                            $icon_class = lgre_get_event_type_icon_class( $type );
-
-                            if ( $icon_class ) :
-                                ?>
-                                <span class="lgre-status-icon dashicons <?php echo esc_attr( $icon_class ); ?>"></span>
+                        $event_ip       = substr( $event_ip, 0, 45 );
+                        $event_username = substr( $event_username, 0, 100 );
+                        ?>
+                        <tr>
+                            <td>
                                 <?php
-                            endif;
+                                $time = isset( $event['time'] ) ? (int) $event['time'] : 0;
 
-                            echo esc_html( $label );
-                            ?>
-                        </td>
-                    </tr>
-                <?php endforeach; ?>
-            </tbody>
-        </table>
+                                if ( $time > 0 ) {
+                                    echo esc_html(
+                                        wp_date(
+                                            get_option( 'date_format' ) . ' ' . get_option( 'time_format' ),
+                                            $time,
+                                            wp_timezone()
+                                        )
+                                    );
+                                } else {
+                                    esc_html_e( 'N/A', 'webart-login-shield-recaptcha' );
+                                }
+                                ?>
+                            </td>
+                            <td><?php echo esc_html( $event_ip ); ?></td>
+                            <td><?php echo esc_html( $event_username ); ?></td>
+                            <td>
+                                <?php
+                                $source       = isset( $event['source'] ) ? (string) $event['source'] : '';
+                                $source_label = lgre_get_event_source_label( $source );
+                                echo esc_html( $source_label );
+                                ?>
+                            </td>
+                            <td>
+                                <?php
+                                $label      = lgre_get_event_type_label( $type );
+                                $icon_class = lgre_get_event_type_icon_class( $type );
+
+                                if ( $icon_class ) :
+                                    ?>
+                                    <span class="lgre-status-icon dashicons <?php echo esc_attr( $icon_class ); ?>"></span>
+                                    <?php
+                                endif;
+
+                                echo esc_html( $label );
+                                ?>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
         <?php
         $base_url = admin_url( 'admin.php' );
         $slug     = defined( 'LGRE_SETTINGS_PAGE_SLUG' ) ? (string) LGRE_SETTINGS_PAGE_SLUG : 'webart-login-shield-recaptcha';
