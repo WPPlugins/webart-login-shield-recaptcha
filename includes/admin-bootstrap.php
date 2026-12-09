@@ -1,4 +1,9 @@
 <?php
+/**
+ * Loads the administration modules for the plugin.
+ *
+ * @package WebArtLoginShield
+ */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -8,11 +13,9 @@ if ( ! is_admin() ) {
 	return;
 }
 
-if ( ! function_exists( 'lgre_require_module' ) || ! is_callable( 'lgre_require_module' ) ) {
+if ( ! function_exists( 'lgre_require_module' ) ) {
 	return;
 }
-
-// Load admin modules before checking capabilities in menu registration and render callbacks.
 
 $lgre_is_allowed_admin_module = static function ( $path ) {
 	$path = is_string( $path ) ? $path : '';
@@ -46,8 +49,8 @@ foreach ( $lgre_required_admin as $lgre_file ) {
 	}
 }
 
-if ( $lgre_is_allowed_admin_module( 'includes/admin/admin-setup-notice.php' ) ) {
-	lgre_require_module( 'includes/admin/admin-setup-notice.php' );
+if ( $lgre_is_allowed_admin_module( 'includes/admin/class-lgre-admin-setup-notice.php' ) ) {
+	lgre_require_module( 'includes/admin/class-lgre-admin-setup-notice.php' );
 }
 
 if ( $lgre_is_allowed_admin_module( 'includes/admin/admin-recaptcha-verification.php' ) ) {

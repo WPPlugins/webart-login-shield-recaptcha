@@ -1,10 +1,10 @@
-/* global LGRElementorFormsRecaptcha, grecaptcha */
 (function (window, document) {
     'use strict';
 
     var settings  = window.LGRElementorFormsRecaptcha || {};
     var siteKey   = (typeof settings.siteKey === 'string') ? settings.siteKey : '';
     var alignment = (typeof settings.alignment === 'string') ? settings.alignment : 'left';
+    var ipPolicy  = window.LGRERecaptchaIPPolicy || null;
 
     var renderedForms = (typeof window.WeakSet === 'function') ? new window.WeakSet() : [];
 
@@ -276,7 +276,7 @@
                 delta = Math.round(delta * dpr) / dpr;
 
                 if (delta) {
-                    wrapper.style.transform = 'scale(0.90) translateX(' + delta + 'px)';
+                    wrapper.style.transform = 'scale(var(--lgre-recaptcha-v2-scale, 0.90)) translateX(' + delta + 'px)';
                 }
             });
         });
@@ -331,8 +331,11 @@
                 var widgetId = window.grecaptcha.render(wrapper, {
                     sitekey: siteKey,
                     isolated: true,
-                    callback: function () {
+                    callback: function (token) {
                         setFormStatus(form, 'ok');
+                        if (ipPolicy && typeof ipPolicy.notifyRecaptchaSolved === 'function') {
+                            ipPolicy.notifyRecaptchaSolved(form, token);
+                        }
                     },
                     'expired-callback': function () {
                         setFormStatus(form, 'expired');
@@ -504,6 +507,15 @@
 
     function initRecaptcha(root) {
         if (isElementorEditor() || !siteKey) {
+            return;
+        }
+        if (ipPolicy && !ipPolicy.isResolved()) {
+            if (hasFormNeedingRecaptcha(root || document)) {
+                ipPolicy.getRequired().then(function () { initRecaptcha(document); });
+            }
+            return;
+        }
+        if (ipPolicy && !ipPolicy.isRequired()) {
             return;
         }
 

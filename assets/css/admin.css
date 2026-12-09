@@ -75,13 +75,11 @@
 
 .lgre-login-protect-row.lgre-login-protect-disabled th,
 .lgre-login-protect-row.lgre-login-protect-disabled td,
-.lgre-recaptcha-row.lgre-recaptcha-disabled th,
-.lgre-recaptcha-row.lgre-recaptcha-disabled td,
 .lgre-advanced-row.lgre-advanced-disabled th,
 .lgre-advanced-row.lgre-advanced-disabled td,
 .lgre-ip-blocklist-row.lgre-ip-blocklist-disabled th,
 .lgre-ip-blocklist-row.lgre-ip-blocklist-disabled td {
-    opacity: 0.6;
+    opacity: 0.75;
 }
 
 .lgre-login-protect-field[disabled],
@@ -225,16 +223,6 @@ body.toplevel_page_webart-login-shield-recaptcha .wrap .lgre-status-messages {
     margin: 1.4em 0;
 }
 
-.lgre-heading-icon {
-    display: inline-block;
-    margin-right: 5px;
-    vertical-align: middle;
-    font-size: 20px;
-    line-height: 1;
-    position: relative;
-    top: -2px;
-}
-
 .lgre-admin-layout .lgre-ip-status-ok,
 .lgre-admin-layout #lgre_login_protect_message,
 .lgre-admin-layout .lgre-panel--blocked-ips > p:not([class]) {
@@ -261,6 +249,16 @@ body.toplevel_page_webart-login-shield-recaptcha .wrap .lgre-status-messages {
 
 .lgre-admin-layout .form-table td > label:not(.lgre-switch) input[type="checkbox"] {
     border-color: #64748B;
+}
+
+.lgre-admin-layout .form-table label:not(.lgre-switch) > input[type="checkbox"]:checked {
+    background-color: #FFA500;
+    border-color: #FFA500;
+}
+
+/* Checkmark path from WordPress Dashicons, licensed under GPL-2.0-or-later. */
+.lgre-admin-layout .form-table label:not(.lgre-switch) > input[type="checkbox"]:checked::before {
+    content: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2020%2020%27%3E%3Cpath%20d%3D%27M14.83%204.89l1.34.94-5.81%208.38H9.02L5.78%209.67l1.34-1.25%202.57%202.4z%27%20fill%3D%27%23182235%27%2F%3E%3C%2Fsvg%3E");
 }
 
 
@@ -417,21 +415,6 @@ body.toplevel_page_webart-login-shield-recaptcha .lgre-admin-layout .lgre-advanc
 
 body.toplevel_page_webart-login-shield-recaptcha .lgre-admin-layout .lgre-advanced-login-notice .lgre-copy-login-url {
     margin-top: 6px;
-}
-
-.lgre-admin-layout .lgre-heading-icon {
-    top: auto;
-    margin: 0;
-    display: inline-grid;
-    place-items: center;
-    flex: 0 0 39px;
-    width: 39px;
-    height: 39px;
-    font-size: 25px;
-    line-height: 39px;
-    color: var(--lgre-icon);
-    background: var(--lgre-icon-bg);
-    border-radius: 11px;
 }
 
 .lgre-admin-layout .lgre-panel {
@@ -656,6 +639,37 @@ body.toplevel_page_webart-login-shield-recaptcha .wrap .lgre-status-messages {
     white-space: nowrap;
 }
 
+
+.lgre-admin-layout .lgre-login-protect-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 24px;
+}
+
+.lgre-admin-layout .lgre-login-protect-grid-item {
+    min-width: 0;
+}
+
+.lgre-admin-layout .lgre-login-protect-grid-label {
+    display: block;
+    margin-bottom: 14px;
+    color: var(--lgre-text);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.6;
+}
+
+.lgre-admin-layout .lgre-login-protect-grid input[type="number"] {
+    width: 80px;
+}
+
+.lgre-admin-layout .lgre-login-protect-grid .description {
+    margin: 8px 0 0;
+}
+
+.lgre-admin-layout .lgre-login-protect-grid .lgre-login-protect-disabled {
+    opacity: 0.75;
+}
 
 body.toplevel_page_webart-login-shield-recaptcha .lgre-admin-layout .form-table {
     border-collapse: separate;
@@ -919,6 +933,11 @@ body.toplevel_page_webart-login-shield-recaptcha .lgre-admin-layout .form-table 
 
 
 @media screen and (max-width: 1050px) {
+    .lgre-admin-layout .lgre-login-protect-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 22px;
+    }
+
     .lgre-admin-layout .lgre-overview-grid {
         grid-template-columns: minmax(0, 1fr);
         gap: 20px;
@@ -933,6 +952,11 @@ body.toplevel_page_webart-login-shield-recaptcha .lgre-admin-layout .form-table 
 }
 
 @media screen and (max-width: 782px) {
+    .lgre-admin-layout .lgre-login-protect-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 20px;
+    }
+
     .lgre-admin-layout input[type="text"],
     .lgre-admin-layout input[type="number"],
     .lgre-admin-layout input[type="url"],
@@ -1200,4 +1224,247 @@ body.toplevel_page_webart-login-shield-recaptcha .lgre-admin-layout .form-table 
     line-height: 1.4;
     white-space: nowrap;
     vertical-align: top;
+}
+
+.lgre-admin-layout .lgre-panel--form-protection .lgre-form-protection-intro {
+    margin-bottom: 18px;
+}
+
+.lgre-admin-layout .lgre-form-protection-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.lgre-admin-layout .lgre-form-protection-table thead th {
+    color: var(--lgre-muted);
+    font-weight: 600;
+    text-align: left;
+    padding: 11px 12px 12px;
+    border-bottom: 1px solid var(--lgre-border);
+}
+
+.lgre-admin-layout .lgre-form-protection-table thead th:first-child,
+.lgre-admin-layout .lgre-form-protection-table tbody th {
+    padding-left: 0;
+}
+
+.lgre-admin-layout .lgre-form-protection-table thead th:last-child,
+.lgre-admin-layout .lgre-form-protection-table tbody td:last-child {
+    padding-right: 0;
+}
+
+.lgre-admin-layout .lgre-form-protection-table tbody th,
+.lgre-admin-layout .lgre-form-protection-table tbody td {
+    border-bottom: 1px solid #edf1f5;
+    padding: 17px 12px;
+    vertical-align: top;
+    text-align: left;
+    min-width: 0;
+}
+
+.lgre-admin-layout .lgre-form-protection-table tbody tr:last-child th,
+.lgre-admin-layout .lgre-form-protection-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.lgre-admin-layout .lgre-form-protection-name {
+    font-weight: 600;
+    color: var(--lgre-text);
+}
+
+.lgre-admin-layout .lgre-form-protection-name > label,
+.lgre-admin-layout .lgre-form-protection-additional > label {
+    display: block;
+    font-size: 13px;
+    color: var(--lgre-text);
+    line-height: 1.5;
+}
+
+.lgre-admin-layout .lgre-form-protection-additional > label {
+    font-weight: 600;
+    margin-top: 6px;
+    margin-bottom: 0;
+}
+
+.lgre-admin-layout .lgre-form-protection-additional > .lgre-form-protection-help {
+    margin-top: 3px;
+}
+
+.lgre-admin-layout .lgre-form-protection-help {
+    display: block;
+    color: var(--lgre-muted);
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.55;
+    margin-top: 6px;
+}
+
+.lgre-admin-layout .lgre-form-protection-table select,
+.lgre-admin-layout .lgre-form-protection-table input[type="url"] {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    font-size: 13px;
+}
+
+.lgre-admin-layout .lgre-form-protection-table .lgre-form-protection-toggle {
+    vertical-align: middle;
+}
+
+.lgre-admin-layout .lgre-form-protection-toggle .lgre-switch {
+    margin-top: 1px;
+}
+
+.lgre-admin-layout .lgre-form-protection-table .lgre-switch input[type="checkbox"] {
+    appearance: none;
+    -webkit-appearance: none;
+    border: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    outline: 0;
+    min-width: 0;
+}
+
+.lgre-admin-layout .lgre-form-protection-unavailable {
+    position: relative;
+    display: inline-block;
+    vertical-align: middle;
+}
+
+.lgre-admin-layout button.lgre-form-protection-unavailable-trigger {
+    appearance: none;
+    -webkit-appearance: none;
+    min-height: 24px;
+    margin: 1px 0 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    cursor: help;
+}
+
+.lgre-admin-layout .lgre-form-protection-unavailable-trigger .lgre-slider {
+    background-color: #cbd5e1;
+    pointer-events: none;
+}
+
+.lgre-admin-layout .lgre-form-protection-unavailable-trigger:focus-visible .lgre-slider {
+    outline: 2px solid #FFA500;
+    outline-offset: 2px;
+}
+
+.lgre-admin-layout .lgre-form-protection-tooltip {
+    position: absolute;
+    z-index: 20;
+    bottom: calc(100% + 10px);
+    left: 0;
+    width: max-content;
+    max-width: min(300px, calc(100vw - 90px));
+    padding: 11px 13px;
+    color: #182235;
+    background: #FFFFFF;
+    border: 1px solid #e0e6ee;
+    border-left: 3px solid #FFA500;
+    border-radius: 0;
+    box-shadow: 0 4px 16px rgba(24, 34, 53, 0.14);
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.55;
+    white-space: normal;
+    text-align: left;
+}
+
+.lgre-admin-layout .lgre-form-protection-tooltip[hidden] {
+    display: none;
+}
+
+.lgre-admin-layout .lgre-form-protection-empty {
+    color: #94a3b8;
+}
+
+.lgre-admin-layout .lgre-form-protection-mobile-label {
+    display: none;
+}
+
+@media screen and (max-width: 1170px) {
+    .lgre-admin-layout .lgre-form-protection-table,
+    .lgre-admin-layout .lgre-form-protection-table tbody {
+        display: block;
+    }
+
+    .lgre-admin-layout .lgre-form-protection-table colgroup,
+    .lgre-admin-layout .lgre-form-protection-table thead {
+        display: none;
+    }
+
+    .lgre-admin-layout .lgre-form-protection-table tbody tr {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        column-gap: 20px;
+        padding: 16px 0;
+        border-bottom: 1px solid #edf1f5;
+    }
+
+    .lgre-admin-layout .lgre-form-protection-table tbody tr:last-child {
+        border-bottom: 0;
+    }
+
+    .lgre-admin-layout .lgre-form-protection-table tbody th,
+    .lgre-admin-layout .lgre-form-protection-table tbody td {
+        display: block;
+        border: 0;
+        padding: 0;
+    }
+
+    .lgre-admin-layout .lgre-form-protection-table tbody th {
+        grid-column: 1 / -1;
+        margin-bottom: 12px;
+    }
+
+    .lgre-admin-layout .lgre-form-protection-table tbody td {
+        margin-bottom: 12px;
+    }
+
+    .lgre-admin-layout .lgre-form-protection-table tbody td:last-child {
+        grid-column: 1 / -1;
+        margin-bottom: 0;
+    }
+
+    .lgre-admin-layout .lgre-form-protection-table tbody td.lgre-form-protection-additional--empty {
+        display: none;
+    }
+
+    .lgre-admin-layout .lgre-form-protection-mobile-label {
+        display: block;
+        color: var(--lgre-muted);
+        font-weight: 600;
+        font-size: 12px;
+        margin-bottom: 7px;
+    }
+}
+
+@media screen and (max-width: 782px) {
+    .lgre-admin-layout .lgre-form-protection-table tbody tr {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 14px;
+    }
+
+    .lgre-admin-layout .lgre-form-protection-table tbody th,
+    .lgre-admin-layout .lgre-form-protection-table tbody td,
+    .lgre-admin-layout .lgre-form-protection-table tbody td:last-child {
+        grid-column: 1;
+        margin-bottom: 0;
+    }
+
+    .lgre-admin-layout .lgre-form-protection-table tbody th {
+        margin-bottom: 0;
+    }
+
+    .lgre-admin-layout .lgre-form-protection-table input[type="url"],
+    .lgre-admin-layout .lgre-form-protection-table select {
+        font-size: 13px;
+    }
 }

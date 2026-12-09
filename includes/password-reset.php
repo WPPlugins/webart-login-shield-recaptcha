@@ -1,9 +1,20 @@
 <?php
+/**
+ * Adds reCAPTCHA validation to the WordPress lost password form.
+ *
+ * @package WebArtLoginShield
+ */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Maintains the current request's WordPress password recovery context.
+ *
+ * @param bool|null $set New context value, or null to leave it unchanged.
+ * @return bool Whether the request is in the recovery flow.
+ */
 function lgre_password_reset_context( $set = null ) {
 	static $active = false;
 
@@ -14,6 +25,11 @@ function lgre_password_reset_context( $set = null ) {
 	return $active;
 }
 
+/**
+ * Checks whether the WordPress lost password form needs reCAPTCHA.
+ *
+ * @return bool Whether this recovery request requires validation.
+ */
 function lgre_password_reset_should_protect() {
 	if ( ! function_exists( 'lgre_is_recaptcha_enabled' ) || ! lgre_is_recaptcha_enabled() ) {
 		return false;
@@ -28,6 +44,9 @@ function lgre_password_reset_should_protect() {
 	return true;
 }
 
+/**
+ * Marks the current request as part of the core lost password flow.
+ */
 function lgre_password_reset_mark_context() {
 	lgre_password_reset_context( true );
 
@@ -46,6 +65,9 @@ function lgre_password_reset_mark_context() {
 add_action( 'login_form_lostpassword', 'lgre_password_reset_mark_context', PHP_INT_MAX );
 add_action( 'login_form_retrievepassword', 'lgre_password_reset_mark_context', PHP_INT_MAX );
 
+/**
+ * Loads the reCAPTCHA scripts required by the WordPress lost password form.
+ */
 function lgre_enqueue_password_reset_recaptcha_assets() {
 	if ( ! lgre_password_reset_context() || ! lgre_password_reset_should_protect() ) {
 		return;
@@ -101,6 +123,9 @@ function lgre_enqueue_password_reset_recaptcha_assets() {
 }
 add_action( 'login_enqueue_scripts', 'lgre_enqueue_password_reset_recaptcha_assets', 11 );
 
+/**
+ * Renders the CAPTCHA control on the WordPress lost password form.
+ */
 function lgre_render_password_reset_recaptcha() {
 	if ( ! lgre_password_reset_context() || ! lgre_password_reset_should_protect() ) {
 		return;
@@ -118,6 +143,12 @@ function lgre_render_password_reset_recaptcha() {
 }
 add_action( 'lostpassword_form', 'lgre_render_password_reset_recaptcha', PHP_INT_MAX );
 
+/**
+ * Records a password reset reCAPTCHA failure and provides a public error message.
+ *
+ * @param string $ip Client IP address to include in the security event.
+ * @return WP_Error Recovery validation failure.
+ */
 function lgre_password_reset_recaptcha_error( $ip ) {
 	if ( function_exists( 'lgre_log_event' ) ) {
 		lgre_log_event(
@@ -135,8 +166,14 @@ function lgre_password_reset_recaptcha_error( $ip ) {
 	);
 }
 
-function lgre_validate_password_reset_recaptcha( $errors, $user_data ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed
-	// Scope CAPTCHA validation to this single core password reset request.
+/**
+ * Validates reCAPTCHA before WordPress sends a password recovery message.
+ *
+ * @param WP_Error      $errors    Errors already gathered by WordPress.
+ * @param WP_User|false $user_data Account lookup result supplied by WordPress.
+ * @return WP_Error Existing errors or the CAPTCHA refusal.
+ */
+function lgre_validate_password_reset_recaptcha( $errors, $user_data ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed, VariableAnalysis.CodeAnalysis.VariableAnalysis.UnusedVariable -- WordPress filter signature.
 	remove_filter( 'lostpassword_errors', 'lgre_validate_password_reset_recaptcha', PHP_INT_MAX );
 
 	if ( ! $errors instanceof WP_Error ) {
@@ -149,24 +186,26 @@ function lgre_validate_password_reset_recaptcha( $errors, $user_data ) { // phpc
 
 	$ip = function_exists( 'lgre_get_client_ip' ) ? lgre_get_client_ip() : '';
 
-	// The core lost-password form is public and does not use a nonce; only the dedicated CAPTCHA token is read here.
+	// The public lost-password form has no core nonce; CAPTCHA status only selects an error message.
 	// phpcs:disable WordPress.Security.NonceVerification.Missing
-	$token_present = isset( $_POST['lgre_password_reset_recaptcha_token'] ) && is_string( $_POST['lgre_password_reset_recaptcha_token'] );
-	$token         = $token_present ? wp_unslash( $_POST['lgre_password_reset_recaptcha_token'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Bound the unslashed token before sanitizing it below.
+	// phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- The shared validator checks type, unslashes, and validates the token before use.
+	$token  = lgre_validate_recaptcha_token( $_POST['lgre_password_reset_recaptcha_token'] ?? null, true );
+	$status = isset( $_POST['lgre_password_reset_recaptcha_status'] ) && is_string( $_POST['lgre_password_reset_recaptcha_status'] )
+		? sanitize_text_field( wp_unslash( $_POST['lgre_password_reset_recaptcha_status'] ) )
+		: '';
 	// phpcs:enable WordPress.Security.NonceVerification.Missing
 
-	if ( strlen( $token ) > 8192 ) {
-		return new WP_Error(
-			'lgre_password_reset_recaptcha_failed',
-			__( 'reCAPTCHA verification could not be completed. Please try again.', 'webart-login-shield-recaptcha' )
-		);
-	}
-	$token = sanitize_text_field( $token );
+	if ( is_wp_error( $token ) ) {
+		if ( 'lgre_recaptcha_missing' !== $token->get_error_code() ) {
+			return new WP_Error( 'lgre_password_reset_recaptcha_failed', $token->get_error_message() );
+		}
+		if ( 'widget_error' === $status && function_exists( 'lgre_is_recaptcha_v3' ) && lgre_is_recaptcha_v3() ) {
+			return lgre_password_reset_recaptcha_error( $ip );
+		}
 
-	if ( ! $token_present || '' === trim( $token ) ) {
 		return new WP_Error(
 			'lgre_password_reset_recaptcha_missing',
-			__( 'reCAPTCHA response is missing.', 'webart-login-shield-recaptcha' )
+			$token->get_error_message()
 		);
 	}
 

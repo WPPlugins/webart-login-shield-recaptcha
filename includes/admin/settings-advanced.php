@@ -1,10 +1,22 @@
 <?php
+/**
+ * Renders settings for the custom WordPress login URL and default login protection.
+ *
+ * @package WebArtLoginShield
+ */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
 if ( ! function_exists( 'lgre_render_advanced_section' ) ) {
+	/**
+	 * Renders the advanced login settings and route controls.
+	 *
+	 * @param string $advanced_section_enabled Stored flag for the advanced section.
+	 * @param string $adv_login_url_slug       Configured custom login slug.
+	 * @param string $adv_protect_default_slug Redirect slug for requests to the default login URL.
+	 */
 	function lgre_render_advanced_section(
 		$advanced_section_enabled,
 		$adv_login_url_slug,
@@ -12,14 +24,13 @@ if ( ! function_exists( 'lgre_render_advanced_section' ) ) {
 	) {
 		$advanced_section_enabled = (string) $advanced_section_enabled;
 
-		$adv_login_url_slug       = is_string( $adv_login_url_slug ) ? $adv_login_url_slug : (string) $adv_login_url_slug;
-		$adv_protect_default_slug = is_string( $adv_protect_default_slug ) ? $adv_protect_default_slug : (string) $adv_protect_default_slug;
-			$login_slug_max_length    = function_exists( 'lgre_get_advanced_login_slug_max_length' )
+		$adv_login_url_slug        = is_string( $adv_login_url_slug ) ? $adv_login_url_slug : (string) $adv_login_url_slug;
+		$adv_protect_default_slug  = is_string( $adv_protect_default_slug ) ? $adv_protect_default_slug : (string) $adv_protect_default_slug;
+			$login_slug_max_length = function_exists( 'lgre_get_advanced_login_slug_max_length' )
 				? lgre_get_advanced_login_slug_max_length()
 				: 100;
 
-		
-			$adv_login_url_slug       = substr( $adv_login_url_slug, 0, $login_slug_max_length );
+			$adv_login_url_slug   = substr( $adv_login_url_slug, 0, $login_slug_max_length );
 		$adv_protect_default_slug = substr( $adv_protect_default_slug, 0, 100 );
 
 		$is_advanced_enabled = ( '1' === $advanced_section_enabled );

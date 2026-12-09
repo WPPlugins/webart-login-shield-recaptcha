@@ -1,0 +1,102 @@
+:root {
+    --lgre-recaptcha-v2-scale: 0.90;
+}
+
+#loginform .lgre-wp-login-recaptcha-wrapper,
+#lostpasswordform .lgre-wp-login-recaptcha-wrapper {
+    display: flex;
+    width: 100%;
+    justify-content: center;
+    margin-top: 30px;
+    margin-bottom: 0;
+    transform-origin: center top;
+    transform: scale(var(--lgre-recaptcha-v2-scale));
+    min-height: 82px;
+}
+
+#loginform .lgre-wp-login-recaptcha-wrapper:focus-visible,
+#lostpasswordform .lgre-wp-login-recaptcha-wrapper:focus-visible {
+    outline: 2px solid #2271b1;
+    outline-offset: 3px;
+}
+
+.elementor-widget-login .lgre-recaptcha-wrapper,
+.elementor-widget-form .lgre-recaptcha-wrapper {
+    display: flex;
+    width: 100%;
+    margin-bottom: 5px;
+    transform-origin: left top;
+    transform: scale(var(--lgre-recaptcha-v2-scale));
+    min-height: 82px;
+}
+
+.elementor-widget-login .lgre-recaptcha-wrapper {
+    margin-top: 7px;
+}
+
+.elementor-widget-form .lgre-recaptcha-wrapper {
+    margin-top: 8px;
+    margin-left: 0;
+}
+
+.elementor-widget-login .lgre-recaptcha-wrapper.lgre-align-left,
+.elementor-widget-form .lgre-recaptcha-wrapper.lgre-align-left,
+.lgre-v2-widget.lgre-align-left {
+    justify-content: flex-start;
+}
+
+.elementor-widget-login .lgre-recaptcha-wrapper.lgre-align-center,
+.elementor-widget-form .lgre-recaptcha-wrapper.lgre-align-center,
+.lgre-v2-widget.lgre-align-center {
+    justify-content: center;
+    transform-origin: center top;
+}
+
+.elementor-widget-login .lgre-recaptcha-wrapper.lgre-align-right,
+.elementor-widget-form .lgre-recaptcha-wrapper.lgre-align-right,
+.lgre-v2-widget.lgre-align-right {
+    justify-content: flex-end;
+    transform-origin: right top;
+}
+
+body.rtl .elementor-widget-login .lgre-recaptcha-wrapper,
+body.rtl .elementor-widget-form .lgre-recaptcha-wrapper {
+    transform-origin: right top;
+}
+
+body.rtl .lgre-v2-widget.lgre-align-left {
+    transform-origin: right top;
+}
+
+body.rtl .lgre-v2-widget.lgre-align-right {
+    transform-origin: left top;
+}
+
+.elementor-widget-login .lgre-recaptcha-wrapper .g-recaptcha,
+.elementor-widget-form .lgre-recaptcha-wrapper .g-recaptcha {
+    display: block;
+}
+
+.elementor-widget-login .lgre-recaptcha-wrapper:focus-visible,
+.elementor-widget-form .lgre-recaptcha-wrapper:focus-visible {
+    outline: 2px solid #2271b1;
+    outline-offset: 3px;
+}
+
+.lgre-v2-container {
+    margin: 8px 0;
+}
+
+.lgre-v2-widget {
+    display: flex;
+    width: 100%;
+    min-height: 82px;
+    transform-origin: left top;
+    transform: scale(var(--lgre-recaptcha-v2-scale));
+}
+
+@media (max-width: 380px) {
+    :root {
+        --lgre-recaptcha-v2-scale: 0.86;
+    }
+}

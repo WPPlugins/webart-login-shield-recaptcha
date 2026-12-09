@@ -1,12 +1,13 @@
-/* global LGRElementorFormsRecaptchaV3, grecaptcha */
 (function (window, document) {
     'use strict';
 
     var settings = window.LGRElementorFormsRecaptchaV3 || {};
     var siteKey  = (typeof settings.siteKey === 'string') ? settings.siteKey : '';
     var action   = (typeof settings.action === 'string') ? settings.action : 'elementor_form';
+    var ipPolicy = window.LGRERecaptchaIPPolicy || null;
 
     var preparedForms = (typeof window.WeakSet === 'function') ? new window.WeakSet() : [];
+    var pendingSubmissions = new WeakMap();
 
     function isElementorEditor() {
         try {
@@ -107,13 +108,66 @@
         }, 50);
     }
 
-    function loadRecaptchaApi(callback) {
+    function loadRecaptchaApi(callback, skipExistingScripts) {
         if (!siteKey) {
             callback(true);
             return;
         }
 
         var script = document.getElementById('lgre-google-recaptcha-v3-dynamic');
+
+        if (!script && !skipExistingScripts) {
+            var existingScripts = document.querySelectorAll('script[src*="/recaptcha/api.js"]');
+            for (var i = 0; i < existingScripts.length; i++) {
+                var apiUrl;
+                try {
+                    apiUrl = new URL(existingScripts[i].src, document.baseURI);
+                } catch (e) {
+                    continue;
+                }
+
+                if (apiUrl.protocol !== 'https:' ||
+                    (apiUrl.hostname !== 'www.google.com' && apiUrl.hostname !== 'www.recaptcha.net') ||
+                    apiUrl.pathname !== '/recaptcha/api.js' ||
+                    apiUrl.searchParams.get('render') !== siteKey) {
+                    continue;
+                }
+
+                if (existingScripts[i].getAttribute('data-lgre-api-error') === '1') {
+                    loadRecaptchaApi(callback, true);
+                    return;
+                }
+
+                var completed = false;
+                var complete = function (ready) {
+                    if (!completed) {
+                        completed = true;
+                        callback(ready);
+                    }
+                };
+                var retry = function () {
+                    if (completed) {
+                        return;
+                    }
+                    if (hasGrecaptchaExecute()) {
+                        complete(true);
+                        return;
+                    }
+                    loadRecaptchaApi(complete, true);
+                };
+
+                existingScripts[i].addEventListener('load', function () {
+                    waitForGrecaptcha(complete, 0);
+                }, { once: true });
+                existingScripts[i].addEventListener('error', retry, { once: true });
+                waitForGrecaptcha(function (ready) {
+                    if (ready) {
+                        complete(true);
+                    }
+                }, 0);
+                return;
+            }
+        }
 
         function handleLoad() {
             script.setAttribute('data-lgre-loaded', '1');
@@ -373,14 +427,25 @@
                 var completed = false;
                 var executing = false;
                 var timeoutId = window.setTimeout(function () { finish(''); }, 10000);
+                var popup = form.closest('[id^="elementor-popup-modal-"]');
+                pendingSubmissions.set(form, cancel);
+
+                function cancel() {
+                    completed = true;
+                    pending = false;
+                    window.clearTimeout(timeoutId);
+                    pendingSubmissions.delete(form);
+                }
 
                 function finish(token) {
                     if (completed) {
                         return;
                     }
-                    completed = true;
-                    pending = false;
-                    window.clearTimeout(timeoutId);
+                    cancel();
+
+                    if (!form.isConnected || (popup && !popup.getClientRects().length)) {
+                        return;
+                    }
 
                     if (hasNativeElementorRecaptcha(form)) {
                         cleanupRecaptchaFields(form);
@@ -434,6 +499,13 @@
         if (!forms.length) {
             return;
         }
+        if (ipPolicy && !ipPolicy.isResolved()) {
+            ipPolicy.getRequired().then(function () { setupForms(document); });
+            return;
+        }
+        if (ipPolicy && !ipPolicy.isRequired()) {
+            return;
+        }
 
         Array.prototype.forEach.call(forms, function (form) {
             setupForm(form);
@@ -451,6 +523,20 @@
     window.addEventListener('load', function () {
         setupForms(document);
     });
+
+    if (typeof window.jQuery === 'function') {
+        window.jQuery(document).on('elementor/popup/hide', function (event, popupId) {
+            var popup = document.getElementById('elementor-popup-modal-' + popupId);
+            if (popup) {
+                Array.prototype.forEach.call(popup.querySelectorAll('form'), function (form) {
+                    var cancel = pendingSubmissions.get(form);
+                    if (cancel) {
+                        cancel();
+                    }
+                });
+            }
+        });
+    }
 
     document.addEventListener('elementor/popup/show', function () {
         setupForms(document);

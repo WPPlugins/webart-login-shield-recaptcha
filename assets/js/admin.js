@@ -407,6 +407,46 @@
         scrollToRecaptchaSettingsAfterKeySave();
         bindCopyLoginUrlButton();
 
+        var $unavailableTriggers = $('.lgre-form-protection-unavailable-trigger');
+
+        function closeDependencyTooltips() {
+            $unavailableTriggers.each(function () {
+                var $trigger = $(this);
+                var tooltip = document.getElementById($trigger.attr('aria-controls'));
+                $trigger.attr('aria-expanded', 'false').removeAttr('aria-describedby');
+                if (tooltip) {
+                    tooltip.hidden = true;
+                }
+            });
+        }
+
+        $unavailableTriggers.on('click', function () {
+            var $trigger = $(this);
+            var tooltipId = $trigger.attr('aria-controls');
+            var tooltip = document.getElementById(tooltipId);
+            var shouldOpen = $trigger.attr('aria-expanded') !== 'true';
+
+            closeDependencyTooltips();
+            if (shouldOpen && tooltip) {
+                tooltip.hidden = false;
+                $trigger.attr('aria-expanded', 'true').attr('aria-describedby', tooltipId);
+            }
+        });
+
+        if ($unavailableTriggers.length) {
+            $(document).on('click', function (event) {
+                if (!$(event.target).closest('.lgre-form-protection-unavailable').length) {
+                    closeDependencyTooltips();
+                }
+            });
+            $(document).on('keydown', function (event) {
+                if (event.key === 'Escape') {
+                    closeDependencyTooltips();
+                }
+            });
+            $unavailableTriggers.on('blur', closeDependencyTooltips);
+        }
+
         var $elementorLoginToggle = $('#lgre_elementor_login_recaptcha_enabled');
         var $elementorFormsToggle = $('#lgre_elementor_forms_recaptcha_enabled');
         var $logoutUrlField       = $('#lgre_logout_redirect_url');
@@ -466,21 +506,11 @@
             var recaptchaOn = isRecaptchaEnabled();
 
             if ($elementorLoginToggle.length) {
-                if (!recaptchaOn) {
-                    $elementorLoginToggle.prop('checked', false);
-                    $elementorLoginToggle.prop('disabled', true);
-                } else {
-                    $elementorLoginToggle.prop('disabled', false);
-                }
+                $elementorLoginToggle.prop('disabled', !recaptchaOn);
             }
 
             if ($elementorFormsToggle.length) {
-                if (!recaptchaOn) {
-                    $elementorFormsToggle.prop('checked', false);
-                    $elementorFormsToggle.prop('disabled', true);
-                } else {
-                    $elementorFormsToggle.prop('disabled', false);
-                }
+                $elementorFormsToggle.prop('disabled', !recaptchaOn);
             }
 
             if ($recaptchaWhitelistField.length) {
@@ -511,6 +541,34 @@
         if ($elementorFormsToggle.length) {
             $elementorFormsToggle.on('change', syncLogoutRedirectField);
         }
+
+        var $newFormToggles = $('#lgre_wp_registration_recaptcha_enabled, #lgre_wp_comments_recaptcha_enabled, #lgre_wc_reviews_recaptcha_enabled, #lgre_wc_registration_recaptcha_enabled, #lgre_wc_login_recaptcha_enabled, #lgre_wc_password_reset_recaptcha_enabled');
+        var $newFormAlignments = $('#lgre_wp_comments_align, #lgre_wc_registration_align, #lgre_wc_login_align, #lgre_wc_password_reset_align');
+
+        function syncNewFormProtectionFields() {
+            var recaptchaOn = $recaptchaCheckbox.length && $recaptchaCheckbox.is(':checked');
+            var isV3 = $recaptchaTypeSelect.length && $recaptchaTypeSelect.val() === 'v3_score';
+
+            $newFormToggles.each(function () {
+                var $toggle = $(this);
+                if ($toggle.data('lgre-unavailable')) {
+                    return;
+                }
+                $toggle.prop('disabled', !recaptchaOn);
+            });
+
+            $newFormAlignments.each(function () {
+                var $alignment = $(this);
+                var toggleId = $alignment.attr('id').replace(/_align$/, '_recaptcha_enabled');
+                var $toggle = $('#' + toggleId);
+                $alignment.prop('disabled', !$toggle.length || $toggle.is(':disabled') || !$toggle.is(':checked') || isV3);
+            });
+        }
+
+        syncNewFormProtectionFields();
+        $newFormToggles.on('change', syncNewFormProtectionFields);
+        $recaptchaCheckbox.on('change', syncNewFormProtectionFields);
+        $recaptchaTypeSelect.on('change', syncNewFormProtectionFields);
 
         var $verifyBtn = $('#lgre-recaptcha-verify-button');
 
@@ -623,43 +681,57 @@
 
             recaptchaScriptLoading = true;
 
-            window.lgreAdminRecaptchaOnLoad = function () {
-                recaptchaScriptLoaded = true;
-                recaptchaScriptLoading = false;
-                try { delete window.lgreAdminRecaptchaOnLoad; } catch (e) { window.lgreAdminRecaptchaOnLoad = undefined; }
-                cb(true);
-            };
-
-            var existing = document.getElementById('lgre-admin-recaptcha-api');
-            if (existing) {
-                var triesExisting = 0;
-                var timerExisting = window.setInterval(function () {
-                    triesExisting++;
-                    if (typeof window.grecaptcha !== 'undefined' && window.grecaptcha && typeof window.grecaptcha.render === 'function') {
-                        recaptchaScriptLoaded = true;
-                        recaptchaScriptLoading = false;
-                        window.clearInterval(timerExisting);
-                        cb(true);
-                    } else if (triesExisting > 50) {
-                        recaptchaScriptLoading = false;
-                        window.clearInterval(timerExisting);
-                        cb(false);
-                    }
-                }, 100);
-                return;
+            var script = document.getElementById('lgre-admin-recaptcha-api');
+            var needsScript = !script;
+            if (needsScript) {
+                script = document.createElement('script');
+                script.id = 'lgre-admin-recaptcha-api';
+                script.async = true;
+                script.defer = true;
+                script.src = 'https://www.google.com/recaptcha/api.js?onload=lgreAdminRecaptchaOnLoad&render=explicit';
             }
 
-            var script = document.createElement('script');
-            script.id = 'lgre-admin-recaptcha-api';
-            script.async = true;
-            script.defer = true;
-            script.src = 'https://www.google.com/recaptcha/api.js?onload=lgreAdminRecaptchaOnLoad&render=explicit';
-            script.onerror = function () {
-                recaptchaScriptLoading = false;
-                cb(false);
-            };
+            var finished = false;
+            var timeout = window.setTimeout(function () {
+                finish(false);
+            }, 15000);
+            var timer = window.setInterval(checkReady, 100);
 
-            document.head.appendChild(script);
+            function checkReady() {
+                if (window.grecaptcha && typeof window.grecaptcha.render === 'function') {
+                    finish(true);
+                }
+            }
+
+            function finish(ok) {
+                if (finished) {
+                    return;
+                }
+
+                finished = true;
+                window.clearTimeout(timeout);
+                window.clearInterval(timer);
+                script.removeEventListener('error', onError);
+                if (window.lgreAdminRecaptchaOnLoad === checkReady) {
+                    delete window.lgreAdminRecaptchaOnLoad;
+                }
+                if (!ok && script.parentNode) {
+                    script.parentNode.removeChild(script);
+                }
+                recaptchaScriptLoaded = ok;
+                recaptchaScriptLoading = false;
+                cb(ok);
+            }
+
+            function onError() {
+                finish(false);
+            }
+
+            window.lgreAdminRecaptchaOnLoad = checkReady;
+            script.addEventListener('error', onError);
+            if (needsScript) {
+                document.head.appendChild(script);
+            }
         }
 
         function resetRecaptchaWidget() {
@@ -679,7 +751,7 @@
             widgetId = null;
         }
 
-        function renderRecaptchaWidget(siteKey) {
+        function renderRecaptchaWidget(siteKey, secretKey) {
             var container = document.getElementById('lgre-recaptcha-verify-widget');
             if (!container) {
                 return;
@@ -688,11 +760,10 @@
             resetRecaptchaWidget();
 
             try {
-                // eslint-disable-next-line no-undef
-                widgetId = grecaptcha.render(container, {
+                widgetId = window.grecaptcha.render(container, {
                     sitekey: siteKey,
                     callback: function (token) {
-                        verifyTokenWithServer(token);
+                        verifyTokenWithServer(token, siteKey, secretKey);
                     },
                     'error-callback': function () {
                         setVerifyMessage(getText(recaptchaVerify, 'genericError', 'Verification failed.'), true);
@@ -708,13 +779,11 @@
             }
         }
 
-        function verifyTokenWithServer(token) {
-            var siteKey = $.trim($siteKeyEl.val());
-            var secretKey = $.trim($secretEl.val());
-
-            if (!siteKey || !secretKey) {
-                setVerifyMessage(getText(recaptchaVerify, 'missingKeys', 'Please enter both keys.'), true);
+        function verifyTokenWithServer(token, siteKey, secretKey) {
+            if (siteKey !== $.trim($siteKeyEl.val()) || secretKey !== $.trim($secretEl.val())) {
+                setVerifyMessage(getText(recaptchaVerify, 'genericError', 'Verification failed.'), true);
                 setStatusNotVerified();
+                resetRecaptchaWidget();
                 return;
             }
 
@@ -730,6 +799,7 @@
                 url: ajaxUrl,
                 type: 'POST',
                 dataType: 'json',
+                timeout: 15000,
                 data: {
                     action: 'lgre_verify_recaptcha_admin',
                     nonce: nonce,
@@ -1162,7 +1232,7 @@
                     return;
                 }
 
-                renderRecaptchaWidget(siteKey);
+                renderRecaptchaWidget(siteKey, secretKey);
             });
         }
 

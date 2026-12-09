@@ -1,9 +1,9 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: Web-Art Login Shield with reCAPTCHA 1.2.6\n"
+"Project-Id-Version: Web-Art Login Shield with reCAPTCHA 1.3.0\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-11-05 22:54+0000\n"
-"PO-Revision-Date: 2026-11-05 22:54+0000\n"
+"PO-Revision-Date: 2026-11-14 16:45+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "Language: pl_PL\n"
@@ -223,6 +223,46 @@ msgid "Inactive"
 msgstr "Nieaktywny"
 
 #: includes/admin/settings-page.php
+msgctxt "WordPress comments status"
+msgid "Active"
+msgstr "Aktywne"
+
+#: includes/admin/settings-page.php
+msgctxt "WordPress comments status"
+msgid "Inactive"
+msgstr "Nieaktywne"
+
+#: includes/admin/settings-page.php
+msgctxt "WooCommerce customer registration status"
+msgid "Active"
+msgstr "Aktywna"
+
+#: includes/admin/settings-page.php
+msgctxt "WooCommerce customer registration status"
+msgid "Inactive"
+msgstr "Nieaktywna"
+
+#: includes/admin/settings-page.php
+msgctxt "WooCommerce customer login status"
+msgid "Active"
+msgstr "Aktywne"
+
+#: includes/admin/settings-page.php
+msgctxt "WooCommerce customer login status"
+msgid "Inactive"
+msgstr "Nieaktywne"
+
+#: includes/admin/settings-page.php
+msgctxt "WooCommerce password reset status"
+msgid "Active"
+msgstr "Aktywne"
+
+#: includes/admin/settings-page.php
+msgctxt "WooCommerce password reset status"
+msgid "Inactive"
+msgstr "Nieaktywne"
+
+#: includes/admin/settings-page.php
 msgid "Login Protection:"
 msgstr "Ochrona logowania:"
 
@@ -325,8 +365,8 @@ msgid "Enable reCAPTCHA"
 msgstr "Włącz reCAPTCHA"
 
 #: includes/admin/settings-page.php
-msgid "Protects WordPress login and password reset requests."
-msgstr "Chroni logowanie i żądania resetowania hasła w WordPressie."
+msgid "Protects WordPress login and password reset, plus enabled reCAPTCHA protection areas."
+msgstr "Chroni logowanie i resetowanie hasła w WordPressie oraz włączone obszary ochrony reCAPTCHA."
 
 #: includes/admin/settings-page.php
 msgid "Verify the saved keys below before enabling reCAPTCHA."
@@ -366,8 +406,8 @@ msgid "Verify reCAPTCHA"
 msgstr "Zweryfikuj reCAPTCHA"
 
 #: includes/admin/settings-page.php
-msgid "Save the keys to unlock verification. Protection requires successful verification."
-msgstr "Zapisz klucze, aby odblokować weryfikację. Włączenie ochrony wymaga pomyślnej weryfikacji."
+msgid "After entering or changing the keys, save and verify them."
+msgstr "Po wprowadzeniu lub zmianie kluczy zapisz je i zweryfikuj."
 
 #: includes/admin/settings-page.php
 msgid "Complete the reCAPTCHA challenge to verify your keys."
@@ -387,14 +427,6 @@ msgid "One IP per line (optional: IP | reason). These IPs bypass reCAPTCHA."
 msgstr "Jeden adres IP w wierszu (opcjonalnie: IP | powód). Te adresy omijają reCAPTCHA."
 
 #: includes/admin/settings-page.php
-msgid "Elementor Login reCAPTCHA"
-msgstr "reCAPTCHA dla Elementor Login"
-
-#: includes/admin/settings-page.php
-msgid "Enable Elementor Login reCAPTCHA"
-msgstr "Włącz reCAPTCHA dla Elementor Login"
-
-#: includes/admin/settings-page.php
 msgid "Automatically protects Elementor Login widgets. Requires active, configured reCAPTCHA."
 msgstr "Automatycznie chroni widżety Elementor Login. Wymaga aktywnej, skonfigurowanej reCAPTCHA."
 
@@ -405,14 +437,6 @@ msgstr "URL przekierowania po wylogowaniu (frontend)"
 #: includes/admin/settings-page.php
 msgid "Optional destination after logging out through Elementor Login."
 msgstr "Opcjonalny adres przekierowania po wylogowaniu przez Elementor Login."
-
-#: includes/admin/settings-page.php
-msgid "Elementor Forms reCAPTCHA"
-msgstr "reCAPTCHA dla Elementor Forms"
-
-#: includes/admin/settings-page.php
-msgid "Enable Elementor Forms reCAPTCHA"
-msgstr "Włącz reCAPTCHA dla Elementor Forms"
 
 #: includes/admin/settings-page.php
 msgid "Login Protect"
@@ -431,24 +455,36 @@ msgid "Maximum login attempts"
 msgstr "Maksymalna liczba prób logowania"
 
 #: includes/admin/settings-page.php
-msgid "Failed attempts allowed before an IP is locked. 0 disables the limit. Default: 5."
-msgstr "Liczba nieudanych prób przed blokadą IP. Wartość 0 wyłącza limit. Domyślnie: 5."
+msgid "Number of failed attempts before blocking an IP."
+msgstr "Po ilu nieudanych próbach zablokować IP."
+
+#: includes/admin/settings-page.php
+msgid "0 = No attempt limit."
+msgstr "0 = bez limitu."
 
 #: includes/admin/settings-page.php
 msgid "Time window (minutes)"
 msgstr "Okno czasowe (minuty)"
 
 #: includes/admin/settings-page.php
-msgid "Period for counting failed attempts. 0 counts all attempts without a time window. Default: 15 min."
-msgstr "Okres zliczania nieudanych prób. Wartość 0 oznacza zliczanie bez ograniczenia czasu. Domyślnie: 15 min."
+msgid "Time period for counting failed attempts."
+msgstr "Czas zliczania nieudanych prób."
+
+#: includes/admin/settings-page.php
+msgid "0 = No time limit."
+msgstr "0 = bez limitu czasu."
 
 #: includes/admin/settings-page.php
 msgid "Lockout duration (minutes)"
 msgstr "Czas blokady (minuty)"
 
 #: includes/admin/settings-page.php
-msgid "IP lockout duration. 0 disables lockouts. Default: 30 min."
-msgstr "Czas blokady IP. Wartość 0 wyłącza blokady. Domyślnie: 30 min."
+msgid "How long an IP remains blocked."
+msgstr "Na jak długo blokować IP."
+
+#: includes/admin/settings-page.php
+msgid "0 = No lockout."
+msgstr "0 = bez blokady."
 
 #: includes/admin/settings-page.php
 msgid "Block message"
@@ -467,8 +503,8 @@ msgid "One IP per line (optional: IP | reason). These IPs bypass Login Protect l
 msgstr "Jeden adres IP w wierszu (opcjonalnie: IP | powód). Te adresy omijają limity Login Protect."
 
 #: includes/admin/settings-page.php
-msgid "Protect REST API logins"
-msgstr "Chroń logowania przez REST API"
+msgid "Protect login via REST API"
+msgstr "Chroń logowanie przez REST API"
 
 #: includes/admin/settings-page.php
 msgid "Apply Login Protect limits to REST API logins"
@@ -479,8 +515,8 @@ msgid "Enable only if no external integrations depend on REST API logins."
 msgstr "Włącz tylko wtedy, gdy zewnętrzne integracje nie korzystają z logowania przez REST API."
 
 #: includes/admin/settings-page.php
-msgid "Protect XML-RPC logins"
-msgstr "Chroń logowania przez XML-RPC"
+msgid "Protect login via XML-RPC"
+msgstr "Chroń logowanie przez XML-RPC"
 
 #: includes/admin/settings-page.php
 msgid "Apply Login Protect limits to XML-RPC logins"
@@ -715,20 +751,20 @@ msgid "Restricts wp-login.php and wp-admin for logged-out visitors. Login remain
 msgstr "Ogranicza dostęp do wp-login.php i wp-admin niezalogowanym osobom. Logowanie pozostaje dostępne pod niestandardowym adresem."
 
 #: includes/admin/settings-page.php
-msgid "IP Blocklist (Site-wide)"
-msgstr "Blokada IP (globalnie)"
+msgid "IP Blocklist (WordPress requests)"
+msgstr "Blokada IP (WordPress)"
 
 #: includes/admin/settings-page.php
-msgid "Blocks selected IP addresses from accessing the entire WordPress site."
-msgstr "Blokuje wskazanym adresom IP dostęp do całej witryny WordPress."
+msgid "Blocks selected IP addresses when requests are processed by WordPress. Cached pages and static files served without WordPress may remain accessible."
+msgstr "Blokuje żądania z wybranych adresów IP, gdy są przetwarzane przez WordPress. Strony z cache i pliki statyczne obsługiwane bez WordPressa mogą pozostać dostępne."
 
 #: includes/admin/settings-page.php
 msgid "Enable IP blocking"
 msgstr "Włącz blokowanie IP"
 
 #: includes/admin/settings-page.php
-msgid "Blocked IPs receive an HTTP 403 response across the site."
-msgstr "Zablokowane adresy IP otrzymują odpowiedź HTTP 403 w całej witrynie."
+msgid "Blocked requests processed by WordPress receive HTTP 403. Protection of requests handled before WordPress depends on the server configuration."
+msgstr "Żądania z zablokowanych adresów IP obsługiwane przez WordPress otrzymują HTTP 403. Ochrona żądań obsługiwanych wcześniej zależy od konfiguracji serwera."
 
 #: includes/admin/settings-page.php
 msgid "Permanent IP blocklist"
@@ -853,8 +889,8 @@ msgid "reCAPTCHA v3"
 msgstr "reCAPTCHA v3"
 
 #: includes/admin/settings-page.php
-msgid "Only one reCAPTCHA version can be active at a time."
-msgstr "Jednocześnie może być aktywna tylko jedna wersja reCAPTCHA."
+msgid "Choose a reCAPTCHA version (v2 or v3)."
+msgstr "Wybierz wersję reCAPTCHA (v2 lub v3)."
 
 #: includes/admin/settings-page.php
 msgid "Site key (reCAPTCHA v3)"
@@ -893,16 +929,8 @@ msgid "reCAPTCHA v3 uses risk scores and displays a Google badge. Save and verif
 msgstr "reCAPTCHA v3 ocenia ryzyko punktowo i wyświetla plakietkę Google. Aby ją włączyć, zapisz i zweryfikuj klucze."
 
 #: includes/admin/settings-page.php
-msgid "Set the horizontal alignment of the reCAPTCHA v2 checkbox in the login form."
-msgstr "Ustaw wyrównanie poziome pola reCAPTCHA v2 w formularzu logowania."
-
-#: includes/admin/settings-page.php
 msgid "Protects Elementor forms with reCAPTCHA to help reduce spam."
 msgstr "Chroni formularze Elementor za pomocą reCAPTCHA, ograniczając spam."
-
-#: includes/admin/settings-page.php
-msgid "Set the horizontal alignment of the reCAPTCHA v2 checkbox in the form."
-msgstr "Ustaw wyrównanie poziome pola reCAPTCHA v2 w formularzu."
 
 #: includes/frontend.php
 msgid "Login request could not be completed. Please try again."
@@ -991,8 +1019,8 @@ msgid "Web-Art Login Shield security data"
 msgstr "Dane bezpieczeństwa Web-Art Login Shield"
 
 #: includes/privacy.php
-msgid "This plugin can protect login forms and native WordPress password reset request forms using Google reCAPTCHA. When reCAPTCHA is active, a challenge response token (g-recaptcha-response) is sent to Google for validation together with your Secret Key, and your server also sends the visitor IP address (remoteip) when available. The plugin verifies the hostname returned by Google against trusted WordPress site and network hostnames. Google may collect information about users (such as IP address) to provide and improve the service, fight abuse, and maintain security. The plugin stores security-related data locally, including IP addresses, failed-attempt and lockout timestamps, a username or email associated with an IP lockout (cleared after expiry during the next cleanup), and recent event log entries that may contain an IP address, username or email, source, event type, and timestamp. Inactive Login Protect entries become eligible for deletion after seven days and are removed during the next cleanup triggered by WordPress traffic or a Login Protect operation. Active lockouts remain until they expire. The security event log is limited to 30 entries and 30 days. WordPress privacy export and erasure tools include records that can be matched to the requested email address or account login. IP-only records that cannot be reliably linked to that identifier remain subject to automatic retention and administrator cleanup. If enabled in the plugin settings, local plugin data can also be removed when the plugin is uninstalled. For more information, please see the <a href=\"%1$s\" target=\"_blank\" rel=\"noreferrer noopener\">Google Privacy Policy</a> and <a href=\"%2$s\" target=\"_blank\" rel=\"noreferrer noopener\">Terms of Service</a>."
-msgstr "Ta wtyczka może chronić formularze logowania oraz natywny formularz żądania resetu hasła WordPress za pomocą Google reCAPTCHA. Gdy reCAPTCHA jest aktywne, token odpowiedzi na wyzwanie (g-recaptcha-response) jest wysyłany do Google w celu weryfikacji wraz z kluczem tajnym, a serwer wysyła także adres IP odwiedzającego (remoteip), jeśli jest dostępny. Wtyczka sprawdza nazwę hosta zwróconą przez Google względem zaufanych nazw hostów witryny i sieci WordPress. Google może zbierać informacje o użytkownikach, takie jak adres IP, aby świadczyć i ulepszać usługę, przeciwdziałać nadużyciom oraz utrzymywać bezpieczeństwo. Wtyczka przechowuje lokalnie dane związane z bezpieczeństwem, w tym adresy IP, znaczniki czasu nieudanych prób i blokad, identyfikator logowania (nazwę użytkownika lub adres e-mail) powiązany z blokadą IP, usuwany po jej wygaśnięciu podczas następnego czyszczenia oraz ostatnie wpisy dziennika zdarzeń, które mogą zawierać adres IP, nazwę użytkownika lub adres e-mail, źródło, typ zdarzenia i znacznik czasu. Nieaktywne wpisy Login Protect kwalifikują się do usunięcia po siedmiu dniach i są usuwane podczas następnego czyszczenia uruchomionego przez ruch w WordPressie lub operację Login Protect. Aktywne blokady pozostają do czasu wygaśnięcia. Dziennik zdarzeń bezpieczeństwa jest ograniczony do 30 wpisów i 30 dni. Narzędzia WordPress do eksportu i usuwania danych obejmują rekordy, które można dopasować do żądanego adresu e-mail lub loginu konta. Rekordy zawierające wyłącznie adres IP, których nie można wiarygodnie powiązać z tym identyfikatorem, podlegają automatycznej retencji i czyszczeniu przez administratora. Jeśli w ustawieniach wtyczki włączono odpowiednią opcję, lokalne dane wtyczki mogą również zostać usunięte podczas jej odinstalowania. Więcej informacji znajdziesz w <a href=\"%1$s\" target=\"_blank\" rel=\"noreferrer noopener\">Polityce prywatności Google</a> oraz w <a href=\"%2$s\" target=\"_blank\" rel=\"noreferrer noopener\">Warunkach korzystania z usługi</a>."
+msgid "This plugin can protect native WordPress login, registration and password reset request forms; Elementor Login widgets, classic Elementor Pro Forms and Elementor Atomic Forms; WooCommerce customer login, classic registration, password reset requests and supported product review submissions (including the optional Review your order form); and native WordPress comments using Google reCAPTCHA. When reCAPTCHA is enabled for a supported form, the Google reCAPTCHA script may load in the browser. For server-side verification, the plugin sends the reCAPTCHA response token and configured Secret Key to Google, along with the IP address of the visitor (remoteip), when available. The plugin verifies the hostname returned by Google against trusted WordPress site and network hostnames. Google may collect information about users (such as IP address) to provide and improve the service, fight abuse, and maintain security. The plugin stores security-related data locally, including IP addresses, failed-attempt and lockout timestamps, a username or email associated with an IP lockout (cleared after expiry during the next cleanup), and recent event log entries that may contain an IP address, username or email, source, event type, and timestamp. Inactive Login Protect entries become eligible for deletion after seven days and are removed during the next cleanup triggered by WordPress traffic or a Login Protect operation. Active lockouts remain until they expire. The security event log is limited to 30 entries and 30 days. WordPress privacy export and erasure tools include successful sign-in records linked to the authenticated account. Unverified records, including older entries without a verified account link, remain subject to automatic retention and administrator cleanup. If enabled in the plugin settings, local plugin data can also be removed when the plugin is uninstalled. For more information, please see the <a href=\"%1$s\" target=\"_blank\" rel=\"noreferrer noopener\">Google Privacy Policy</a> and <a href=\"%2$s\" target=\"_blank\" rel=\"noreferrer noopener\">Terms of Service</a>."
+msgstr "Ta wtyczka może chronić za pomocą Google reCAPTCHA natywne formularze logowania, rejestracji i żądania resetowania hasła WordPress; widżety Elementor Login, klasyczne formularze Elementor Pro Forms i Elementor Atomic Forms; logowanie klientów WooCommerce, klasyczną rejestrację, żądania resetowania hasła i obsługiwane opinie produktów (w tym opcjonalny formularz „Oceń zamówienie”); a także natywne komentarze WordPress. Po włączeniu reCAPTCHA dla obsługiwanego formularza skrypt Google reCAPTCHA może zostać załadowany w przeglądarce odwiedzającego. W celu weryfikacji po stronie serwera wtyczka przesyła do Google token odpowiedzi reCAPTCHA i skonfigurowany tajny klucz (Secret Key), a także adres IP odwiedzającego (remoteip), jeśli jest dostępny. Wtyczka sprawdza nazwę hosta zwróconą przez Google względem zaufanych nazw hostów witryny i sieci WordPress. Google może zbierać informacje o użytkownikach, takie jak adres IP, aby świadczyć i ulepszać usługę, przeciwdziałać nadużyciom oraz utrzymywać bezpieczeństwo. Wtyczka przechowuje lokalnie dane związane z bezpieczeństwem, w tym adresy IP, znaczniki czasu nieudanych prób i blokad, identyfikator logowania (nazwę użytkownika lub adres e-mail) powiązany z blokadą IP, usuwany po jej wygaśnięciu podczas następnego czyszczenia oraz ostatnie wpisy dziennika zdarzeń, które mogą zawierać adres IP, nazwę użytkownika lub adres e-mail, źródło, typ zdarzenia i znacznik czasu. Nieaktywne wpisy Login Protect kwalifikują się do usunięcia po siedmiu dniach i są usuwane podczas następnego czyszczenia uruchomionego przez ruch w WordPressie lub operację Login Protect. Aktywne blokady pozostają do czasu wygaśnięcia. Dziennik zdarzeń bezpieczeństwa jest ograniczony do 30 wpisów i 30 dni. Narzędzia WordPress do eksportu i usuwania danych obejmują wpisy o udanym logowaniu powiązane z uwierzytelnionym kontem. Wpisy bez potwierdzonego powiązania z kontem, w tym starsze wpisy, podlegają automatycznej retencji i czyszczeniu przez administratora. Jeśli w ustawieniach wtyczki włączono odpowiednią opcję, lokalne dane wtyczki mogą również zostać usunięte podczas jej odinstalowania. Więcej informacji znajdziesz w <a href=\"%1$s\" target=\"_blank\" rel=\"noreferrer noopener\">Polityce prywatności Google</a> oraz w <a href=\"%2$s\" target=\"_blank\" rel=\"noreferrer noopener\">Warunkach korzystania z usługi</a>."
 
 #: includes/admin/settings-page.php
 msgid "Plugin information"
@@ -1009,3 +1037,128 @@ msgstr "Wsparcie"
 #: includes/atomic-forms.php
 msgid "Invalid request."
 msgstr "Nieprawidłowe żądanie."
+
+#: includes/admin/settings-page.php
+msgid "WordPress — Comments (reCAPTCHA)"
+msgstr "WordPress — Komentarze (reCAPTCHA)"
+
+#: includes/admin/settings-page.php
+msgid "Elementor — Forms (reCAPTCHA)"
+msgstr "Elementor — Formularze (reCAPTCHA)"
+
+#: includes/admin/settings-page.php
+msgid "Elementor — Login (reCAPTCHA)"
+msgstr "Elementor — Logowanie (reCAPTCHA)"
+
+#: includes/admin/settings-page.php
+msgid "WooCommerce — Customer Registration (reCAPTCHA)"
+msgstr "WooCommerce — Rejestracja klienta (reCAPTCHA)"
+
+#: includes/admin/settings-page.php
+msgid "WooCommerce — Customer Login (reCAPTCHA)"
+msgstr "WooCommerce — Logowanie klienta (reCAPTCHA)"
+
+#: includes/admin/settings-page.php
+msgid "WooCommerce — Password Reset (reCAPTCHA)"
+msgstr "WooCommerce — Odzyskiwanie hasła (reCAPTCHA)"
+
+#: includes/admin/settings-page.php
+msgid "reCAPTCHA Protection Areas"
+msgstr "Obszary ochrony reCAPTCHA"
+
+#: includes/admin/settings-page.php
+msgid "Choose the areas to protect with reCAPTCHA."
+msgstr "Wybierz obszary, które chcesz chronić za pomocą reCAPTCHA."
+
+#: includes/admin/settings-page.php
+msgid "Area"
+msgstr "Obszar"
+
+#: includes/admin/settings-page.php
+msgid "Activation"
+msgstr "Aktywacja"
+
+#: includes/admin/settings-page.php
+msgid "Additional Settings"
+msgstr "Ustawienia dodatkowe"
+
+#: includes/admin/settings-page.php
+msgid "Requires an active WooCommerce installation."
+msgstr "Wymaga aktywnej wtyczki WooCommerce."
+
+#: includes/admin/settings-page.php
+msgid "Logout redirect URL"
+msgstr "URL przekierowania po wylogowaniu"
+
+#: includes/admin/settings-page.php
+msgid "Optional destination after logging out through WooCommerce."
+msgstr "Opcjonalny adres przekierowania po wylogowaniu z WooCommerce."
+
+#: includes/admin/settings-page.php
+msgid "Activate Elementor to use this feature."
+msgstr "Aby użyć tej funkcji, aktywuj wtyczkę Elementor."
+
+#: includes/admin/settings-page.php
+msgid "Install and activate Elementor to use this feature."
+msgstr "Aby użyć tej funkcji, zainstaluj i aktywuj wtyczkę Elementor."
+
+#: includes/admin/settings-page.php
+msgid "Activate Elementor Pro to use this feature."
+msgstr "Aby użyć tej funkcji, aktywuj wtyczkę Elementor Pro."
+
+#: includes/admin/settings-page.php
+msgid "Install and activate Elementor Pro to use this feature."
+msgstr "Aby użyć tej funkcji, zainstaluj i aktywuj wtyczkę Elementor Pro."
+
+#: includes/admin/settings-page.php
+msgid "Activate WooCommerce to use this feature."
+msgstr "Aby użyć tej funkcji, aktywuj wtyczkę WooCommerce."
+
+#: includes/admin/settings-page.php
+msgid "Install and activate WooCommerce to use this feature."
+msgstr "Aby użyć tej funkcji, zainstaluj i aktywuj wtyczkę WooCommerce."
+
+
+#: includes/admin/settings-page.php
+msgid "No public post type allows new comments by default, and no published content with open comments was found. Enable comments for new posts or an existing post to use this option."
+msgstr "Żaden publiczny typ treści nie zezwala domyślnie na nowe komentarze i nie znaleziono opublikowanych treści z otwartymi komentarzami. Włącz komentowanie nowych wpisów lub wybranej istniejącej treści."
+
+#: includes/admin/settings-page.php
+msgid "WooCommerce — Product Reviews (reCAPTCHA)"
+msgstr "WooCommerce — Opinie produktów (reCAPTCHA)"
+
+#: includes/admin/settings-page.php
+msgctxt "WooCommerce product reviews status"
+msgid "Active"
+msgstr "Aktywne"
+
+#: includes/admin/settings-page.php
+msgctxt "WooCommerce product reviews status"
+msgid "Inactive"
+msgstr "Nieaktywne"
+
+#: includes/admin/settings-page.php
+msgid "Enable product reviews in WooCommerce settings to use this feature."
+msgstr "Włącz opinie produktów w ustawieniach WooCommerce, aby korzystać z tej funkcji."
+
+#: includes/admin/settings-page.php
+msgid "WordPress — Registration (reCAPTCHA)"
+msgstr "WordPress — Rejestracja (reCAPTCHA)"
+
+#: includes/admin/settings-page.php
+msgctxt "WordPress registration status"
+msgid "Active"
+msgstr "Aktywna"
+
+#: includes/admin/settings-page.php
+msgctxt "WordPress registration status"
+msgid "Inactive"
+msgstr "Nieaktywna"
+
+#: includes/admin/settings-page.php
+msgid "Enable public registration in WordPress Settings → General to use this feature (single-site only)."
+msgstr "Włącz publiczną rejestrację w WordPress: Ustawienia → Ogólne, aby korzystać z tej funkcji (tylko instalacja pojedyncza)."
+
+#: includes/admin/settings-register.php
+msgid "The current reCAPTCHA v3 keys remain active. Enter the new keys and click Verify reCAPTCHA v3 to replace them."
+msgstr "Dotychczasowe klucze reCAPTCHA v3 pozostają aktywne. Wpisz nowe klucze i kliknij Zweryfikuj reCAPTCHA v3, aby je zastąpić."

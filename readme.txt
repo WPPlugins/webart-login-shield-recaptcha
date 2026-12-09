@@ -1,143 +1,144 @@
 === Web-Art Login Shield with reCAPTCHA ===
 Contributors: webartdesigning
 Donate link: https://www.paypal.me/webartcreativedesign
-Tags: security, login, recaptcha, elementor, brute-force
+Tags: security, login, recaptcha, elementor, woocommerce
 Requires at least: 5.8
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.2.6
+Stable tag: 1.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Protect WordPress logins and Elementor Login/Forms using Google reCAPTCHA v2/v3 and optional IP-based lockouts.
+Protect WordPress registrations, logins, Elementor and WooCommerce account forms, reviews and comments with reCAPTCHA v2/v3 and IP controls.
 
 == Description ==
 
-Web-Art Login Shield with reCAPTCHA protects WordPress authentication, Elementor Login widgets and Elementor Forms.
-
-It provides optional Google reCAPTCHA v2/v3, IP lockouts, Advanced login URL protection, IP blocking and REST/XML-RPC protection. It preserves WordPress core authentication logic.
-
-No ads, author telemetry or external dashboard. All modules are opt-in and disabled by default.
+reCAPTCHA verifies form submissions, and Login Protect limits failed login attempts. Both modules start disabled on a fresh installation. The plugin works without ads or an external dashboard.
 
 == Key Features ==
 
-= reCAPTCHA v2/v3 =
+= Protection modes and configuration status =
 
-* selectable v2 checkbox or v3 score-based verification
-* protection for wp-login.php, native WordPress password reset requests, Elementor Login and Elementor Forms
-* server-side token, action, score and hostname validation where applicable
-* configurable v3 score threshold
-* one active type at a time
-* configuration verification before activation
+* Choose reCAPTCHA, Login Protect, or both.
+* A configuration overview showing the status of each integration.
 
-= Elementor support =
+= reCAPTCHA settings =
 
-* protection for Elementor Login, classic Elementor Pro Forms and Atomic Forms
-* classic forms containing native Elementor reCAPTCHA fields are skipped to avoid duplication
-* v2 alignment controls
-* login errors and lockouts remain inside the Login widget
-* dynamic content and Elementor popup support
+* Google reCAPTCHA v2 checkbox or v3 score-based verification.
+* The main reCAPTCHA setting covers native WordPress login, the standard WordPress login form embedded on a page, and WordPress password reset requests.
+* Verify keys before activation and set a minimum score for reCAPTCHA v3.
+* A separate list of IP addresses exempt from reCAPTCHA verification.
+
+= reCAPTCHA form protection =
+
+* WordPress registration. Protects the native registration form on a single-site installation when public registration is enabled.
+* WordPress comments. Covers supported comments on posts and pages, including REST API submissions. Product reviews have a separate setting.
+* Elementor Forms. Protection for Classic and Atomic forms also covers supported forms loaded dynamically or displayed in popups.
+* Elementor Login. reCAPTCHA, login messages in the widget, and an optional logout redirect. The form and login integration settings require active Elementor and Elementor Pro installations.
+* WooCommerce customer login. Protects the native classic customer login form.
+* WooCommerce customer registration. Protects the classic customer registration form.
+* WooCommerce password reset requests. Protects the form used to request a password reset link.
+* WooCommerce product reviews. Protects the standard review form and the Review your order form when available.
+* WordPress registration and comments and the four WooCommerce integrations above have separate switches and individual left, center, or right alignment settings for reCAPTCHA v2.
+* An optional WooCommerce logout redirect to an address on the same site.
 
 = Login Protect =
 
-* per-IP failed-attempt counting and temporary lockouts
-* safe concurrent-request handling
-* active-lockout countdown
-* local security event log with bounded retention
-* optional REST API, Application Password and XML-RPC protection
-* independent operation with or without reCAPTCHA
+* Failed-login attempt counting and temporary lockouts by IP address.
+* Configurable attempt limit, counting window, lockout duration, and message, plus a trusted IP list.
+* An active lockout countdown and support for concurrent login attempts.
+* Optional protection for REST API authentication, including native WordPress Application Passwords.
+* Optional XML-RPC login protection and additional safeguards for selected methods.
+* Works independently of reCAPTCHA.
 
 = Advanced login URL =
 
-* optional custom login endpoint
-* protection of default login routes while preserving required public actions
-* logout and password-link compatibility
-* emergency wp-config.php recovery constant
+* An optional custom WordPress login URL, protection for the default login URL, and restricted dashboard access for signed-out visitors.
+* Support for logout and password reset links.
+* Emergency recovery using a constant in `wp-config.php`.
 
-= IP allowlists and blocking =
+= IP blocklist =
 
-* separate reCAPTCHA allowlist and Login Protect trusted IP list
-* permanent IP blocking for public site requests with HTTP 403
-* optional IP | reason notes
+* Permanent IP blocking for requests handled by WordPress.
+* Blocking content served directly by the host or CDN, such as cached pages, depends on the configuration of those services.
+* Optional notes in `IP | reason` format and an emergency recovery option.
 
-= XML-RPC hardening =
-Optional blocking of:
+= Events, unblocking, and uninstall =
 
-* pingback.ping
-* pingback.extensions.getPingbacks
-* system.multicall
-
-== Security Model ==
-
-Compatibility scope: the Elementor Forms integration supports the classic Elementor Pro Form widget and Atomic Forms with reCAPTCHA v2 and v3. Atomic submissions are verified server-side before form actions run, and internal CAPTCHA fields are removed from submission data. Native WooCommerce My Account/checkout login, registration and password reset forms do not currently have a dedicated reCAPTCHA integration. Login Protect's interactive attempt detection covers WordPress login and this plugin's Elementor Login AJAX flow, not native WooCommerce login. REST protection refers to WordPress authentication (including Application Passwords), not a dedicated WooCommerce consumer-key authentication integration.
-Protected flows use fail-closed handling. If an enabled check cannot be completed safely, the request is rejected instead of bypassing protection.
-Login Protect preserves active lockouts and safely handles concurrent requests. Setting Maximum login attempts or Lockout duration to 0 disables lockout enforcement.
-All modules remain disabled until enabled. Recovery constants are available in wp-config.php for selected modules.
+* A local log of recent events with their source, type, and time, plus a manual clear option.
+* A view of active Login Protect lockouts with options to unblock one or all listed IP addresses.
+* Optional removal of stored plugin data during uninstall.
 
 == External Services ==
 
-This plugin integrates with Google reCAPTCHA v2 and v3, services provided by Google LLC.
-reCAPTCHA is disabled by default. Google scripts or verification requests are used only after an administrator enables reCAPTCHA or runs a settings-page verification test.
-Google's reCAPTCHA JavaScript (https://www.google.com/recaptcha/api.js) may load on protected wp-login.php requests, pages containing protected Elementor widgets or forms, and the settings page during a verification test. Allowlisted visitors bypass frontend loading where applicable.
-When reCAPTCHA runs, the visitor's browser connects directly to Google. Google may process browser, device and interaction information and may set the necessary _GRECAPTCHA cookie under its policies.
-For server-side verification, the plugin sends the token, configured Secret Key and visitor IP address when available to Google's siteverify endpoint. It does not include usernames, passwords, email addresses or form contents in that request.
-The plugin sends no telemetry, analytics or usage data to its author.
-Google policies:
+The plugin uses Google's reCAPTCHA scripts and verification service when an administrator enables protection or runs a key verification test. The script may also load for visitors whose IP addresses are exempt from verification on a protected form. [Google reCAPTCHA](https://cloud.google.com/security/products/recaptcha)
 
-* https://policies.google.com/privacy
-* https://policies.google.com/terms
+The visitor's browser connects directly to Google. Google may process device, browser, and interaction data and set the `_GRECAPTCHA` cookie under its policies. [Google Privacy Policy](https://policies.google.com/privacy) · [Google Terms of Service](https://policies.google.com/terms)
+
+For server-side verification, Login Shield sends Google the reCAPTCHA token, configured secret key, and visitor's IP address when available. Data sent by Elementor's native reCAPTCHA depends on the Elementor configuration. The plugin sends no telemetry, analytics, or usage data to its author.
 
 == Privacy ==
 
-Locally stored security data may include:
+Login Shield uses a session cookie to keep each visitor's sign-in separate on protected Elementor login forms.
 
-* IP addresses, failed-attempt counts and lockout timestamps
-* a username or email associated with an IP lockout
-* recent events containing an IP address, username or email, source, type and timestamp
-* the latest reCAPTCHA configuration or transport error used for diagnostics
-* permanent IP blocklist entries and optional notes
+The site may store the following security data locally.
 
-Inactive Login Protect entries become eligible for deletion after seven days. Active lockouts remain until expiry. The event log is limited to 30 entries and 30 days.
+* IP addresses, failed-attempt counts, and lockout timestamps.
+* A username or email address associated with a lockout.
+* Recent events with an IP address, username or email address, source, type, and timestamp.
+* The latest reCAPTCHA configuration or connection error for troubleshooting.
+* Permanently blocked IP addresses and any notes provided by the administrator.
 
-WordPress privacy tools export or erase records matched to the requested email address or associated account. Unmatched IP-only records remain subject to retention and administrator cleanup. Permanent blocklist entries remain until removed by an administrator.
+Inactive Login Protect records are eligible for removal after seven days by default. Active lockouts are retained until they expire. The event log keeps up to 30 entries with a default retention period of 30 days. The plugin removes expired data during a subsequent cleanup run or relevant operation.
 
-Plugin data can be removed during uninstall when uninstall cleanup is enabled.
+WordPress privacy tools export and erase successful sign-in records linked to the authenticated account. Unverified records, including older entries without a verified account link, remain subject to retention or administrator cleanup. Administrators remove addresses from the permanent blocklist. The uninstall cleanup option removes stored plugin data when the plugin is uninstalled.
 
 == Installation ==
 
 1. Install and activate the plugin.
-2. Open the plugin settings page.
-3. Select reCAPTCHA v2 or v3 if required.
-4. Enter the matching Site Key and Secret Key.
-5. Save the keys and run the verification test.
-6. Enable the required protection modules.
-7. If using Advanced login URL, securely store the generated login URL.
+2. Create or locate a reCAPTCHA key in Google Cloud and add your site's domain to it. [Google setup instructions](https://docs.cloud.google.com/recaptcha/docs/create-key-website)
+3. Use a checkbox key for v2 or a score-based key for v3. In Login Shield, enter the Site Key (Key ID) and its matching Secret Key for `siteverify`. Keep the Secret Key private. [Google documentation on legacy secret keys](https://docs.cloud.google.com/recaptcha/docs/reconcile-legacy-terminology)
+4. Select the matching reCAPTCHA version and run key verification. Successful verification activates the selected mode and clears the saved keys for the other mode. For v3, set the minimum accepted score.
+5. Enable the form integrations and additional protection modules you need.
+6. If you configure a custom login URL, keep it in a safe place.
 
 == Frequently Asked Questions ==
 
-= What is the reCAPTCHA v3 score threshold? =
-A request is accepted only when its score meets the configured threshold and its action is valid.
+= What does the reCAPTCHA v3 score threshold mean? =
+Google returns a score between 0 and 1. A score below the configured threshold results in rejection.
 
-= What if an Elementor Form already uses native reCAPTCHA? =
-For the classic Elementor Pro Form widget, the plugin skips its own handling when a native Elementor reCAPTCHA v2 or v3 field is present. Atomic Forms use a separate integration and do not use this native-field bypass.
+= What happens if an Elementor Form already uses native reCAPTCHA? =
+Elementor runs its own verification when native reCAPTCHA is working on a Classic form. If a protected Classic form has a native reCAPTCHA field with an inactive or incomplete setup, Login Shield stops the submission. On an Atomic form, Login Shield lets Elementor run verification when it recognizes active reCAPTCHA Score, available in Elementor Pro 4.4 and later. Other supported forms use the protection enabled in Login Shield. Configure native reCAPTCHA in Elementor. [Elementor documentation](https://elementor.com/help/recaptcha-elementor-integration/)
 
-= What happens if Google reCAPTCHA is unreachable? =
-The affected protected request is rejected instead of bypassing enabled protection.
+= Which WooCommerce forms are protected? =
+With the corresponding settings enabled, reCAPTCHA protects classic customer login and registration, password reset requests, standard product reviews, and supported Review your order forms. Checkout, the Store API, and the form for setting a new password from a reset link are outside this scope.
 
-= Does REST API protection include Application Passwords? =
-Yes. It covers native WordPress Application Password authentication without storing or logging application passwords.
+= Does Login Protect count attempts from the native WooCommerce login form? =
+Login Protect counts attempts in WordPress login and the supported Elementor Login flow. A separate reCAPTCHA option is available for native WooCommerce login.
 
-= What if I lose access after enabling Advanced login URL or IP Blocking? =
-Use LGRE_DISABLE_ADVANCED_LOGIN or LGRE_DISABLE_IP_BLOCKING in wp-config.php, then remove the constant after restoring access.
+= What happens if I set the attempt limit or lockout duration to 0? =
+Setting either value to 0 disables new Login Protect lockouts.
 
-= Does the plugin trust proxy headers? =
-No. It uses validated REMOTE_ADDR by default. Trusted code may enable sanitized proxy headers through lgre_trust_proxy_headers.
+= Does WordPress comment protection work through the REST API? =
+Yes. With comment protection enabled, the plugin verifies supported REST API submissions. WooCommerce product reviews have a separate setting. Support for third-party comment forms depends on how they integrate with WordPress.
 
-= Can custom authentication add credential error codes? =
-Yes. Trusted code may use lgre_login_protect_credential_error_codes; added values are validated.
+= What happens when reCAPTCHA verification fails? =
+The plugin rejects submissions that require verification. This also applies when Google is unavailable.
+
+= Does REST API protection cover Application Passwords? =
+Yes. It covers native WordPress Application Passwords. Login Shield excludes Application Password values from its settings and event log. WooCommerce API keys are outside this scope.
+
+= How can I recover access after changing the login URL or enabling IP blocking? =
+With administrative access to the site files, use `LGRE_DISABLE_ADVANCED_LOGIN` or `LGRE_DISABLE_IP_BLOCKING` in `wp-config.php`. Remove the constant after restoring access.
+
+= Does the plugin use reverse proxy headers? =
+By default, the plugin uses the IP address of the direct connection. Using addresses forwarded by a proxy requires explicitly enabling that option in the site configuration and specifying trusted proxies.
 
 = Should the custom login URL be cached? =
-No. The plugin marks the custom login endpoint as non-cacheable using WordPress no-cache handling and explicit no-store headers. When LiteSpeed Cache is active, it additionally sends a request-local no-cache signal and performs targeted purging only for the custom login URL when cache-sensitive settings or plugin lifecycle state change. It does not modify LiteSpeed's persistent Do Not Cache settings or other cache configuration. Existing persistent exclusions created by version 1.2.1 may remain and can be left in place or removed manually. External CDN rules such as Cache Everything may still require manually excluding the custom login URL.
+Exclude it from full-page caching. Set the exclusion in your caching plugin, hosting panel, or CDN, depending on which service serves the cached pages.
+
+= What does Tested up to mean? =
+It indicates the WordPress release series used to test the plugin. Integrations also depend on the versions of WooCommerce or Elementor, the theme, and cache settings.
 
 == Screenshots ==
 
@@ -149,6 +150,48 @@ No. The plugin marks the custom login endpoint as non-cacheable using WordPress 
 6. Elementor Form
 
 == Changelog ==
+
+= 1.3.0 =
+
+* Compatibility. Improved compatibility with page caching for WordPress and WooCommerce forms and comments. reCAPTCHA exemptions are applied individually to visitors.
+* Compatibility. Improved reCAPTCHA in Elementor Classic, Login, and Atomic, including popups and first submissions. Improved protection for Elementor sign-ins on cached pages.
+* Security. Kept server-side reCAPTCHA verification and made IPv4 and IPv6 matching consistent across exemption lists. Preserved the WordPress-level IP blocklist.
+* Security. Improved handling of active Login Protect lockouts and made reCAPTCHA checks more consistent across supported forms.
+* Privacy. Separated individual Login Protect lockout status from publicly served page content.
+* Privacy. Corrected how security records are matched to accounts for personal data export and erasure.
+* Compatibility. Removed automatic .htaccess management, page cache management, and LiteSpeed purging. Retained protections against caching login responses.
+* Maintenance. Removed unused helpers and obsolete code. Simplified comments and formatting while preserving integration behavior.
+* Privacy. Updated the built-in WordPress privacy policy text to cover native registration and supported WooCommerce product reviews.
+* Privacy. The security log records sign-in activity only when the relevant login protection applies.
+* Fix. Kept existing reCAPTCHA settings active if a change could not be saved.
+* Security. Strengthened protection for the native WordPress registration form.
+* Security. Improved safeguards for unlocking IP addresses and clearing the security log.
+* Performance. Reduced the work done by protection scripts when loading WooCommerce and WordPress comment forms dynamically.
+* Compatibility. Prevented duplicate verification in Atomic forms using Elementor Pro's native reCAPTCHA Score. Kept protected Atomic forms covered when native verification is unavailable.
+* Security. Strengthened validation of IP addresses forwarded by proxies. Using these addresses requires explicitly enabling the option and specifying trusted proxies.
+* Feature. Added optional reCAPTCHA v2/v3 to the native WordPress registration form when public registration is enabled. The settings panel shows configuration status and English and Polish labels.
+* Feature. Added separate reCAPTCHA v2/v3 protection for WooCommerce product reviews in the standard form and Review your order. The settings panel shows configuration status and English and Polish labels.
+* UI. Added WordPress comments and all WooCommerce reCAPTCHA options to the configuration overview in the same order as the form settings, with English and Polish labels.
+* Feature. Added optional server-side reCAPTCHA v2/v3 protection for native WooCommerce customer login, classic registration, and password reset requests.
+* Feature. Added optional reCAPTCHA v2/v3 protection for native WordPress comments, including supported classic and REST API submissions.
+* Fix. Improved replies to comments in the WordPress dashboard with reCAPTCHA enabled. Public comment forms remain protected.
+* Fix. Kept comment protection configurable for published content with open comments when new comments are closed by default.
+* UI. The settings panel checks which public post types support comments and explains when the setting is unavailable.
+* Fix. Initialize reCAPTCHA on dynamically added WooCommerce and WordPress comment forms without duplicate handlers.
+* Fix. Require Elementor and Elementor Pro to be active for the Form and Login widget reCAPTCHA settings.
+* UI. The settings panel indicates when Elementor Pro is missing.
+* Feature. Added an optional WooCommerce logout redirect.
+* UI. Added separate form protection controls and reCAPTCHA v2 alignment settings.
+* UI. Unified reCAPTCHA v2 styling across supported forms using a shared stylesheet while preserving alignment settings.
+* Reliability. Improved reCAPTCHA v3 loading when multiple forms share a page and retrying after a loading error.
+* Maintenance. Updated frontend asset versions for cache invalidation and synchronized release metadata to 1.3.0.
+* Documentation. Clarified Google key setup, Atomic Forms support, reCAPTCHA exemptions, data retention, compatibility limits, and the scope of WordPress-level IP blocking.
+* Feature. Added reCAPTCHA v2/v3 protection for the standard WordPress login form embedded on a page.
+* Fix. Prevented the same reCAPTCHA token from being verified twice during a single native WordPress login attempt.
+* Fix. Protected Elementor Classic forms reject submissions if they contain a native reCAPTCHA field with an inactive or incomplete Elementor configuration.
+* Fix. Improved reCAPTCHA compatibility with the native WooCommerce password reset request form.
+* Fix. Multisite network activation, deactivation, and new site setup now use the correct network.
+* Testing. Verified core protection features in WordPress and integrations with Elementor and WooCommerce.
 
 = 1.2.6 =
 
@@ -231,7 +274,7 @@ No. The plugin marks the custom login endpoint as non-cacheable using WordPress 
 
 = 1.1.0 =
 
-* Feature: Added IP Blocking (Site-wide) with a permanent IP blocklist and HTTP 403 responses across the site.
+* Feature: Added a permanent IP blocklist returning HTTP 403 for blocked requests processed by WordPress; requests served without loading WordPress, such as cached pages or static files, are outside this PHP-level protection.
 * UX: Separated and standardized admin status labels for permanent and temporary IP blocks.
 * UX: Documented optional IP | reason note support for the reCAPTCHA allowlist and Login Protect trusted IPs.
 * Security: Login Protect lockouts on wp-login.php now return HTTP 429 with a Retry-After header for active lockouts on login attempts.
@@ -254,6 +297,10 @@ No. The plugin marks the custom login endpoint as non-cacheable using WordPress 
 * Initial release.
 
 == Legal ==
+
+The plugin icon and WordPress.org directory banners were created by Web-Art Creative Design and are licensed under GPLv2 or later.
+
 reCAPTCHA is a trademark of Google LLC.
 Elementor is a trademark of Elementor Ltd.
-This plugin is not affiliated with, endorsed by, or sponsored by Google LLC or Elementor Ltd.
+WooCommerce and its associated designs are trademarks of Automattic Inc.
+This plugin is not affiliated with, endorsed by, or sponsored by Google LLC, Elementor Ltd., or Automattic Inc.

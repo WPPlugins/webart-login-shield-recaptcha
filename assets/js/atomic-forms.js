@@ -1,4 +1,3 @@
-/* global LGREAtomicForms */
 (function (window, document) {
     'use strict';
 
@@ -7,6 +6,7 @@
     var forms = new WeakSet();
     var apiPromise = null;
     var v3 = config.type === 'v3';
+    var ipPolicy = window.LGRERecaptchaIPPolicy || null;
 
     function isEditor() {
         return window.location.href.indexOf('elementor-preview=') !== -1 ||
@@ -27,22 +27,71 @@
         }
         apiPromise = new Promise(function (resolve, reject) {
             var started = Date.now();
+            var recoveryStarted = false;
+            // Enterprise's grecaptcha.enterprise API cannot replace the classic grecaptcha API.
+            var apiSelector = 'script[src*="/recaptcha/api.js"]';
+
+            function hasUsableScript(scripts) {
+                for (var i = 0; i < scripts.length; i++) {
+                    if (scripts[i].getAttribute('data-lgre-api-error') !== '1' &&
+                        scripts[i].getAttribute('data-lgre-error') !== '1') {
+                        return true;
+                    }
+                }
+                return false;
+            }
+
+            function appendApiScript(recovery) {
+                var script = document.createElement('script');
+                script.src = 'https://www.google.com/recaptcha/api.js?render=' + (v3 ? encodeURIComponent(config.siteKey) : 'explicit');
+                script.async = true;
+                script.defer = true;
+                if (v3) {
+                    if (recovery) {
+                        var previous = document.getElementById('lgre-google-recaptcha-v3-dynamic');
+                        if (previous && previous.parentNode) {
+                            previous.parentNode.removeChild(previous);
+                        }
+                        script.id = 'lgre-google-recaptcha-v3-dynamic';
+                        script.setAttribute('data-lgre-loaded', '0');
+                        script.addEventListener('load', function () {
+                            script.setAttribute('data-lgre-loaded', '1');
+                        }, { once: true });
+                    }
+                    script.addEventListener('error', function () {
+                        script.setAttribute('data-lgre-api-error', '1');
+                        if (recovery) {
+                            script.setAttribute('data-lgre-error', '1');
+                        }
+                    }, { once: true });
+                }
+                (document.head || document.documentElement).appendChild(script);
+            }
+
             function poll() {
                 if (apiReady()) {
                     resolve();
                 } else if (Date.now() - started >= 10000) {
                     reject(new Error('reCAPTCHA unavailable'));
                 } else {
+                    if (v3 && !recoveryStarted) {
+                        var scripts = document.querySelectorAll(apiSelector);
+                        if (scripts.length && !hasUsableScript(scripts)) {
+                            recoveryStarted = true;
+                            appendApiScript(true);
+                        }
+                    }
                     window.setTimeout(poll, 100);
                 }
             }
+
             // Share the Google API with classic Elementor forms on the same page.
-            if (!document.querySelector('script[src*="/recaptcha/api.js"], script[src*="/recaptcha/enterprise.js"]')) {
-                var script = document.createElement('script');
-                script.src = 'https://www.google.com/recaptcha/api.js?render=' + (v3 ? encodeURIComponent(config.siteKey) : 'explicit');
-                script.async = true;
-                script.defer = true;
-                (document.head || document.documentElement).appendChild(script);
+            var scripts = document.querySelectorAll(apiSelector);
+            if (!scripts.length) {
+                appendApiScript();
+            } else if (v3 && !hasUsableScript(scripts)) {
+                recoveryStarted = true;
+                appendApiScript(true);
             }
             poll();
         }).catch(function (error) {
@@ -52,8 +101,13 @@
         return apiPromise;
     }
 
+    function hasNativeRecaptcha(form) {
+        // The native Elementor Pro score widget renders this server-generated element.
+        return !!form.querySelector('[data-e-type="e-form-recaptcha-score"]');
+    }
+
     function setup(form) {
-        if (forms.has(form) || isEditor() || !config.siteKey) {
+        if (forms.has(form) || isEditor() || !config.siteKey || hasNativeRecaptcha(form)) {
             return;
         }
         forms.add(form);
@@ -93,11 +147,15 @@
         var releasing = false;
         var sent = false;
 
+        function showMessage(text) {
+            message.textContent = text || config.errorMessage;
+            message.hidden = false;
+        }
+
         function error(text) {
             token.value = '';
             status.value = 'widget_error';
-            message.textContent = text || config.errorMessage;
-            message.hidden = false;
+            showMessage(text);
             message.focus();
         }
 
@@ -130,8 +188,7 @@
                         return;
                     }
                     var target = document.createElement('div');
-                    target.style.display = 'flex';
-                    target.style.justifyContent = config.align === 'right' ? 'flex-end' : (config.align === 'center' ? 'center' : 'flex-start');
+                    target.className = 'lgre-v2-widget lgre-align-' + (config.align === 'right' ? 'right' : (config.align === 'center' ? 'center' : 'left'));
                     wrapper.insertBefore(target, message);
                     try {
                         widget = window.grecaptcha.render(target, {
@@ -141,10 +198,14 @@
                                 token.value = typeof response === 'string' ? response : '';
                                 status.value = 'ok';
                                 clearMessage();
+                                if (ipPolicy && typeof ipPolicy.notifyRecaptchaSolved === 'function') {
+                                    ipPolicy.notifyRecaptchaSolved(form, token.value);
+                                }
                             },
                             'expired-callback': function () {
                                 token.value = '';
                                 status.value = 'expired';
+                                showMessage(config.errorMessage);
                             },
                             'error-callback': function () { error(); }
                         });
@@ -193,6 +254,9 @@
         }
 
         form.addEventListener('submit', function (event) {
+            if (hasNativeRecaptcha(form)) {
+                return;
+            }
             if (releasing) {
                 sent = true;
                 return;
@@ -210,7 +274,12 @@
             event.preventDefault();
             event.stopImmediatePropagation();
             if (!v3) {
-                error(config.missingMessage);
+                if (status.value === 'expired') {
+                    showMessage(config.errorMessage);
+                    message.focus();
+                } else {
+                    error(config.missingMessage);
+                }
                 renderV2();
                 return;
             }
@@ -257,6 +326,16 @@
 
     function scan(root) {
         if (isEditor()) {
+            return;
+        }
+        if (!((root.matches && root.matches(selector)) || (root.querySelector && root.querySelector(selector)))) {
+            return;
+        }
+        if (ipPolicy && !ipPolicy.isResolved()) {
+            ipPolicy.getRequired().then(function () { scan(document); });
+            return;
+        }
+        if (ipPolicy && !ipPolicy.isRequired()) {
             return;
         }
         if (root.matches && root.matches(selector)) {

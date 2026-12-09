@@ -15,18 +15,19 @@
     var siteKey             = (typeof config.siteKey === 'string') ? config.siteKey : '';
     var action              = (typeof config.action === 'string') ? config.action : 'wp_login';
     var logoutRedirect      = (typeof config.logoutRedirect === 'string') ? config.logoutRedirect : '';
-    var isWhitelisted       = config.isWhitelisted === '1';
+    var isWhitelisted       = false;
+    var ipPolicy            = siteKey ? (window.LGRERecaptchaIPPolicy || null) : null;
     var errorMessage        = (typeof config.errorMessage === 'string' && config.errorMessage !== '') ? config.errorMessage : 'reCAPTCHA verification could not be completed. Please try again.';
     var ajaxUrl             = config.ajaxUrl || '';
     var ajaxAction          = config.ajaxAction || 'lgre_elementor_login';
     var lockoutStatusAction = config.lockoutStatusAction || 'lgre_elementor_login_lockout_status';
-    var nonce               = config.nonce || '';
+    var nonce               = '';
+    var loginSessionRequest = null;
     var loginErrorMessage   = config.loginErrorMessage || 'Login request could not be completed. Please try again.';
     var networkErrorMessage = config.networkErrorMessage || 'Could not contact the login server. Please try again.';
     var lockoutLabel        = config.lockoutLabel || 'Try again in:';
     var lockoutMessage      = config.lockoutMessage || 'Too many failed login attempts. Please try again later.';
-    var initialLockout      = config.initialLockout || {};
-    var initialLockoutHtml  = config.initialLockoutHtml || '';
+    var loginProtectEnabled = config.loginProtectEnabled === '1';
 
     function forEachNodeList(nodeList, callback) {
         if (!nodeList || !nodeList.length) {
@@ -71,6 +72,10 @@
             return false;
         }
 
+        if (form.querySelector('[data-lgre-native-login="1"]')) {
+            return false;
+        }
+
         if (!form.querySelector('input[name="log"]') || !form.querySelector('input[name="pwd"]')) {
             return false;
         }
@@ -83,7 +88,7 @@
             return true;
         }
 
-        return !!(form.closest && form.closest('.elementor'));
+        return false;
     }
 
     function collectLoginForms() {
@@ -100,7 +105,7 @@
         }
 
         forEachNodeList(document.querySelectorAll('.elementor-widget-login form'), addForm);
-        forEachNodeList(document.querySelectorAll('form.elementor-login, .elementor form'), addForm);
+        forEachNodeList(document.querySelectorAll('form.elementor-login'), addForm);
 
         return forms;
     }
@@ -145,13 +150,66 @@
         }, 50);
     }
 
-    function loadRecaptchaApi(callback) {
+    function loadRecaptchaApi(callback, skipExistingScripts) {
         if (isWhitelisted || !siteKey) {
             callback(true);
             return;
         }
 
         var script = document.getElementById('lgre-google-recaptcha-v3-dynamic');
+
+        if (!script && !skipExistingScripts) {
+            var existingScripts = document.querySelectorAll('script[src*="/recaptcha/api.js"]');
+            for (var i = 0; i < existingScripts.length; i++) {
+                var apiUrl;
+                try {
+                    apiUrl = new URL(existingScripts[i].src, document.baseURI);
+                } catch (e) {
+                    continue;
+                }
+
+                if (apiUrl.protocol !== 'https:' ||
+                    (apiUrl.hostname !== 'www.google.com' && apiUrl.hostname !== 'www.recaptcha.net') ||
+                    apiUrl.pathname !== '/recaptcha/api.js' ||
+                    apiUrl.searchParams.get('render') !== siteKey) {
+                    continue;
+                }
+
+                if (existingScripts[i].getAttribute('data-lgre-api-error') === '1') {
+                    loadRecaptchaApi(callback, true);
+                    return;
+                }
+
+                var completed = false;
+                var complete = function (ready) {
+                    if (!completed) {
+                        completed = true;
+                        callback(ready);
+                    }
+                };
+                var retry = function () {
+                    if (completed) {
+                        return;
+                    }
+                    if (hasGrecaptchaExecute()) {
+                        complete(true);
+                        return;
+                    }
+                    loadRecaptchaApi(complete, true);
+                };
+
+                existingScripts[i].addEventListener('load', function () {
+                    waitForGrecaptcha(complete, 0);
+                }, { once: true });
+                existingScripts[i].addEventListener('error', retry, { once: true });
+                waitForGrecaptcha(function (ready) {
+                    if (ready) {
+                        complete(true);
+                    }
+                }, 0);
+                return;
+            }
+        }
 
         function handleLoad() {
             script.setAttribute('data-lgre-loaded', '1');
@@ -531,11 +589,6 @@
                 return;
             }
 
-            if (payload && payload.success && !freshLockout) {
-                clearLockoutState(form, submitButton);
-                return;
-            }
-
             if (!freshLockout) {
                 return;
             }
@@ -634,19 +687,32 @@
         return true;
     }
 
-    function applyInitialLockout(form) {
-        if (!form || form.getAttribute('data-lgre-initial-lockout-applied') === '1') {
+    function initializeLockoutFromServer(form) {
+        if (!form || !loginProtectEnabled || !ajaxUrl || typeof window.fetch !== 'function' || typeof window.FormData !== 'function' || form.getAttribute('data-lgre-lockout-initialized') === '1') {
             return;
         }
 
-        var lockout = normalizeLockout(initialLockout);
-        if (!lockout) {
-            return;
-        }
+        form.setAttribute('data-lgre-lockout-initialized', '1');
+        refreshLoginSession().then(function (session) {
+            if (session.authenticated === true) {
+                return;
+            }
 
-        form.setAttribute('data-lgre-initial-lockout-applied', '1');
-        showAuthMessage(form, initialLockoutHtml || '<div>' + lockoutMessage + '</div>');
-        startLockoutCountdown(form, getSubmitButton(form), lockout);
+            nonce = session.nonce;
+            if (form.getAttribute('data-lgre-login-attempted') === '1' || form.getAttribute('data-lgre-login-locked') === '1') {
+                return;
+            }
+
+            var lockout = normalizeLockout(session.lockout);
+            if (!lockout) {
+                return;
+            }
+
+            showAuthMessage(form, session.lockoutHtml || '<div>' + lockoutMessage + '</div>');
+            startLockoutCountdown(form, getSubmitButton(form), lockout);
+        }).catch(function () {
+            // Authentication remains enforced by the server if the status check fails.
+        });
     }
 
     function setFormDataValue(formData, key, value) {
@@ -659,7 +725,7 @@
     }
 
     function canUseAjax() {
-        return !!(ajaxUrl && nonce && typeof window.fetch === 'function' && typeof window.FormData === 'function');
+        return !!(ajaxUrl && typeof window.fetch === 'function' && typeof window.FormData === 'function');
     }
 
     function clearLoginToken(form) {
@@ -670,7 +736,11 @@
     }
 
     function refreshLoginSession() {
-        return new Promise(function (resolve, reject) {
+        if (loginSessionRequest) {
+            return loginSessionRequest;
+        }
+
+        loginSessionRequest = new Promise(function (resolve, reject) {
             var controller = typeof window.AbortController === 'function' ? new window.AbortController() : null;
             var timer = window.setTimeout(function () {
                 reject(new Error('Session request timed out'));
@@ -701,7 +771,14 @@
             }).catch(reject).then(function () {
                 window.clearTimeout(timer);
             });
+        }).then(function (session) {
+            loginSessionRequest = null;
+            return session;
+        }, function (error) {
+            loginSessionRequest = null;
+            throw error;
         });
+        return loginSessionRequest;
     }
 
     function submitLoginAjax(form, submitButton) {
@@ -819,7 +896,7 @@
         }
 
         form.setAttribute('data-lgre-v3-ready', '1');
-        applyInitialLockout(form);
+        initializeLockoutFromServer(form);
 
         var tokenInput = form.querySelector('input[name="g-recaptcha-response"]');
         if (!tokenInput) {
@@ -896,6 +973,7 @@
 
                 event.preventDefault();
                 event.stopPropagation();
+                form.setAttribute('data-lgre-login-attempted', '1');
 
                 var useAjax = canUseAjax();
 
@@ -1032,10 +1110,10 @@
     }
 
     function syncVisibleLockouts() {
-        var loginForms = collectLoginForms();
+        var lockedForms = document.querySelectorAll('form[data-lgre-login-locked="1"]');
 
-        forEachNodeList(loginForms, function (form) {
-            if (!form || form.getAttribute('data-lgre-login-locked') !== '1') {
+        forEachNodeList(lockedForms, function (form) {
+            if (!isElementorLoginForm(form)) {
                 return;
             }
 
@@ -1044,7 +1122,6 @@
     }
 
     if (canUseLockoutStatusAjax()) {
-        window.setInterval(syncVisibleLockouts, 2000);
         window.addEventListener('focus', syncVisibleLockouts);
         document.addEventListener('visibilitychange', function () {
             if (!document.hidden) {
@@ -1057,6 +1134,16 @@
         var loginForms = collectLoginForms();
         if (!loginForms.length) {
             return;
+        }
+        if (ipPolicy && !ipPolicy.isResolved()) {
+            ipPolicy.getRequired().then(function (required) {
+                isWhitelisted = !required;
+                setupLoginWidgets();
+            });
+            return;
+        }
+        if (ipPolicy) {
+            isWhitelisted = !ipPolicy.isRequired();
         }
 
         forEachNodeList(loginForms, function (form) {
