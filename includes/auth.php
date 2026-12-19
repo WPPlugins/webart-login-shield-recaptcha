@@ -23,7 +23,7 @@ function lgre_maybe_fix_autoload_flags() {
 		return;
 	}
 
-	$schema_version = '2';
+	$schema_version = '3';
 	$done           = get_option( 'lgre_autoload_fix_done', '0' );
 	if ( $schema_version === (string) $done ) {
 		return;
@@ -36,6 +36,20 @@ function lgre_maybe_fix_autoload_flags() {
 
 	foreach ( $targets as $option_name ) {
 		if ( ! lgre_set_option_noautoload( $option_name ) ) {
+			return;
+		}
+	}
+
+	// Small options read on every request are autoloaded (schema 3).
+	$autoload_targets = array(
+		LGRE_OPTION_RECAPTCHA_SETTINGS,
+		LGRE_OPTION_IP_BLOCKLIST_ENABLED,
+		defined( 'LGRE_OPTION_UTC_TIMESTAMPS_MIGRATED' ) ? LGRE_OPTION_UTC_TIMESTAMPS_MIGRATED : 'lgre_utc_timestamps_migrated',
+		'lgre_adv_schema_migrated',
+	);
+
+	foreach ( $autoload_targets as $option_name ) {
+		if ( ! lgre_set_option_autoload( $option_name ) ) {
 			return;
 		}
 	}

@@ -82,6 +82,59 @@ if ( ! function_exists( 'lgre_set_option_noautoload' ) ) {
 	}
 }
 
+if ( ! function_exists( 'lgre_set_option_autoload' ) ) {
+	/**
+	 * Enables autoloading for an existing option and invalidates the relevant caches.
+	 *
+	 * Used for small options read on every request, so they do not cost
+	 * a separate database query each time.
+	 *
+	 * @param string $option_name WordPress option to update.
+	 * @return bool Whether autoloading is enabled or the option does not exist.
+	 */
+	function lgre_set_option_autoload( $option_name ) {
+		global $wpdb;
+
+		$option_name = is_string( $option_name ) ? trim( $option_name ) : '';
+		if ( '' === $option_name || ! isset( $wpdb ) || ! is_object( $wpdb ) || empty( $wpdb->options ) ) {
+			return false;
+		}
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$autoload = $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT autoload FROM {$wpdb->options} WHERE option_name = %s LIMIT 1",
+				$option_name
+			)
+		);
+
+		if ( null === $autoload || in_array( (string) $autoload, lgre_get_autoloaded_option_values(), true ) ) {
+			return true;
+		}
+
+		$updated = $wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			$wpdb->options,
+			array( 'autoload' => 'yes' ),
+			array(
+				'option_name' => $option_name,
+				'autoload'    => (string) $autoload,
+			),
+			array( '%s' ),
+			array( '%s', '%s' )
+		);
+
+		if ( false === $updated ) {
+			return false;
+		}
+
+		wp_cache_delete( $option_name, 'options' );
+		wp_cache_delete( 'alloptions', 'options' );
+		wp_cache_delete( 'notoptions', 'options' );
+
+		return true;
+	}
+}
+
 if ( ! function_exists( 'lgre_update_option_noautoload' ) ) {
 	/**
 	 * Stores an option and ensures it is loaded only when requested.
@@ -2010,7 +2063,14 @@ if ( ! function_exists( 'lgre_verify_recaptcha_token' ) ) {
 		}
 
 		$msg = __( 'Verification failed. Please check your keys, domain configuration, and try again.', 'webart-login-shield-recaptcha' );
-		lgre_maybe_set_last_recaptcha_issue( 'config_error', $msg );
+
+		// Expired, reused or missing visitor tokens are not configuration problems.
+		$user_error_codes = array( 'missing-input-response', 'timeout-or-duplicate', 'invalid-input-response' );
+		$only_user_errors = ! empty( $error_codes ) && ! array_diff( $error_codes, $user_error_codes );
+
+		if ( ! $only_user_errors ) {
+			lgre_maybe_set_last_recaptcha_issue( 'config_error', $msg );
+		}
 
 		return array(
 			'success'     => false,
@@ -2138,7 +2198,7 @@ if ( ! function_exists( 'lgre_maybe_migrate_utc_timestamps' ) ) {
 			}
 		}
 
-		lgre_update_option_noautoload( $option_name, '1' );
+		update_option( $option_name, '1', true );
 	}
 }
 add_action( 'init', 'lgre_maybe_migrate_utc_timestamps', -20 );

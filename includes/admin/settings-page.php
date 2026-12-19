@@ -693,7 +693,9 @@ if ( ! function_exists( 'lgre_render_settings_page' ) ) {
 						</th>
 						<td>
 							<input
-								type="text"
+								type="password"
+								autocomplete="new-password"
+								spellcheck="false"
 								id="lgre_recaptcha_secret_key"
 								name="<?php echo esc_attr( LGRE_OPTION_SECRET_KEY ); ?>"
 								value="<?php echo esc_attr( $secret_key ); ?>"
@@ -794,7 +796,9 @@ if ( ! function_exists( 'lgre_render_settings_page' ) ) {
 						</th>
 						<td>
 							<input
-								type="text"
+								type="password"
+								autocomplete="new-password"
+								spellcheck="false"
 								id="lgre_recaptcha_v3_secret_key"
 								name="<?php echo esc_attr( LGRE_OPTION_RECAPTCHA_V3_SECRET_KEY ); ?>"
 								value="<?php echo esc_attr( $v3_secret_key ); ?>"

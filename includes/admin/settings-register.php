@@ -715,7 +715,8 @@ function lgre_register_settings() {
 					return is_string( $stored ) ? $stored : '';
 				}
 
-				$value = is_string( $value ) ? trim( wp_unslash( $value ) ) : '';
+				// WordPress already removed the slashes in options.php.
+				$value = is_string( $value ) ? trim( $value ) : '';
 				if ( '' === $value ) {
 					return '';
 				}
@@ -852,7 +853,8 @@ function lgre_register_settings() {
 					return is_string( $existing ) ? $existing : '';
 				}
 
-				$value     = is_string( $value ) ? wp_unslash( $value ) : '';
+				// WordPress already removed the slashes in options.php.
+				$value     = is_string( $value ) ? $value : '';
 				$sanitized = wp_kses_post( $value );
 
 				if ( '' === trim( $sanitized ) ) {

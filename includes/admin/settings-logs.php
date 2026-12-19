@@ -71,6 +71,8 @@ if ( ! function_exists( 'lgre_get_event_type_label' ) ) {
 				return __( 'Login Protect skipped (IP allowlisted)', 'webart-login-shield-recaptcha' );
 			case 'login_protect_skipped_noncredential':
 				return __( 'Login Protect skipped (non-credential error)', 'webart-login-shield-recaptcha' );
+			case 'recaptcha_verified':
+				return __( 'reCAPTCHA keys verified', 'webart-login-shield-recaptcha' );
 			default:
 				return __( 'Protection event', 'webart-login-shield-recaptcha' );
 		}
@@ -102,6 +104,8 @@ if ( ! function_exists( 'lgre_get_event_type_icon_class' ) ) {
 				return 'dashicons-unlock';
 			case 'captcha_skipped_whitelist':
 				return 'dashicons-shield-alt';
+			case 'recaptcha_verified':
+				return 'dashicons-yes-alt';
 			case 'login_protect_skipped_whitelist':
 			case 'login_protect_skipped_noncredential':
 				return 'dashicons-admin-network';

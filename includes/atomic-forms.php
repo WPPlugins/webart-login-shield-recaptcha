@@ -30,8 +30,14 @@ function lgre_enqueue_atomic_forms_recaptcha() {
 	}
 
 	lgre_enqueue_recaptcha_ip_policy();
-	$path = LGRE_PLUGIN_DIR . 'assets/js/atomic-forms.js';
-	wp_enqueue_script( 'lgre-atomic-forms', LGRE_PLUGIN_URL . 'assets/js/atomic-forms.js', array( 'lgre-recaptcha-ip-policy' ), LGRE_VERSION . '.' . (string) filemtime( $path ), true );
+	$path    = LGRE_PLUGIN_DIR . 'assets/js/atomic-forms.js';
+	$version = is_file( $path ) ? LGRE_VERSION . '.' . (string) filemtime( $path ) : LGRE_VERSION;
+	wp_enqueue_script( 'lgre-atomic-forms', LGRE_PLUGIN_URL . 'assets/js/atomic-forms.js', array( 'lgre-recaptcha-ip-policy' ), $version, true );
+
+	$alignment = sanitize_key( (string) get_option( 'lgre_elementor_forms_align', 'left' ) );
+	if ( ! in_array( $alignment, array( 'left', 'center', 'right' ), true ) ) {
+		$alignment = 'left';
+	}
 	wp_localize_script(
 		'lgre-atomic-forms',
 		'LGREAtomicForms',
@@ -39,7 +45,7 @@ function lgre_enqueue_atomic_forms_recaptcha() {
 			'siteKey'        => $site_key,
 			'type'           => $v3 ? 'v3' : 'v2',
 			'action'         => 'elementor_form',
-			'align'          => get_option( 'lgre_elementor_forms_align', 'left' ),
+			'align'          => $alignment,
 			'missingMessage' => __( 'reCAPTCHA response is missing.', 'webart-login-shield-recaptcha' ),
 			'errorMessage'   => __( 'reCAPTCHA verification could not be completed. Please try again.', 'webart-login-shield-recaptcha' ),
 		)

@@ -9,10 +9,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-if ( ! defined( 'LGRE_TEXT_DOMAIN' ) ) {
-	define( 'LGRE_TEXT_DOMAIN', 'webart-login-shield-recaptcha' );
-}
-
 if ( ! function_exists( 'lgre_recaptcha_keys_fingerprint' ) ) {
 	/**
 	 * Computes the stored fingerprint used to detect changes to the reCAPTCHA credentials.
@@ -145,7 +141,7 @@ if ( ! function_exists( 'lgre_admin_persist_recaptcha_option_set' ) ) {
 	 */
 	function lgre_admin_persist_recaptcha_option_set( array $expected, &$failed_option = null ) {
 		$settings = array_replace( lgre_get_recaptcha_settings(), $expected );
-		update_option( LGRE_OPTION_RECAPTCHA_SETTINGS, $settings, false );
+		update_option( LGRE_OPTION_RECAPTCHA_SETTINGS, $settings, true );
 
 		if ( get_option( LGRE_OPTION_RECAPTCHA_SETTINGS ) !== $settings ) {
 			$failed_option = LGRE_OPTION_RECAPTCHA_SETTINGS;

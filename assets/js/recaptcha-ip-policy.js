@@ -87,6 +87,14 @@
             return promise;
         }
 
+        if (config.whitelistEmpty === true && typeof config.required === 'boolean') {
+            // No exempt IPs: the server already gave the answer for every visitor.
+            required = config.required;
+            resolved = true;
+            promise = Promise.resolve(config.required);
+            return promise;
+        }
+
         if (!config.ajaxUrl || typeof window.fetch !== 'function') {
             resolved = true;
             promise = Promise.resolve(true);

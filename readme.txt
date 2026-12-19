@@ -5,7 +5,7 @@ Tags: security, login, recaptcha, elementor, woocommerce
 Requires at least: 5.8
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.3.0
+Stable tag: 1.3.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -150,6 +150,17 @@ It indicates the WordPress release series used to test the plugin. Integrations 
 6. Elementor Form
 
 == Changelog ==
+
+= 1.3.1 =
+
+* Hardening. The AJAX login integration for the Elementor Pro login widget is now loaded only when Elementor Pro is active.
+* Security. reCAPTCHA secret keys are masked in the settings screen.
+* Performance. Forms no longer send an extra request to check the reCAPTCHA IP allowlist when the allowlist is empty.
+* Performance. Settings read on every page load are now stored so WordPress loads them together, which saves up to four database queries per page. Existing sites are updated the next time an administrator opens the dashboard.
+* Fix. Expired or reused reCAPTCHA tokens are no longer reported as configuration errors.
+* Fix. Backslashes are kept in the lockout message and in the WooCommerce logout redirect URL.
+* Fix. Key verification events now have their own label in the security log.
+* Maintenance. Removed unreachable code and a duplicate constant. Atomic Forms widget alignment is now validated.
 
 = 1.3.0 =
 

@@ -20,6 +20,12 @@ if ( ! function_exists( 'lgre_is_elementor_login_frontend_ajax_enabled' ) ) {
 			return false;
 		}
 
+		// The AJAX login exists only for the Elementor Pro login widget.
+		// Without Elementor Pro it would be an extra login entry point.
+		if ( ! defined( 'ELEMENTOR_PRO_VERSION' ) && ! class_exists( '\ElementorPro\Plugin' ) ) {
+			return false;
+		}
+
 		$recaptcha_enabled     = '1' === (string) get_option( LGRE_OPTION_ELEMENTOR_LOGIN_RECAPTCHA_ENABLED, '0' )
 			&& lgre_is_recaptcha_enabled()
 			&& '' !== lgre_get_active_recaptcha_site_key();
@@ -49,9 +55,28 @@ function lgre_enqueue_recaptcha_ip_policy() {
 				'ajaxUrl'      => admin_url( 'admin-ajax.php' ),
 				'formsEnabled' => '1' === (string) get_option( LGRE_OPTION_ELEMENTOR_FORMS_RECAPTCHA_ENABLED, '0' ),
 				'loginEnabled' => '1' === (string) get_option( LGRE_OPTION_ELEMENTOR_LOGIN_RECAPTCHA_ENABLED, '0' ),
-			)
+			) + lgre_get_static_recaptcha_ip_policy()
 		) . ';',
 		'before'
+	);
+}
+
+/**
+ * Returns the visitor-independent reCAPTCHA policy when no IP is exempt.
+ *
+ * With an empty exemption list the answer is the same for every visitor,
+ * so it is safe in cached HTML and saves the policy request.
+ *
+ * @return array Empty when the policy depends on the visitor's address.
+ */
+function lgre_get_static_recaptcha_ip_policy() {
+	if ( ! empty( lgre_get_recaptcha_whitelisted_ips() ) ) {
+		return array();
+	}
+
+	return array(
+		'whitelistEmpty' => true,
+		'required'       => lgre_is_recaptcha_enabled() && '' !== lgre_get_active_recaptcha_site_key(),
 	);
 }
 

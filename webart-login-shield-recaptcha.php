@@ -2,7 +2,7 @@
 /**
  * Plugin Name:  Web-Art Login Shield with reCAPTCHA
  * Description:  Protect WordPress, Elementor and WooCommerce forms and comments with reCAPTCHA v2/v3; add Login Protect, IP blocking and URL masking.
- * Version:      1.3.0
+ * Version:      1.3.1
  * Requires at least: 5.8
  * Requires PHP: 7.4
  * Author:       Web-Art Creative Design
@@ -33,7 +33,7 @@ if ( ! defined( 'LGRE_PLUGIN_BASENAME' ) ) {
 }
 
 if ( ! defined( 'LGRE_VERSION' ) ) {
-	define( 'LGRE_VERSION', '1.3.0' );
+	define( 'LGRE_VERSION', '1.3.1' );
 }
 
 if ( ! defined( 'LGRE_TEXT_DOMAIN' ) ) {
@@ -720,7 +720,7 @@ if ( ! function_exists( 'lgre_activate_current_site' ) ) {
 		}
 
 		if ( get_option( LGRE_OPTION_IP_BLOCKLIST_ENABLED, $missing ) === $missing ) {
-			add_option( LGRE_OPTION_IP_BLOCKLIST_ENABLED, '0', '', false );
+			add_option( LGRE_OPTION_IP_BLOCKLIST_ENABLED, '0', '', true );
 		}
 		if ( get_option( LGRE_OPTION_IP_BLOCKLIST, $missing ) === $missing ) {
 			add_option( LGRE_OPTION_IP_BLOCKLIST, '', '', false );
@@ -775,7 +775,7 @@ if ( ! function_exists( 'lgre_activate_current_site' ) ) {
 
 		$ip_blocklist_enabled_value = (string) get_option( LGRE_OPTION_IP_BLOCKLIST_ENABLED, '0' );
 		$ip_blocklist_enabled_value = ( '1' === $ip_blocklist_enabled_value ) ? '1' : '0';
-		update_option( LGRE_OPTION_IP_BLOCKLIST_ENABLED, $ip_blocklist_enabled_value, false );
+		update_option( LGRE_OPTION_IP_BLOCKLIST_ENABLED, $ip_blocklist_enabled_value, true );
 
 		$ip_blocklist_value = (string) get_option( LGRE_OPTION_IP_BLOCKLIST, '' );
 		update_option( LGRE_OPTION_IP_BLOCKLIST, $ip_blocklist_value, false );

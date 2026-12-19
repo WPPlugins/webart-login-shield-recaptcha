@@ -61,7 +61,7 @@ function lgre_maybe_migrate_advanced_settings_schema() {
 	delete_option( $legacy_login_enabled_key );
 	delete_option( $legacy_protect_enabled_key );
 
-	update_option( 'lgre_adv_schema_migrated', '1', false );
+	update_option( 'lgre_adv_schema_migrated', '1', true );
 }
 add_action( 'init', 'lgre_maybe_migrate_advanced_settings_schema', -1 );
 
@@ -826,35 +826,10 @@ function lgre_handle_advanced_login_routing() {
 			exit;
 		}
 
-		if ( '' !== $slug ) {
-			$target = trailingslashit( home_url( '/' . ltrim( $slug, '/' ) ) );
-			wp_safe_redirect( $target, 302 );
-			exit;
-		}
-
-		status_header( 404 );
-		nocache_headers();
-
-		global $wp_query;
-
-		if ( isset( $wp_query ) && is_object( $wp_query ) ) {
-			$wp_query->set_404();
-		}
-
-		$template_404 = get_404_template();
-
-		if ( $template_404 ) {
-			include $template_404;
-			exit;
-		}
-
-		wp_die(
-			esc_html__( 'Page not found.', 'webart-login-shield-recaptcha' ),
-			'',
-			array(
-				'response' => 404,
-			)
-		);
+		// The slug is never empty here: lgre_is_protect_default_login_active() requires it.
+		$target = trailingslashit( home_url( '/' . ltrim( $slug, '/' ) ) );
+		wp_safe_redirect( $target, 302 );
+		exit;
 	}
 }
 add_action( 'init', 'lgre_handle_advanced_login_routing', 0 );
